@@ -14,11 +14,11 @@ export function HeroGarment({ alt }: { alt: string }) {
           light behind it to read as a silhouette. */}
       <div
         aria-hidden
-        className="absolute inset-[6%] rounded-full bg-[radial-gradient(circle_at_50%_46%,rgba(226,180,132,0.42),rgba(190,140,95,0.16)_46%,transparent_70%)] blur-2xl"
+        className="absolute -inset-[12%] rounded-full bg-[radial-gradient(circle_at_50%_48%,rgba(232,192,148,0.50),rgba(190,140,95,0.22)_48%,transparent_72%)] blur-2xl"
       />
       <div
         aria-hidden
-        className="absolute inset-[22%] rounded-full bg-[radial-gradient(circle_at_50%_42%,rgba(245,219,188,0.30),transparent_65%)] blur-3xl"
+        className="absolute inset-[14%] rounded-full bg-[radial-gradient(circle_at_50%_46%,rgba(248,226,198,0.38),transparent_66%)] blur-3xl"
       />
 
       {/* Halo above the hanger. */}
@@ -55,7 +55,7 @@ export function HeroGarment({ alt }: { alt: string }) {
           height={1400}
           priority
           sizes="(max-width: 1024px) 90vw, 620px"
-          className="h-auto w-[112%] max-w-none [mask-image:radial-gradient(ellipse_52%_50%_at_50%_50%,#000_62%,transparent_100%)] object-contain brightness-[1.22] contrast-[1.08] drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)] select-none [-webkit-mask-image:radial-gradient(ellipse_52%_50%_at_50%_50%,#000_62%,transparent_100%)]"
+          className="h-auto w-[112%] max-w-none [mask-image:radial-gradient(ellipse_52%_50%_at_50%_50%,#000_62%,transparent_100%)] object-contain brightness-[1.5] contrast-[1.12] drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)] select-none [-webkit-mask-image:radial-gradient(ellipse_52%_50%_at_50%_50%,#000_62%,transparent_100%)]"
         />
       </div>
 

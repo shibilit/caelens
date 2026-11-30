@@ -68,7 +68,7 @@ export function Hero() {
             {slide.overline}
           </p>
 
-          <h1 className="mt-5 text-6xl leading-[0.95] font-semibold tracking-tight text-white sm:text-7xl xl:text-[84px]">
+          <h1 className="mt-5 text-5xl leading-[0.95] font-semibold tracking-tight text-white sm:text-6xl lg:text-[52px] xl:text-[68px] 2xl:text-[84px]">
             {slide.headingTop}
             <br />
             {slide.headingBottom}
@@ -100,18 +100,13 @@ export function Hero() {
           </ul>
         </div>
 
-        {/* Garment. */}
-        <div className="lg:col-span-5">
-          <HeroGarment alt={`${slide.productName} in ${slide.colorName}`} />
-        </div>
+        {/* Garment, with its colourways alongside. */}
+        <div className="flex items-center gap-5 lg:col-span-5">
+          <div className="min-w-0 flex-1">
+            <HeroGarment alt={`${slide.productName} in ${slide.colorName}`} />
+          </div>
 
-        {/* Swatches and collection card. */}
-        <div className="flex items-center gap-10 lg:col-span-3 lg:items-start lg:justify-between">
-          <div
-            className="flex flex-row gap-3 lg:mt-24 lg:flex-col"
-            role="radiogroup"
-            aria-label="Colourway"
-          >
+          <div className="flex shrink-0 flex-col gap-4" role="radiogroup" aria-label="Colourway">
             {HERO_SWATCHES.map((swatch, index) => (
               <button
                 key={swatch.id}
@@ -130,7 +125,10 @@ export function Hero() {
               />
             ))}
           </div>
+        </div>
 
+        {/* Collection card. */}
+        <div className="flex justify-center lg:col-span-3 lg:justify-end">
           <CollectionCard />
         </div>
       </div>
@@ -152,7 +150,7 @@ export function Hero() {
 
 function CollectionCard() {
   return (
-    <article className="w-[230px] shrink-0 overflow-hidden rounded-2xl border border-white/12 bg-white/8 p-4 backdrop-blur-xl lg:mt-6">
+    <article className="w-full max-w-[230px] shrink-0 overflow-hidden rounded-2xl border border-white/12 bg-white/8 p-4 backdrop-blur-xl lg:mt-6">
       <h2 className="text-lg leading-snug font-medium text-white">
         Overshirt
         <br />
