@@ -1,0 +1,26 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: caelens-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-caelens}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-caelens_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-caelens}
+      PGTZ: UTC
+    ports:
+      # Host 5433 -> container 5432. Host 5432 is already in use on this machine.
+      - '${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - caelens-postgres-data:/var/lib/postgresql
+      - ./infrastructure/database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-caelens} -d ${POSTGRES_DB:-caelens}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  caelens-postgres-data:
+    name: caelens-postgres-data

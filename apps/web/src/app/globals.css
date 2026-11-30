@@ -1,0 +1,46 @@
+@import 'tailwindcss';
+
+/*
+ * CAELENS design tokens.
+ * Mirrors BRAND_COLORS in @caelens/shared — update both together.
+ */
+@theme {
+  --color-caelens-bg: #171411;
+  --color-caelens-surface: #29221d;
+  --color-caelens-gold: #dda66d;
+  --color-caelens-cream: #f5e9d9;
+  --color-caelens-light: #f4e8da;
+  --color-caelens-ink: #171411;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-pill: 9999px;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: var(--color-caelens-bg);
+  color: var(--color-caelens-cream);
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* Respect the visitor's motion preference across the whole site, including
+   the 3D hero added in M4. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

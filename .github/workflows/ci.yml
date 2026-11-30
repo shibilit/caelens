@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DATABASE_URL: postgresql://caelens:caelens_dev_password@localhost:5432/caelens_test?schema=public
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: caelens
+          POSTGRES_PASSWORD: caelens_dev_password
+          POSTGRES_DB: caelens_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U caelens -d caelens_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Enable required PostgreSQL extensions
+        run: |
+          PGPASSWORD=caelens_dev_password psql -h localhost -U caelens -d caelens_test \
+            -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm;'
+
+      - name: Apply migrations
+        run: pnpm --filter @caelens/database migrate:deploy
+
+      - name: Build packages
+        run: pnpm --filter "./packages/*" build
+
+      - name: Typecheck
+        run: pnpm -r typecheck
+
+      - name: Lint
+        run: pnpm -r lint
+
+      - name: Unit tests
+        run: pnpm --filter @caelens/api test
+
+      - name: Build applications
+        run: pnpm --filter "./apps/*" build
+
+      - name: End-to-end tests
+        run: pnpm --filter @caelens/api test:e2e

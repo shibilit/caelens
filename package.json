@@ -1,0 +1,34 @@
+{
+  "name": "caelens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CAELENS - Premium men's fashion e-commerce platform",
+  "packageManager": "pnpm@12.23.0",
+  "engines": {
+    "node": ">=20.9.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:web": "pnpm --filter @caelens/web dev",
+    "dev:api": "pnpm --filter @caelens/api dev",
+    "build": "pnpm --filter \"./packages/*\" build && pnpm --filter \"./apps/*\" build",
+    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
+    "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:generate": "pnpm --filter @caelens/database generate",
+    "db:migrate": "pnpm --filter @caelens/database migrate",
+    "db:studio": "pnpm --filter @caelens/database studio",
+    "db:seed": "pnpm --filter @caelens/database seed",
+    "db:reset": "pnpm --filter @caelens/database reset"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "prettier-plugin-tailwindcss": "^0.8.1",
+    "typescript": "5.9.3"
+  }
+}
