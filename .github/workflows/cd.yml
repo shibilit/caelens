@@ -1,0 +1,74 @@
+name: CD
+
+# Deployment runs only after CI has passed on the same commit.
+#   develop -> staging
+#   main    -> production
+#
+# Each step is skipped (not failed) while its deploy-hook secret is absent, so
+# the pipeline is already wired and starts deploying the moment you add the
+# secrets in Settings -> Secrets and variables -> Actions.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main, develop]
+  workflow_dispatch:
+
+concurrency:
+  group: cd-${{ github.event.workflow_run.head_branch || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Never deploy a commit whose CI failed.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+
+    environment:
+      name: ${{ (github.event.workflow_run.head_branch || github.ref_name) == 'main' && 'production' || 'staging' }}
+
+    steps:
+      - name: Resolve target
+        id: target
+        run: |
+          BRANCH="${{ github.event.workflow_run.head_branch || github.ref_name }}"
+          if [ "$BRANCH" = "main" ]; then
+            echo "env_name=production" >> "$GITHUB_OUTPUT"
+          else
+            echo "env_name=staging" >> "$GITHUB_OUTPUT"
+          fi
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "Deploying $BRANCH"
+
+      - name: Deploy storefront (Vercel deploy hook)
+        env:
+          HOOK: ${{ steps.target.outputs.env_name == 'production' && secrets.VERCEL_DEPLOY_HOOK_PRODUCTION || secrets.VERCEL_DEPLOY_HOOK_STAGING }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::No Vercel deploy hook configured for ${{ steps.target.outputs.env_name }} — skipping."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$HOOK"
+          echo "Storefront deploy triggered."
+
+      - name: Deploy API (Render deploy hook)
+        env:
+          HOOK: ${{ steps.target.outputs.env_name == 'production' && secrets.RENDER_DEPLOY_HOOK_PRODUCTION || secrets.RENDER_DEPLOY_HOOK_STAGING }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::notice::No Render deploy hook configured for ${{ steps.target.outputs.env_name }} — skipping."
+            exit 0
+          fi
+          curl --fail --silent --show-error -X POST "$HOOK"
+          echo "API deploy triggered."
+
+      - name: Summary
+        run: |
+          {
+            echo "### CD — ${{ steps.target.outputs.env_name }}"
+            echo ""
+            echo "Branch: \`${{ steps.target.outputs.branch }}\`"
+            echo "Commit: \`${{ github.event.workflow_run.head_sha || github.sha }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

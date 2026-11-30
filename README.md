@@ -76,6 +76,63 @@ the whole chain — Next.js → NestJS → PostgreSQL — is working.
 
 ---
 
+## Branching and CI/CD
+
+| Branch    | Role                                            | Deploys to |
+| --------- | ----------------------------------------------- | ---------- |
+| `main`    | Production-ready. Release merges only.          | production |
+| `develop` | Integration branch. Day-to-day work lands here. | staging    |
+
+Day-to-day: branch from `develop`, open a pull request back into `develop`, and
+merge `develop` into `main` when a milestone is ready to release.
+
+### Workflows
+
+| Workflow           | Trigger                                  | What it does                                                                       |
+| ------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------- |
+| `ci.yml`           | push / PR on `main` and `develop`        | Postgres service, migrate, build, typecheck, lint, unit + e2e tests                |
+| `cd.yml`           | after CI succeeds on `main` or `develop` | Fires the deploy hook for production (`main`) or staging (`develop`)               |
+| `sync-develop.yml` | push to `main`                           | Fast-forwards `develop` to `main`, or opens a sync pull request if it has diverged |
+
+CD never runs on a commit whose CI failed.
+
+### Deploy secrets
+
+CD steps **skip** (they do not fail) while their secret is missing, so the
+pipeline is already wired and begins deploying the moment you add these in
+**Settings → Secrets and variables → Actions**:
+
+| Secret                          | Used for              |
+| ------------------------------- | --------------------- |
+| `VERCEL_DEPLOY_HOOK_PRODUCTION` | Storefront, `main`    |
+| `VERCEL_DEPLOY_HOOK_STAGING`    | Storefront, `develop` |
+| `RENDER_DEPLOY_HOOK_PRODUCTION` | API, `main`           |
+| `RENDER_DEPLOY_HOOK_STAGING`    | API, `develop`        |
+
+### Visual Studio
+
+Both branches track `origin`, so **Git Changes** shows Fetch / Pull / Push once
+you open the folder. Switch branches from the branch picker in the status bar.
+
+---
+
+## Replacing the placeholder content
+
+The homepage is built to the reference design, but some assets are stand-ins.
+Each one is isolated so swapping it does not touch the layout:
+
+| Placeholder                                 | Where                                                  | Replaced by                                                |
+| ------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
+| Hero garment photo                          | `apps/web/public/images/hero/garment-jacket-black.png` | The real 3D scene in M4; drop in a different PNG meanwhile |
+| Hero backdrop (CSS gradients)               | `components/home/hero.tsx`                             | Campaign photography                                       |
+| Hero slides, swatches, categories, products | `apps/web/src/data/storefront-placeholders.ts`         | Live API data in M3 / M5                                   |
+| Product tiles (drawn silhouettes)           | `components/home/garment-silhouette.tsx`               | Product photography on R2 in M3                            |
+| Collection-film thumbnail                   | `components/home/hero.tsx`                             | Lookbook poster frame                                      |
+
+Nothing on the page is wired to the API yet except `/status`.
+
+---
+
 ## Repository layout
 
 ```

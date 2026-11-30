@@ -1,0 +1,43 @@
+name: Sync develop
+
+# Keeps develop up to date with main automatically.
+# After anything lands on main (a release merge, or a hotfix), this pushes main
+# into develop when it fast-forwards, and opens a pull request when it does not.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Fast-forward develop, or open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git checkout develop
+          if git merge --ff-only origin/main; then
+            git push origin develop
+            echo "::notice::develop fast-forwarded to main."
+          else
+            echo "::notice::develop has diverged from main — opening a pull request instead."
+            gh pr create \
+              --base develop \
+              --head main \
+              --title "Sync develop with main" \
+              --body "main moved ahead of develop and does not fast-forward. Merge this to bring develop back in line." \
+              || echo "A sync pull request is already open."
+          fi
