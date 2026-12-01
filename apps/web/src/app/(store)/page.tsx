@@ -1,14 +1,14 @@
 import { CategoryBar } from '@/components/home/category-bar';
 import { Hero } from '@/components/home/hero';
 import { NewArrivals } from '@/components/home/new-arrivals';
-import { getActiveBackdrop } from '@/features/homepage/get-active-backdrop';
+import { getHeroComposition } from '@/features/homepage/get-hero-composition';
 
 export default async function HomePage() {
-  const backdrop = await getActiveBackdrop();
+  const { backdrop, garment } = await getHeroComposition();
 
   return (
     <>
-      <Hero backdrop={backdrop} />
+      <Hero backdrop={backdrop} garment={garment} />
       <CategoryBar />
       <NewArrivals />
     </>

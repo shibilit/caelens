@@ -1,11 +1,11 @@
 import { Module } from '@nestjs/common';
 
+import { HeroAssetService } from './hero-asset.service';
 import { AdminHomepageController, HomepageController } from './homepage.controller';
-import { HeroBackdropService } from './hero-backdrop.service';
 
 @Module({
   controllers: [HomepageController, AdminHomepageController],
-  providers: [HeroBackdropService],
-  exports: [HeroBackdropService],
+  providers: [HeroAssetService],
+  exports: [HeroAssetService],
 })
 export class HomepageModule {}

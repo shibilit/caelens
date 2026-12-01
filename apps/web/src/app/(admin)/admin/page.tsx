@@ -2,13 +2,14 @@ import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
 import { apiGetAsUser } from '@/features/auth/session';
-import type { HeroBackdropSummary } from '@/features/homepage/types';
+import type { HeroAsset } from '@/features/homepage/types';
 
 export const dynamic = 'force-dynamic';
 
 export default async function AdminOverviewPage() {
-  const backdrops = (await apiGetAsUser<HeroBackdropSummary[]>('/admin/homepage/backdrops')) ?? [];
-  const active = backdrops.find((backdrop) => backdrop.isActive);
+  const assets = (await apiGetAsUser<HeroAsset[]>('/admin/homepage/assets')) ?? [];
+  const activeGarment = assets.find((a) => a.kind === 'GARMENT' && a.isActive);
+  const activeBackdrop = assets.find((a) => a.kind === 'BACKDROP' && a.isActive);
 
   return (
     <div className="max-w-4xl">
@@ -19,11 +20,22 @@ export default async function AdminOverviewPage() {
 
       <div className="mt-8 grid gap-4 sm:grid-cols-2">
         <article className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6">
-          <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Hero backdrop</h2>
-          <p className="mt-3 text-lg text-white">
-            {active ? active.name : 'Using the bundled image'}
-          </p>
-          <p className="text-caelens-cream/50 mt-1 text-sm">{backdrops.length} in the library</p>
+          <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Hero</h2>
+          <dl className="mt-3 space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <dt className="text-caelens-cream/50">Garment</dt>
+              <dd className="truncate text-white">
+                {activeGarment ? activeGarment.name : 'Bundled image'}
+              </dd>
+            </div>
+            <div className="flex justify-between gap-4">
+              <dt className="text-caelens-cream/50">Backdrop</dt>
+              <dd className="truncate text-white">
+                {activeBackdrop ? activeBackdrop.name : 'Bundled image'}
+              </dd>
+            </div>
+          </dl>
+          <p className="text-caelens-cream/50 mt-3 text-sm">{assets.length} in the library</p>
           <Link
             href="/admin/homepage"
             className="text-caelens-gold group mt-5 inline-flex items-center gap-2 text-sm hover:underline"

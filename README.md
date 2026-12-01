@@ -180,23 +180,40 @@ log rather than sent, so recovery can be exercised end to end.
 
 ---
 
-## The hero backdrop
+## The hero images
 
-The photograph behind the homepage hero is managed at **`/admin/homepage`**: upload
-an image, set its focal point and how strongly the left side is darkened for the
-headline, then make it live. The storefront reads `GET /api/v1/homepage/backdrop`
-and falls back to the bundled photograph whenever nothing is set or the API cannot
-be reached.
+Both images the hero is built from are managed at **`/admin/homepage`**: upload as
+many as you like, then switch between them whenever you want. The storefront reads
+`GET /api/v1/homepage/hero` and falls back to the bundled artwork for anything that
+is not set, or whenever the API cannot be reached.
 
-- Only one backdrop can be live, enforced by a partial unique index rather than by
-  application discipline.
+|              | What it is                       | Settings                                       |
+| ------------ | -------------------------------- | ---------------------------------------------- |
+| **Garment**  | The piece floating at the centre | Size, vertical nudge, draw rings, soften edges |
+| **Backdrop** | The photograph behind it         | Focal point, scrim strength                    |
+
+**Draw the halo and orbit rings** is the setting that matters most for a garment.
+Artwork that already contains the gold rings — like the bundled sand overshirt —
+should have it switched off, or the page draws a second set on top. A bare cutout
+wants it on.
+
+**Soften the edges** is for a garment photographed on a solid backdrop rather than
+cut out: it feathers the rectangle away instead of letting it sit on the scene as a
+visible block. A transparent PNG or WebP needs neither.
+
+### How it is kept honest
+
+- Exactly one asset of each kind is live, enforced by a partial unique index on
+  `(kind) WHERE is_active` rather than by application discipline.
 - Uploads are validated by their **magic bytes**, not the declared content type, so
   a renamed script cannot be stored as an image.
 - Filenames are generated, never taken from the upload.
+- A live asset cannot be deleted; activate another one first.
 - `UPLOADS_PUBLIC_BASE_URL` is `/uploads`, and the web app rewrites that path to the
   API. Next 16 refuses to optimise images fetched from local IP addresses, and the
   alternative — `dangerouslyAllowLocalIP` — trades an SSRF protection for a dev
   convenience. In production, point the variable at the R2 public URL.
+- Changes appear on the homepage within 60 seconds; the page is otherwise static.
 
 ---
 

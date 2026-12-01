@@ -9,7 +9,11 @@ import {
   HeroBackdropLayer,
   type HeroBackdrop,
 } from '@/components/home/hero-backdrop';
-import { HeroGarment } from '@/components/home/hero-garment';
+import {
+  DEFAULT_HERO_GARMENT,
+  HeroGarmentLayer,
+  type HeroGarment,
+} from '@/components/home/hero-garment';
 import { ButtonLink } from '@/components/ui/button';
 import { HERO_SLIDES, HERO_SWATCHES } from '@/data/storefront-placeholders';
 import { cn } from '@/lib/utils';
@@ -20,11 +24,19 @@ const TRUST_POINTS = [
   { icon: ShieldCheck, label: 'Secure Payment' },
 ];
 
-/**
- * `backdrop` is supplied by the Homepage Experience Manager once an admin has
- * set one; the bundled photograph is the fallback.
- */
-export function Hero({ backdrop = DEFAULT_HERO_BACKDROP }: { backdrop?: HeroBackdrop }) {
+interface HeroProps {
+  /**
+   * Supplied by the Homepage Experience Manager once an admin has set them;
+   * the bundled images are the fallback.
+   */
+  backdrop?: HeroBackdrop;
+  garment?: HeroGarment;
+}
+
+export function Hero({
+  backdrop = DEFAULT_HERO_BACKDROP,
+  garment = DEFAULT_HERO_GARMENT,
+}: HeroProps) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeSwatch, setActiveSwatch] = useState(0);
 
@@ -103,7 +115,7 @@ export function Hero({ backdrop = DEFAULT_HERO_BACKDROP }: { backdrop?: HeroBack
         {/* Garment, with its colourways alongside. */}
         <div className="flex items-center gap-5 lg:col-span-5">
           <div className="min-w-0 flex-1">
-            <HeroGarment alt={`${slide.productName} in ${slide.colorName}`} />
+            <HeroGarmentLayer garment={garment} />
           </div>
 
           <div className="flex shrink-0 flex-col gap-4" role="radiogroup" aria-label="Colourway">

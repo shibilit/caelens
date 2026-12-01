@@ -173,17 +173,17 @@ describe('Auth (e2e)', () => {
       );
 
       await request(app.getHttpServer())
-        .get('/api/v1/admin/homepage/backdrops')
+        .get('/api/v1/admin/homepage/assets')
         .set('Cookie', `caelens_access=${access}`)
         .expect(403);
     });
 
     it('refuses an anonymous request to admin routes', async () => {
-      await request(app.getHttpServer()).get('/api/v1/admin/homepage/backdrops').expect(401);
+      await request(app.getHttpServer()).get('/api/v1/admin/homepage/assets').expect(401);
     });
 
-    it('leaves the public backdrop endpoint open', async () => {
-      await request(app.getHttpServer()).get('/api/v1/homepage/backdrop').expect(200);
+    it('leaves the public hero endpoint open', async () => {
+      await request(app.getHttpServer()).get('/api/v1/homepage/hero').expect(200);
     });
   });
 
