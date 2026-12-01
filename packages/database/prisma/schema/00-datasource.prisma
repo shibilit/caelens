@@ -1,0 +1,30 @@
+// CAELENS database schema.
+//
+// Prisma 7: the connection URL lives in prisma.config.ts (for migrations) and
+// is supplied to PrismaClient through a driver adapter at runtime — not here.
+//
+// The schema is split by domain across this folder; Prisma reads every
+// .prisma file in it. Keeping one file per area stops a single thousand-line
+// file from becoming the place nobody wants to look.
+//
+// M1 established the foundation. M2 added authentication and the admin-managed
+// hero imagery. M3 adds the catalogue. Orders, payments, suppliers and 3D
+// campaigns follow in their own milestones.
+//
+// Money is stored in paise (integer minor units), never as a float: a price is
+// an exact quantity of money, and binary floating point cannot hold one.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  // Declared here so Prisma installs them in the shadow database too, and
+  // migrations can recreate a database from nothing.
+  extensions = [citext, pgcrypto, pg_trgm]
+}
+
+/// Account roles. Customers shop; staff and admins use the dashboard.

@@ -1,0 +1,211 @@
+// =============================================================================
+// Catalogue: categories, colours, products, variants, imagery and stock (M3)
+// =============================================================================
+
+/// Where a product is in its life. Only PUBLISHED products reach the storefront.
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// Why stock changed. Every movement is kept so a count can be explained.
+enum InventoryReason {
+  /// Stock arrived from the supplier.
+  RECEIPT
+  /// A manual correction after a stock take.
+  ADJUSTMENT
+  /// Sold to a customer (M6).
+  SALE
+  /// Came back from a customer (M7).
+  RETURN
+  /// Written off.
+  DAMAGE
+  /// Fixing a mistake in an earlier movement.
+  CORRECTION
+}
+
+/// A shop category, which is also what /collections/<slug> renders.
+///
+/// Self-referencing, so sub-categories are possible later without a migration.
+/// Nothing in M3 nests more than one level.
+model Category {
+  id          String  @id @default(uuid(7)) @db.Uuid
+  name        String  @db.VarChar(120)
+  slug        String  @unique @db.VarChar(140)
+  description String?
+  imageUrl    String? @map("image_url") @db.VarChar(600)
+  /// Order in the navigation. Lower comes first.
+  position    Int     @default(0)
+  isActive    Boolean @default(true) @map("is_active")
+
+  parentId String?    @map("parent_id") @db.Uuid
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children Category[] @relation("CategoryTree")
+
+  products Product[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([isActive, position])
+  @@index([parentId])
+  @@map("categories")
+}
+
+/// The palette the catalogue draws from.
+///
+/// A lookup table rather than a string on every variant, so "Olive" means one
+/// colour everywhere and the storefront's colour filter can be trusted.
+model Color {
+  id       String  @id @default(uuid(7)) @db.Uuid
+  name     String  @unique @db.VarChar(80)
+  slug     String  @unique @db.VarChar(90)
+  /// #rrggbb, rendered as the swatch.
+  hexCode  String  @map("hex_code") @db.VarChar(7)
+  position Int     @default(0)
+  isActive Boolean @default(true) @map("is_active")
+
+  variants ProductVariant[]
+  images   ProductImage[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([isActive, position])
+  @@map("colors")
+}
+
+/// A product as a customer thinks of it: "Structured Overshirt".
+/// What they actually buy is a ProductVariant.
+model Product {
+  id               String        @id @default(uuid(7)) @db.Uuid
+  name             String        @db.VarChar(200)
+  slug             String        @unique @db.VarChar(220)
+  /// Long copy for the product page.
+  description      String
+  /// One line for cards and search results.
+  shortDescription String?       @map("short_description") @db.VarChar(300)
+  status           ProductStatus @default(DRAFT)
+
+  categoryId String   @map("category_id") @db.Uuid
+  category   Category @relation(fields: [categoryId], references: [id])
+
+  /// Paise. A variant may override it.
+  basePrice Int @map("base_price")
+  /// Paise. The "was" price, shown struck through. Must exceed basePrice.
+  compareAtPrice Int? @map("compare_at_price")
+
+  material         String? @db.VarChar(200)
+  careInstructions String? @map("care_instructions")
+  /// Surfaced on the homepage and in collections.
+  isFeatured       Boolean @default(false) @map("is_featured")
+
+  publishedAt DateTime? @map("published_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  variants ProductVariant[]
+  images   ProductImage[]
+
+  @@index([status, publishedAt])
+  @@index([categoryId, status])
+  @@index([isFeatured, status])
+  @@map("products")
+}
+
+/// What a customer actually puts in the basket: one size in one colour.
+model ProductVariant {
+  id        String @id @default(uuid(7)) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+
+  /// Stock keeping unit. Unique across the whole catalogue.
+  sku String @unique @db.VarChar(64)
+
+  /// Free text rather than an enum: tops use S/M/L, trousers use 30/32/34.
+  size String @db.VarChar(20)
+
+  colorId String @map("color_id") @db.Uuid
+
+  /// Paise. Null means this variant sells at the product's base price.
+  price Int?
+
+  /// Denormalised for fast reads. Every change also writes an
+  /// InventoryMovement, inside the same transaction.
+  stockQuantity Int @default(0) @map("stock_quantity")
+  /// At or below this, the dashboard flags the variant.
+  lowStockThreshold Int @default(3) @map("low_stock_threshold")
+
+  isActive Boolean @default(true) @map("is_active")
+  position Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  product   Product             @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color     Color               @relation(fields: [colorId], references: [id])
+  movements InventoryMovement[]
+
+  /// One row per size-and-colour: the same combination twice is a data error.
+  @@unique([productId, size, colorId])
+  @@index([productId, isActive])
+  @@index([stockQuantity])
+  @@map("product_variants")
+}
+
+/// A product photograph.
+model ProductImage {
+  id        String @id @default(uuid(7)) @db.Uuid
+  productId String @map("product_id") @db.Uuid
+
+  url       String  @db.VarChar(600)
+  altText   String  @default("") @map("alt_text") @db.VarChar(300)
+  position  Int     @default(0)
+  isPrimary Boolean @default(false) @map("is_primary")
+
+  /// Set when the shot is of one colourway, so the gallery can follow the
+  /// customer's colour choice.
+  colorId String? @map("color_id") @db.Uuid
+
+  width       Int?
+  height      Int?
+  byteSize    Int?    @map("byte_size")
+  contentType String? @map("content_type") @db.VarChar(80)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  color   Color?  @relation(fields: [colorId], references: [id], onDelete: SetNull)
+
+  @@index([productId, position])
+  @@index([colorId])
+  @@map("product_images")
+}
+
+/// An append-only record of every stock change.
+///
+/// `ProductVariant.stockQuantity` is the running total; this is how it got
+/// there. Together they answer "why is this number what it is", which is the
+/// question that matters the first time a count looks wrong.
+model InventoryMovement {
+  id        String @id @default(uuid(7)) @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+
+  /// Signed: positive adds stock, negative removes it.
+  delta Int
+  /// The resulting level, so history reads without replaying every row.
+  balance Int
+
+  reason InventoryReason
+  note   String?         @db.VarChar(400)
+  /// Null when the system moved stock rather than a person.
+  actorId String? @map("actor_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@index([variantId, createdAt])
+  @@index([createdAt])
+  @@map("inventory_movements")
+}

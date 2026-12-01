@@ -8,7 +8,8 @@ import { defineConfig, env } from 'prisma/config';
 loadEnv({ path: path.resolve(__dirname, '..', '..', '.env'), quiet: true });
 
 export default defineConfig({
-  schema: path.join(__dirname, 'prisma', 'schema.prisma'),
+  // A folder, not a file: every .prisma inside is read.
+  schema: path.join(__dirname, 'prisma', 'schema'),
   migrations: {
     path: path.join(__dirname, 'prisma', 'migrations'),
     seed: 'tsx prisma/seed.ts',

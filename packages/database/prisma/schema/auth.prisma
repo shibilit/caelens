@@ -1,26 +1,7 @@
-// CAELENS database schema.
-//
-// Prisma 7: the connection URL lives in prisma.config.ts (for migrations) and
-// is supplied to PrismaClient through a driver adapter at runtime — not here.
-//
-// M1 established the foundation. M2 adds authentication (sessions, password
-// recovery, audit) and the admin-managed hero backdrop. Catalogue, orders,
-// payments, suppliers and 3D campaigns arrive in their own milestones.
+// =============================================================================
+// Accounts, sessions and audit (M2)
+// =============================================================================
 
-generator client {
-  provider        = "prisma-client"
-  output          = "../src/generated/prisma"
-  previewFeatures = ["postgresqlExtensions"]
-}
-
-datasource db {
-  provider   = "postgresql"
-  // Declared here so Prisma installs them in the shadow database too, and
-  // migrations can recreate a database from nothing.
-  extensions = [citext, pgcrypto, pg_trgm]
-}
-
-/// Account roles. Customers shop; staff and admins use the dashboard.
 enum UserRole {
   CUSTOMER
   STAFF
@@ -114,59 +95,4 @@ model AuditLog {
   @@index([entityType, entityId])
   @@index([createdAt])
   @@map("audit_logs")
-}
-
-/// What part of the hero an asset supplies.
-enum HeroAssetKind {
-  /// The photograph behind the hero.
-  BACKDROP
-  /// The garment that floats in the centre.
-  GARMENT
-}
-
-/// An image the homepage hero is built from.
-///
-/// One library, two kinds. Exactly one asset of each kind is active at a time,
-/// enforced by a partial unique index in the migration. M5 extends this into
-/// full scene themes and scheduled campaigns.
-model HeroAsset {
-  id       String        @id @default(uuid(7)) @db.Uuid
-  kind     HeroAssetKind @default(BACKDROP)
-  name     String        @db.VarChar(160)
-  /// Public URL. Local /uploads path in development, Cloudflare R2 in production.
-  imageUrl String        @map("image_url") @db.VarChar(600)
-  /// Alt text. Empty marks the image as decorative.
-  altText  String        @default("") @map("alt_text") @db.VarChar(300)
-  isActive Boolean       @default(false) @map("is_active")
-
-  // --- Backdrop settings --------------------------------------------------
-  /// CSS object-position, so a photo can be reframed without re-cropping it.
-  focalPoint String @default("50% 50%") @map("focal_point") @db.VarChar(40)
-  /// 0-100. How strongly the left of the hero is darkened for legibility.
-  scrimStrength Int @default(70) @map("scrim_strength")
-
-  // --- Garment settings ---------------------------------------------------
-  /// Draw the halo and orbit rings. Off when the artwork already contains them.
-  showRings Boolean @default(true) @map("show_rings")
-  /// Soften the edges of a garment shot that is not a transparent cutout.
-  maskEdges Boolean @default(false) @map("mask_edges")
-  /// Size relative to the hero's garment slot, as a percentage.
-  scalePercent Int @default(100) @map("scale_percent")
-  /// Vertical nudge, as a percentage of the slot. Negative moves it up.
-  offsetYPercent Int @default(0) @map("offset_y_percent")
-
-  width       Int?
-  height      Int?
-  byteSize    Int?    @map("byte_size")
-  contentType String? @map("content_type") @db.VarChar(80)
-
-  uploadedById String?  @map("uploaded_by_id") @db.Uuid
-  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
-
-  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
-
-  @@index([kind, isActive])
-  @@index([kind, createdAt])
-  @@map("hero_assets")
 }

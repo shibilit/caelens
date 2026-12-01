@@ -10,18 +10,34 @@ loadEnv({ path: path.resolve(__dirname, '..', '..', '..', '.env'), quiet: true }
 /* eslint-disable no-console */
 import { createPrismaClient } from '../src/client';
 import { UserRole } from '../src/generated/prisma/enums';
+import { seedCatalogue } from './seeds/catalogue';
 
 const prisma = createPrismaClient();
 
 /**
  * Development seed.
  *
- * Creates the administrator account. The password comes from
- * SEED_ADMIN_PASSWORD when set; otherwise a random one is generated and
- * printed once. Nothing writes the password to disk, and an existing
- * administrator's password is never overwritten.
+ * Creates the administrator account and a starter catalogue. Idempotent: run
+ * it as often as you like. Production applies migrations with
+ * `prisma migrate deploy` and never runs this.
+ *
+ * Set SEED_DEMO_CATALOGUE=false to seed only the administrator.
  */
 async function main(): Promise<void> {
+  await seedAdministrator();
+
+  if (process.env.SEED_DEMO_CATALOGUE !== 'false') {
+    console.log('');
+    await seedCatalogue(prisma);
+  }
+}
+
+/**
+ * The administrator account. The password comes from SEED_ADMIN_PASSWORD when
+ * set; otherwise a random one is generated and printed once. Nothing writes it
+ * to disk, and an existing administrator's password is never overwritten.
+ */
+async function seedAdministrator(): Promise<void> {
   const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? 'admin@caelens.local').toLowerCase();
 
   const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
