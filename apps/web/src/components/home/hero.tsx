@@ -9,11 +9,8 @@ import {
   HeroBackdropLayer,
   type HeroBackdrop,
 } from '@/components/home/hero-backdrop';
-import {
-  DEFAULT_HERO_GARMENT,
-  HeroGarmentLayer,
-  type HeroGarment,
-} from '@/components/home/hero-garment';
+import { DEFAULT_HERO_GARMENT, type HeroGarment } from '@/components/home/hero-garment';
+import { HeroStage } from '@/components/home/hero-stage';
 import { ButtonLink } from '@/components/ui/button';
 import { HERO_SLIDES, HERO_SWATCHES } from '@/data/storefront-placeholders';
 import { cn } from '@/lib/utils';
@@ -115,7 +112,7 @@ export function Hero({
         {/* Garment, with its colourways alongside. */}
         <div className="flex items-center gap-5 lg:col-span-5">
           <div className="min-w-0 flex-1">
-            <HeroGarmentLayer garment={garment} />
+            <HeroStage garment={garment} />
           </div>
 
           <div className="flex shrink-0 flex-col gap-4" role="radiogroup" aria-label="Colourway">

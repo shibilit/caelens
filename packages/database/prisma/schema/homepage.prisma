@@ -32,6 +32,11 @@ model HeroAsset {
   scrimStrength Int @default(70) @map("scrim_strength")
 
   // --- Garment settings ---------------------------------------------------
+  /// GLB/glTF model. When set, the 3D hero renders it and `imageUrl` becomes
+  /// the poster shown while it loads and on devices that fall back.
+  modelUrl String? @map("model_url") @db.VarChar(600)
+  /// Size of the model file, for the dashboard to show.
+  modelByteSize Int? @map("model_byte_size")
   /// Draw the halo and orbit rings. Off when the artwork already contains them.
   showRings Boolean @default(true) @map("show_rings")
   /// Soften the edges of a garment shot that is not a transparent cutout.

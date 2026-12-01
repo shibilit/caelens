@@ -170,6 +170,71 @@ export class HeroAssetService {
     });
   }
 
+  /**
+   * Attaches a 3D model to a garment, replacing any previous one.
+   *
+   * Only garments can carry a model: a backdrop is a photograph by
+   * definition, and allowing one would quietly produce a hero that renders
+   * nothing at all.
+   */
+  async attachModel(id: string, file: Buffer, actor: ActorContext): Promise<HeroAssetDto> {
+    const existing = await this.mustExist(id);
+
+    if (existing.kind !== HeroAssetKind.GARMENT) {
+      throw new BadRequestException('Only a garment can have a 3D model.');
+    }
+
+    const stored = await this.uploads.saveModel(file);
+
+    try {
+      const asset = await this.prisma.heroAsset.update({
+        where: { id },
+        data: { modelUrl: stored.url, modelByteSize: stored.byteSize },
+      });
+
+      // Replacing a model orphans the old file; remove it only once the row
+      // points at the new one.
+      if (existing.modelUrl) await this.uploads.deleteImage(existing.modelUrl);
+
+      await this.audit.record({
+        actorId: actor.actorId,
+        action: 'homepage.model_attached',
+        entityType: 'hero_asset',
+        entityId: id,
+        metadata: { name: asset.name, byteSize: stored.byteSize },
+        ipAddress: actor.ipAddress,
+      });
+
+      return toDto(asset);
+    } catch (error) {
+      await this.uploads.deleteImage(stored.url);
+      throw error;
+    }
+  }
+
+  /** Removes the model, falling the hero back to the garment's image. */
+  async detachModel(id: string, actor: ActorContext): Promise<HeroAssetDto> {
+    const existing = await this.mustExist(id);
+
+    const asset = await this.prisma.heroAsset.update({
+      where: { id },
+      data: { modelUrl: null, modelByteSize: null },
+    });
+
+    if (existing.modelUrl) await this.uploads.deleteImage(existing.modelUrl);
+
+    await this.audit.record({
+      actorId: actor.actorId,
+      action: 'homepage.model_removed',
+      entityType: 'hero_asset',
+      entityId: id,
+      metadata: { name: asset.name },
+      ipAddress: actor.ipAddress,
+    });
+
+    return toDto(asset);
+  }
+
   private async mustExist(id: string): Promise<HeroAsset> {
     const asset = await this.prisma.heroAsset.findUnique({ where: { id } });
     if (!asset) throw new NotFoundException('Image not found');
@@ -185,6 +250,8 @@ function toDto(asset: HeroAsset): HeroAssetDto {
     imageUrl: asset.imageUrl,
     altText: asset.altText,
     isActive: asset.isActive,
+    modelUrl: asset.modelUrl,
+    modelByteSize: asset.modelByteSize,
     focalPoint: asset.focalPoint,
     scrimStrength: asset.scrimStrength,
     showRings: asset.showRings,

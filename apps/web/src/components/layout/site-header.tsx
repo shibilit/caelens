@@ -5,6 +5,8 @@ import { usePathname } from 'next/navigation';
 import { ChevronDown, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
+import { CartCount } from '@/features/cart/components/cart-count';
+import { useCart } from '@/features/cart/store';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -23,6 +25,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const openBag = useCart((state) => state.open);
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -111,16 +114,15 @@ export function SiteHeader() {
             <User className="size-[19px]" strokeWidth={1.6} />
           </Link>
 
-          <Link
-            href="/cart"
-            aria-label="Shopping bag, 2 items"
+          <button
+            type="button"
+            onClick={openBag}
+            aria-label="Open your bag"
             className="text-caelens-cream/80 relative transition-colors hover:text-white"
           >
             <ShoppingBag className="size-[19px]" strokeWidth={1.6} />
-            <span className="bg-caelens-gold text-caelens-ink absolute -top-1.5 -right-1.5 flex size-[15px] items-center justify-center rounded-full text-[9px] font-semibold">
-              2
-            </span>
-          </Link>
+            <CartCount />
+          </button>
 
           <button
             type="button"

@@ -325,6 +325,69 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
                     <Trash2 className="size-4" />
                   </Button>
                 </div>
+
+                {isGarment && (
+                  <div className="border-t border-white/8 pt-3">
+                    {asset.modelUrl ? (
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-caelens-cream/55 text-xs">
+                          3D model attached
+                          {asset.modelByteSize
+                            ? ` · ${(asset.modelByteSize / (1024 * 1024)).toFixed(1)} MB`
+                            : ''}
+                        </p>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busyId === asset.id}
+                          onClick={async () => {
+                            if (!window.confirm('Remove the 3D model from this garment?')) return;
+                            setBusyId(asset.id);
+                            await run(
+                              () =>
+                                callApi(`/admin/homepage/assets/${asset.id}/model`, {
+                                  method: 'DELETE',
+                                }),
+                              'Model removed.',
+                            );
+                            setBusyId(null);
+                          }}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    ) : (
+                      <label className="text-caelens-cream/55 block text-xs">
+                        Add a 3D model (.glb)
+                        <input
+                          type="file"
+                          accept=".glb,model/gltf-binary"
+                          disabled={busyId === asset.id}
+                          onChange={async (event) => {
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+
+                            const body = new FormData();
+                            body.set('file', file);
+
+                            setBusyId(asset.id);
+                            await run(
+                              () =>
+                                callApi(`/admin/homepage/assets/${asset.id}/model`, {
+                                  method: 'POST',
+                                  body,
+                                }),
+                              'Model attached. It renders on capable devices; the image stays as the poster.',
+                            );
+                            setBusyId(null);
+                            event.target.value = '';
+                          }}
+                          className="text-caelens-cream/70 file:rounded-pill file:text-caelens-cream mt-2 w-full text-xs file:mr-3 file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs"
+                        />
+                      </label>
+                    )}
+                  </div>
+                )}
               </div>
             </li>
           ))}

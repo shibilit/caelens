@@ -55,6 +55,7 @@ function toBackdrop(asset: HeroAsset): HeroBackdrop {
 function toGarment(asset: HeroAsset): HeroGarment {
   return {
     url: asset.imageUrl,
+    modelUrl: asset.modelUrl,
     alt: asset.altText,
     showRings: asset.showRings,
     maskEdges: asset.maskEdges,

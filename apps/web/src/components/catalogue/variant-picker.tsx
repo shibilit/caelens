@@ -1,11 +1,10 @@
 'use client';
 
-import { Check, ShoppingBag } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { formatPaise } from '@caelens/shared';
 
-import { Alert } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
+import { AddToBag } from '@/features/cart/components/add-to-bag';
 import type { ProductDetail } from '@/features/catalogue/types';
 import { cn } from '@/lib/utils';
 
@@ -132,26 +131,12 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
         )}
       </fieldset>
 
-      {/* The basket arrives in M6. Showing a button that silently does nothing
-          would be worse than saying so. */}
       <div className="space-y-3">
-        <Button
-          type="button"
-          disabled={!selected || !selected.inStock}
-          className="w-full py-4"
-          onClick={() => undefined}
-        >
-          <ShoppingBag className="size-4" />
-          {selected ? 'Add to Bag' : 'Select a size'}
-        </Button>
+        <AddToBag product={product} variant={selected} />
 
         {selected && (
           <p className="text-caelens-cream/40 text-center font-mono text-xs">{selected.sku}</p>
         )}
-
-        <Alert tone="info">
-          The basket and checkout arrive in milestone 6. Browsing, sizes and stock are live now.
-        </Alert>
       </div>
 
       <ul className="space-y-2 border-t border-white/8 pt-6">

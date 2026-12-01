@@ -285,6 +285,66 @@ count. Set `SEED_DEMO_CATALOGUE=false` to seed only the administrator. Productio
 
 ---
 
+## The 3D hero
+
+The hero garment runs in a real Three.js scene on capable desktops, and falls
+back to the static poster everywhere else. The scene lives in
+`apps/web/src/three/`, split the way the PRD lays out: `canvas`, `camera`,
+`lighting`, `rings`, `garments`, `scenes`, `performance`.
+
+### Why 3D at all
+
+A ring drawn in CSS is always _in front of_ or _behind_ the garment, never
+both. In the scene the orbit ring is real geometry centred on the garment, so
+its far half is hidden behind the sleeve and its near half passes in front.
+That, the camera parallax and the lighting are what the 3D buys; it is not
+3D for its own sake.
+
+### What falls back, and when
+
+The static poster renders on the server, in the first paint, and permanently
+on any device that answers yes to one of these:
+
+- no WebGL2 context (checked by creating one, not by sniffing the API);
+- `prefers-reduced-motion: reduce`;
+- a viewport under 1024px, under 4GB of reported memory, or fewer than 4 cores;
+- `Save-Data`, or a 2G connection.
+
+The poster stays mounted underneath the canvas rather than being swapped out,
+so the slot never collapses and the page never shifts. Three.js is ~976KB and
+is dynamically imported: it is **not** in the homepage HTML, and never
+downloads on a device that will fall back.
+
+Rendering stops when the hero scrolls out of view, textures and cloned model
+graphs are disposed, and the device pixel ratio is clamped to 2.
+
+### Garment settings
+
+|                |                                                                                                                                                                                         |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Image**      | A transparent cutout. Rendered unlit — re-lighting an already-lit photograph is what makes composites look fake.                                                                        |
+| **3D model**   | Optional `.glb`. When present it replaces the image; the image stays as the poster. Validated by its header, and normalised to the slot on load so one exporter's scale is a non-event. |
+| **Draw rings** | Off when the artwork already contains them. The bundled overshirt does, which is why the scene draws none for it.                                                                       |
+
+A **ringless cutout unlocks the orbiting rings** — that is the one asset
+change that most improves the hero today.
+
+---
+
+## The bag
+
+Add to bag works from any product page. The bag lives in this browser
+(`localStorage`), opens a drawer when something is added, and has a full page
+at `/cart`.
+
+Each line holds a snapshot of what was shown — name, size, colour, price — so
+the bag still reads correctly if a product is renamed or repriced while the
+shopper is away. **The snapshot is for display only.** M6's checkout
+revalidates every price and stock level against the database before an order
+exists, because a price held in a browser is a price the customer can edit.
+
+---
+
 ## Branching and CI/CD
 
 | Branch    | Role                                            | Deploys to |

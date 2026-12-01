@@ -11,6 +11,9 @@ export interface HeroAsset {
   focalPoint: string;
   /** Backdrop: 0-100, how strongly the left of the hero is darkened. */
   scrimStrength: number;
+  /** Garment: glTF binary. When set, the 3D hero renders it. */
+  modelUrl: string | null;
+  modelByteSize: number | null;
   /** Garment: draw the halo and orbit rings. */
   showRings: boolean;
   /** Garment: soften the edges of a shot that is not a cutout. */

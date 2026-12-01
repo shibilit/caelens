@@ -116,6 +116,34 @@ export class AdminHomepageController {
     return this.assets.activate(id, { actorId: user.id, ipAddress: request.ip ?? null });
   }
 
+  @Post(':id/model')
+  @ApiConsumes('multipart/form-data')
+  @ApiOperation({ summary: 'Attach a glTF binary to a garment' })
+  @UseInterceptors(FileInterceptor('file'))
+  async attachModel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<HeroAssetDto> {
+    if (!file?.buffer) throw new BadRequestException('Choose a .glb file to upload');
+
+    return this.assets.attachModel(id, file.buffer, {
+      actorId: user.id,
+      ipAddress: request.ip ?? null,
+    });
+  }
+
+  @Delete(':id/model')
+  @ApiOperation({ summary: 'Remove the 3D model, falling back to the image' })
+  async detachModel(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<HeroAssetDto> {
+    return this.assets.detachModel(id, { actorId: user.id, ipAddress: request.ip ?? null });
+  }
+
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Remove an image that is not live' })

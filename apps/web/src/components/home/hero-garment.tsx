@@ -3,6 +3,11 @@ import Image from 'next/image';
 export interface HeroGarment {
   /** Image URL. A transparent PNG or WebP cutout gives the best result. */
   url: string;
+  /**
+   * GLB/glTF model. When present the 3D hero renders it instead of the
+   * image; the image stays as the poster for devices that fall back.
+   */
+  modelUrl?: string | null;
   /** Accessible description. Empty string marks the image as decorative. */
   alt?: string;
   /** Draw the halo and orbit rings. Off when the artwork already has them. */
@@ -17,6 +22,7 @@ export interface HeroGarment {
 
 export const DEFAULT_HERO_GARMENT: HeroGarment = {
   url: '/images/hero/garment-overshirt-sand.webp',
+  modelUrl: null,
   alt: 'Sand overshirt worn over a white tee, on a wooden hanger',
   // The artwork already contains its halo and orbit ring.
   showRings: false,

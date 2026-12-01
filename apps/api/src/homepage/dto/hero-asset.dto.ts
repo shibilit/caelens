@@ -160,6 +160,8 @@ export class HeroAssetDto {
   @ApiProperty() isActive!: boolean;
   @ApiProperty() focalPoint!: string;
   @ApiProperty() scrimStrength!: number;
+  @ApiProperty({ nullable: true }) modelUrl!: string | null;
+  @ApiProperty({ nullable: true }) modelByteSize!: number | null;
   @ApiProperty() showRings!: boolean;
   @ApiProperty() maskEdges!: boolean;
   @ApiProperty() scalePercent!: number;

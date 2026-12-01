@@ -5,13 +5,16 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import { isAbsolute, join, resolve } from 'node:path';
 
-export interface StoredImage {
+export interface StoredFile {
   /** Public URL the storefront and admin render. */
   url: string;
   /** Filename within the uploads directory. */
   filename: string;
   contentType: string;
   byteSize: number;
+}
+
+export interface StoredImage extends StoredFile {
   width: number | null;
   height: number | null;
 }
@@ -55,6 +58,12 @@ const SIGNATURES: Array<{
       ['avif', 'avis'].includes(b.subarray(8, 12).toString('ascii')),
   },
 ];
+
+/**
+ * glTF binary. The header is "glTF", then a little-endian version, then the
+ * total length — checked rather than trusted, same as images.
+ */
+const GLB_MAGIC = 0x46546c67;
 
 /**
  * Local-disk image storage.
@@ -130,6 +139,56 @@ export class UploadsService implements OnModuleInit {
       byteSize: buffer.length,
       width,
       height,
+    };
+  }
+
+  /**
+   * Stores a glTF binary.
+   *
+   * A 3D model is parsed by the visitor's browser, so the same rule applies
+   * as for images: the declared type is attacker-controlled and the file's
+   * own header decides. Only the binary container is accepted — a .gltf with
+   * external buffer and texture URIs would let an upload pull in arbitrary
+   * resources at render time.
+   */
+  async saveModel(buffer: Buffer, maxBytes = 24 * 1024 * 1024): Promise<StoredFile> {
+    if (buffer.length < 12) {
+      throw new BadRequestException('That file is not a glTF binary');
+    }
+
+    if (buffer.length > maxBytes) {
+      const mb = (maxBytes / (1024 * 1024)).toFixed(0);
+      throw new BadRequestException(`Models must be ${mb} MB or smaller`);
+    }
+
+    if (buffer.readUInt32LE(0) !== GLB_MAGIC) {
+      throw new BadRequestException(
+        'Only .glb files are accepted. Export your model as glTF binary.',
+      );
+    }
+
+    const version = buffer.readUInt32LE(4);
+    if (version !== 2) {
+      throw new BadRequestException(`glTF version ${version} is not supported. Export version 2.`);
+    }
+
+    // The header's own length field must match the file, or the browser's
+    // parser will read past the end of what was uploaded.
+    const declaredLength = buffer.readUInt32LE(8);
+    if (declaredLength !== buffer.length) {
+      throw new BadRequestException('That glTF file looks truncated or corrupt');
+    }
+
+    const filename = `${Date.now().toString(36)}-${randomBytes(8).toString('hex')}.glb`;
+
+    await mkdir(this.directory, { recursive: true });
+    await writeFile(join(this.directory, filename), buffer);
+
+    return {
+      url: `${this.publicBaseUrl}/${filename}`,
+      filename,
+      contentType: 'model/gltf-binary',
+      byteSize: buffer.length,
     };
   }
 
