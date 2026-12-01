@@ -17,14 +17,16 @@
     "test": "pnpm -r test",
     "format": "prettier --write \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx,js,jsx,json,md,yml,yaml}\"",
-    "db:up": "docker compose up -d postgres",
-    "db:down": "docker compose down",
-    "db:logs": "docker compose logs -f postgres",
+    "db:setup:local": "powershell -ExecutionPolicy Bypass -File infrastructure/scripts/setup-local-db.ps1",
     "db:generate": "pnpm --filter @caelens/database generate",
     "db:migrate": "pnpm --filter @caelens/database migrate",
+    "db:migrate:deploy": "pnpm --filter @caelens/database migrate:deploy",
     "db:studio": "pnpm --filter @caelens/database studio",
     "db:seed": "pnpm --filter @caelens/database seed",
-    "db:reset": "pnpm --filter @caelens/database reset"
+    "db:reset": "pnpm --filter @caelens/database reset",
+    "db:docker:up": "docker compose up -d postgres",
+    "db:docker:down": "docker compose down",
+    "db:docker:logs": "docker compose logs -f postgres"
   },
   "devDependencies": {
     "prettier": "^3.10.1",
