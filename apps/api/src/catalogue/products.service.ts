@@ -291,8 +291,14 @@ export class ProductsService {
     };
   }
 
-  /** Full record for the editor, including drafts and inactive variants. */
-  async findForAdmin(id: string): Promise<ProductDetail & { status: ProductStatus }> {
+  /**
+   * Full record for the editor, including drafts and inactive variants.
+   *
+   * Unlike the storefront payload this carries real stock counts: the
+   * dashboard needs the number, the shopper only needs to know whether a size
+   * is available.
+   */
+  async findForAdmin(id: string): Promise<AdminProductDetail> {
     const product = await this.prisma.product.findUnique({
       where: { id },
       include: {
@@ -304,7 +310,26 @@ export class ProductsService {
 
     if (!product) throw new NotFoundException('Product not found');
 
-    return { ...toDetail(product), status: product.status };
+    return {
+      ...toDetail(product),
+      status: product.status,
+      variants: product.variants.map((variant) => ({
+        id: variant.id,
+        sku: variant.sku,
+        size: variant.size,
+        price: priceOf(product, variant.price),
+        inStock: variant.stockQuantity > 0,
+        stockQuantity: variant.stockQuantity,
+        lowStockThreshold: variant.lowStockThreshold,
+        isActive: variant.isActive,
+        color: {
+          id: variant.color.id,
+          name: variant.color.name,
+          slug: variant.color.slug,
+          hexCode: variant.color.hexCode,
+        },
+      })),
+    };
   }
 
   async create(dto: UpsertProductDto, actor: ActorContext): Promise<{ id: string; slug: string }> {
@@ -460,6 +485,18 @@ export class ProductsService {
         return [{ publishedAt: 'desc' }, { createdAt: 'desc' }];
     }
   }
+}
+
+/** The editor's view: everything the storefront sees, plus real stock. */
+export interface AdminProductDetail extends Omit<ProductDetail, 'variants'> {
+  status: ProductStatus;
+  variants: Array<
+    ProductDetail['variants'][number] & {
+      stockQuantity: number;
+      lowStockThreshold: number;
+      isActive: boolean;
+    }
+  >;
 }
 
 export interface AdminProductRow {

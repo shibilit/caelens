@@ -217,6 +217,74 @@ visible block. A transparent PNG or WebP needs neither.
 
 ---
 
+## The catalogue
+
+A product is what a customer thinks of — "Structured Overshirt". What they buy is a
+**variant**: one size in one colour, with its own SKU and its own stock.
+
+|        |                                                                                                                                                                                                  |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Money  | **Paise**, an integer, everywhere. A price is an exact quantity of money and binary floating point cannot hold one. Converted to rupees only at the edge, by `formatPaise` in `@caelens/shared`. |
+| Colour | A lookup table, so "Olive" means one colour everywhere and the colour filter can be trusted.                                                                                                     |
+| Size   | Free text: tops use S/M/L, trousers use 30/32/34. Sorted numerically or by the usual run of sizes, never alphabetically.                                                                         |
+| Stock  | A running total on the variant **plus** an append-only movement for every change, written in the same transaction.                                                                               |
+
+### Why stock is adjusted, not set
+
+The dashboard asks for a signed amount and a reason — "received 12", "2 damaged" —
+never a new total. A fact can be audited; a total discards how it got there, and
+silently overwrites whatever another admin did in the meantime. The adjustment reads
+the current level inside the transaction, so two people adjusting at once cannot lose
+one of the changes, and removing more than exists is refused by name and count.
+
+### What the database refuses
+
+Hand-written CHECK constraints, because these are the invariants that would otherwise
+only hold while every write path remembers them:
+
+- prices are never negative;
+- a compare-at price is genuinely higher than the price;
+- stock never drops below zero;
+- a hex code is a hex code;
+- a published product has a publication date.
+
+And in the application: a product cannot be published without an active variant, a
+category or colour cannot be deleted while something uses it, a product is archived
+rather than deleted, and a variant with stock history is deactivated rather than
+deleted — order history in M6 will point at both.
+
+### Dashboard
+
+| Page                   | What it does                                           |
+| ---------------------- | ------------------------------------------------------ |
+| `/admin/products`      | Search by name, slug or SKU; filter by status          |
+| `/admin/products/[id]` | Details, publish/archive, sizes and stock, photography |
+| `/admin/inventory`     | Everything at or below its low-stock threshold         |
+| `/admin/catalogue`     | Categories and colours                                 |
+
+### Storefront
+
+`/shop` and `/collections/[slug]` filter by category, colour and size, with sort and
+paging; `/products/[slug]` carries the gallery, size and colour selection, and related
+pieces. Filters live in the URL so a filtered grid can be shared and bookmarked, and
+paging is plain links so it works before JavaScript loads.
+
+Stock reaches the storefront as a boolean. How many are left is the business's
+information, not the shopper's — but an out-of-stock size is shown struck through
+rather than hidden, so a customer can see the piece exists in their size.
+
+Without photography, cards and product pages draw the garment as a silhouette in the
+product's own colourway. An uploaded image takes over immediately.
+
+### Seed
+
+`pnpm db:seed` creates 4 categories, 6 colours, 7 products and 110 variants, with
+stock that looks like a real shelf. It is idempotent and never overwrites a real stock
+count. Set `SEED_DEMO_CATALOGUE=false` to seed only the administrator. Production runs
+`prisma migrate deploy` and never seeds.
+
+---
+
 ## Branching and CI/CD
 
 | Branch    | Role                                            | Deploys to |
