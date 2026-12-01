@@ -14,8 +14,8 @@ export const BRAND_COLORS = {
   accentGold: '#DDA66D',
   /** Cream text and surfaces on dark backgrounds. */
   cream: '#F5E9D9',
-  /** Light section background (New Arrivals etc.). */
-  sectionLight: '#F4E8DA',
+  /** Light section background (New Arrivals etc.). Sampled from the reference. */
+  sectionLight: '#F2E8DF',
   /** Primary text on light backgrounds. */
   textDark: '#171411',
   /** Primary text on dark backgrounds. */

@@ -156,8 +156,9 @@ export const HERO_SLIDES: HeroSlide[] = [
 ];
 
 export const HERO_SWATCHES = [
-  { id: 'sand', label: 'Sand', hex: '#d9c3a2' },
-  { id: 'olive', label: 'Olive', hex: '#5a6149' },
-  { id: 'clay', label: 'Clay', hex: '#8a6448' },
-  { id: 'black', label: 'Black', hex: '#1b1a19' },
+  // Sampled from the reference design.
+  { id: 'sand', label: 'Sand', hex: '#d3b194' },
+  { id: 'olive', label: 'Olive', hex: '#484629' },
+  { id: 'ink', label: 'Ink', hex: '#1d202b' },
+  { id: 'black', label: 'Black', hex: '#0a0a0a' },
 ] as const;

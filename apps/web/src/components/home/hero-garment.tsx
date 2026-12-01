@@ -14,36 +14,29 @@ export function HeroGarment({ alt }: { alt: string }) {
           light behind it to read as a silhouette. */}
       <div
         aria-hidden
-        className="absolute -inset-[12%] rounded-full bg-[radial-gradient(circle_at_50%_48%,rgba(232,192,148,0.50),rgba(190,140,95,0.22)_48%,transparent_72%)] blur-2xl"
+        className="absolute -inset-[10%] rounded-full bg-[radial-gradient(circle_at_50%_48%,rgba(236,198,154,0.34),rgba(190,140,95,0.14)_48%,transparent_72%)] blur-2xl"
       />
       <div
         aria-hidden
-        className="absolute inset-[14%] rounded-full bg-[radial-gradient(circle_at_50%_46%,rgba(248,226,198,0.38),transparent_66%)] blur-3xl"
+        className="absolute inset-[14%] rounded-full bg-[radial-gradient(circle_at_50%_46%,rgba(250,232,208,0.26),transparent_66%)] blur-3xl"
       />
 
       {/* Halo above the hanger. */}
       <div
         aria-hidden
-        className="animate-halo-pulse border-caelens-gold/90 absolute top-[7%] left-1/2 h-[13%] w-[52%] -translate-x-1/2 rounded-[50%] border-2 shadow-[0_0_45px_rgba(221,166,109,0.6),inset_0_0_22px_rgba(221,166,109,0.4)]"
+        className="animate-halo-pulse absolute top-[7%] left-1/2 h-[13%] w-[52%] -translate-x-1/2 rounded-[50%] border-2 border-[#fff6df] shadow-[0_0_55px_rgba(255,220,170,0.75),0_0_18px_rgba(255,246,223,0.9),inset_0_0_26px_rgba(222,180,146,0.5)]"
       />
 
-      {/* Orbit ring: a still ellipse with a travelling gold glint. */}
+      {/* Orbit rings. Clean static ellipses, as in the reference; M4 replaces
+          them with real geometry orbiting the garment in 3D. */}
       <div
         aria-hidden
-        className="absolute top-[52%] left-1/2 h-[46%] w-[96%] -translate-x-1/2 -translate-y-1/2 -rotate-[13deg]"
-      >
-        <div className="border-caelens-gold/40 absolute inset-0 rounded-[50%] border" />
-        <div className="animate-ring-spin border-t-caelens-gold/85 absolute inset-0 rounded-[50%] border-2 border-transparent" />
-      </div>
-
-      {/* Second, tighter ring for depth. */}
+        className="animate-halo-pulse absolute top-[54%] left-1/2 h-[44%] w-[94%] -translate-x-1/2 -translate-y-1/2 -rotate-[12deg] rounded-[50%] border border-[#e8bd92]/60 shadow-[0_0_30px_rgba(221,166,109,0.22),inset_0_0_30px_rgba(221,166,109,0.10)]"
+      />
       <div
         aria-hidden
-        className="absolute top-[58%] left-1/2 h-[30%] w-[70%] -translate-x-1/2 -translate-y-1/2 rotate-[8deg]"
-      >
-        <div className="border-caelens-gold/25 absolute inset-0 rounded-[50%] border" />
-        <div className="animate-ring-spin-reverse border-b-caelens-gold/55 absolute inset-0 rounded-[50%] border border-transparent" />
-      </div>
+        className="absolute top-[60%] left-1/2 h-[28%] w-[66%] -translate-x-1/2 -translate-y-1/2 rotate-[7deg] rounded-[50%] border border-[#e8bd92]/28"
+      />
 
       {/* The garment. The PNG ships on a dark studio backdrop, so a radial mask
           dissolves its rectangular edges into the hero. */}
@@ -55,7 +48,7 @@ export function HeroGarment({ alt }: { alt: string }) {
           height={1400}
           priority
           sizes="(max-width: 1024px) 90vw, 620px"
-          className="h-auto w-[112%] max-w-none [mask-image:radial-gradient(ellipse_52%_50%_at_50%_50%,#000_62%,transparent_100%)] object-contain brightness-[1.5] contrast-[1.12] drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)] select-none [-webkit-mask-image:radial-gradient(ellipse_52%_50%_at_50%_50%,#000_62%,transparent_100%)]"
+          className="h-auto w-[112%] max-w-none [mask-image:radial-gradient(ellipse_43%_41%_at_50%_49%,#000_34%,rgba(0,0,0,0.5)_70%,transparent_96%)] object-contain brightness-[1.55] contrast-[1.15] drop-shadow-[0_28px_45px_rgba(0,0,0,0.55)] saturate-[1.05] select-none [-webkit-mask-image:radial-gradient(ellipse_43%_41%_at_50%_49%,#000_34%,rgba(0,0,0,0.5)_70%,transparent_96%)]"
         />
       </div>
 

@@ -4,6 +4,11 @@ import Link from 'next/link';
 import { ArrowRight, ChevronsDown, Play, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import { useState } from 'react';
 
+import {
+  DEFAULT_HERO_BACKDROP,
+  HeroBackdropLayer,
+  type HeroBackdrop,
+} from '@/components/home/hero-backdrop';
 import { HeroGarment } from '@/components/home/hero-garment';
 import { ButtonLink } from '@/components/ui/button';
 import { HERO_SLIDES, HERO_SWATCHES } from '@/data/storefront-placeholders';
@@ -15,24 +20,19 @@ const TRUST_POINTS = [
   { icon: ShieldCheck, label: 'Secure Payment' },
 ];
 
-export function Hero() {
+/**
+ * `backdrop` is supplied by the Homepage Experience Manager once an admin has
+ * set one; the bundled photograph is the fallback.
+ */
+export function Hero({ backdrop = DEFAULT_HERO_BACKDROP }: { backdrop?: HeroBackdrop }) {
   const [activeSlide, setActiveSlide] = useState(0);
   const [activeSwatch, setActiveSwatch] = useState(0);
 
   const slide = HERO_SLIDES[activeSlide] ?? HERO_SLIDES[0]!;
 
   return (
-    <section className="relative min-h-[860px] w-full overflow-hidden lg:h-dvh">
-      {/* Backdrop. A styled stand-in for the campaign photography that will sit
-          behind the 3D canvas from M4. */}
-      <div aria-hidden className="absolute inset-0">
-        <div className="absolute inset-0 bg-[#13100e]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_72%_18%,rgba(190,140,95,0.30),transparent_62%)]" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_50%_at_12%_82%,rgba(96,110,80,0.20),transparent_60%)]" />
-        {/* Vignette: dark at the edges, open in the middle so the garment reads. */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_62%_62%_at_50%_46%,transparent_38%,rgba(0,0,0,0.55)_100%)]" />
-        <div className="from-caelens-bg absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t to-transparent" />
-      </div>
+    <section className="relative min-h-[760px] w-full overflow-hidden lg:h-[86vh] lg:min-h-[700px]">
+      <HeroBackdropLayer backdrop={backdrop} />
 
       {/* Slide counter rail. */}
       <div className="absolute top-1/2 left-6 z-20 hidden -translate-y-1/2 flex-col gap-4 lg:flex">
