@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ChevronDown, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
@@ -21,8 +22,14 @@ const NAV_ITEMS: NavItem[] = [
 ];
 
 export function SiteHeader() {
+  const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  // The header is cream-on-transparent, which only reads over the hero
+  // photograph. Every other page has a light or plain background, so the bar
+  // is solid there from the start rather than waiting for a scroll.
+  const overlaysHero = pathname === '/';
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -52,7 +59,9 @@ export function SiteHeader() {
     <header
       className={cn(
         'fixed inset-x-0 top-0 z-50 transition-all duration-500',
-        scrolled ? 'bg-caelens-bg/85 py-3 backdrop-blur-xl' : 'bg-transparent py-5',
+        scrolled || !overlaysHero
+          ? 'bg-caelens-bg/92 py-3 backdrop-blur-xl'
+          : 'bg-transparent py-5',
       )}
     >
       <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between px-6 lg:px-12">
@@ -70,7 +79,7 @@ export function SiteHeader() {
               href={item.href}
               className={cn(
                 'group relative flex items-center gap-1 text-sm transition-colors',
-                item.label === 'Home' ? 'text-white' : 'text-caelens-cream/70 hover:text-white',
+                isCurrent(pathname, item) ? 'text-white' : 'text-caelens-cream/70 hover:text-white',
               )}
             >
               {item.label}
@@ -78,7 +87,7 @@ export function SiteHeader() {
               <span
                 className={cn(
                   'bg-caelens-cream absolute -bottom-1.5 left-0 h-px transition-all duration-300',
-                  item.label === 'Home' ? 'w-5' : 'w-0 group-hover:w-5',
+                  isCurrent(pathname, item) ? 'w-5' : 'w-0 group-hover:w-5',
                 )}
               />
             </Link>
@@ -156,4 +165,10 @@ export function SiteHeader() {
       )}
     </header>
   );
+}
+
+/** Underlines the nav item that matches the page being viewed. */
+function isCurrent(pathname: string, item: NavItem): boolean {
+  if (item.href === '/') return pathname === '/';
+  return pathname === item.href || pathname.startsWith(`${item.href}/`);
 }

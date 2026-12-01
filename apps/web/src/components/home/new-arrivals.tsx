@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-import { ProductCard } from '@/components/home/product-card';
-import { NEW_ARRIVALS } from '@/data/storefront-placeholders';
+import { ProductCard } from '@/components/catalogue/product-card';
+import type { ProductCard as ProductCardData } from '@/features/catalogue/types';
 
-export function NewArrivals() {
+export function NewArrivals({ products }: { products: ProductCardData[] }) {
   return (
     <section
       id="new-arrivals"
@@ -29,13 +29,19 @@ export function NewArrivals() {
           </Link>
         </header>
 
-        <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-          {NEW_ARRIVALS.map((product) => (
-            <li key={product.id}>
-              <ProductCard product={product} />
-            </li>
-          ))}
-        </ul>
+        {products.length === 0 ? (
+          <p className="text-caelens-ink/50 text-sm">
+            Nothing published yet. Add products from the dashboard.
+          </p>
+        ) : (
+          <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+            {products.map((product) => (
+              <li key={product.id}>
+                <ProductCard product={product} />
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

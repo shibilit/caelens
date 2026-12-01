@@ -1,0 +1,124 @@
+import 'server-only';
+
+import { getServerApiUrl } from '@/lib/env';
+import type {
+  CategorySummary,
+  ColorSummary,
+  FilterOptions,
+  Paginated,
+  ProductCard,
+  ProductDetail,
+} from './types';
+
+/** Catalogue content changes rarely; a minute of staleness is cheaper than a round trip per visitor. */
+const CATALOGUE_REVALIDATE = 60;
+
+async function get<T>(path: string, fallback: T, tag: string): Promise<T> {
+  try {
+    const response = await fetch(`${getServerApiUrl().replace(/\/$/, '')}${path}`, {
+      next: { revalidate: CATALOGUE_REVALIDATE, tags: ['catalogue', tag] },
+      signal: AbortSignal.timeout(6000),
+      headers: { accept: 'application/json' },
+    });
+
+    if (!response.ok) return fallback;
+    return (await response.json()) as T;
+  } catch {
+    // A slow or unreachable API must not blank the whole page; the caller
+    // renders an empty state instead.
+    return fallback;
+  }
+}
+
+/** Same request, but a missing product is a 404 page rather than a fallback. */
+async function getOrNull<T>(path: string, tag: string): Promise<T | null> {
+  try {
+    const response = await fetch(`${getServerApiUrl().replace(/\/$/, '')}${path}`, {
+      next: { revalidate: CATALOGUE_REVALIDATE, tags: ['catalogue', tag] },
+      signal: AbortSignal.timeout(6000),
+      headers: { accept: 'application/json' },
+    });
+
+    if (!response.ok) return null;
+    return (await response.json()) as T;
+  } catch {
+    return null;
+  }
+}
+
+export interface ProductSearchParams {
+  category?: string;
+  colors?: string[];
+  sizes?: string[];
+  minPrice?: number;
+  maxPrice?: number;
+  q?: string;
+  sort?: string;
+  page?: number;
+  pageSize?: number;
+  featured?: boolean;
+}
+
+export function buildProductQuery(params: ProductSearchParams): string {
+  const query = new URLSearchParams();
+
+  if (params.category) query.set('category', params.category);
+  if (params.colors?.length) query.set('colors', params.colors.join(','));
+  if (params.sizes?.length) query.set('sizes', params.sizes.join(','));
+  if (params.minPrice !== undefined) query.set('minPrice', String(params.minPrice));
+  if (params.maxPrice !== undefined) query.set('maxPrice', String(params.maxPrice));
+  if (params.q) query.set('q', params.q);
+  if (params.sort) query.set('sort', params.sort);
+  if (params.page && params.page > 1) query.set('page', String(params.page));
+  if (params.pageSize) query.set('pageSize', String(params.pageSize));
+  if (params.featured) query.set('featured', 'true');
+
+  const search = query.toString();
+  return search ? `?${search}` : '';
+}
+
+const EMPTY_PAGE: Paginated<ProductCard> = {
+  items: [],
+  meta: { page: 1, pageSize: 0, totalItems: 0, totalPages: 1, hasNextPage: false },
+};
+
+export async function fetchProducts(
+  params: ProductSearchParams = {},
+): Promise<Paginated<ProductCard>> {
+  return get(`/products${buildProductQuery(params)}`, EMPTY_PAGE, 'products');
+}
+
+export async function fetchProduct(slug: string): Promise<ProductDetail | null> {
+  return getOrNull<ProductDetail>(`/products/${encodeURIComponent(slug)}`, `product:${slug}`);
+}
+
+export async function fetchRelated(slug: string): Promise<ProductCard[]> {
+  return get<ProductCard[]>(`/products/${encodeURIComponent(slug)}/related`, [], 'products');
+}
+
+export async function fetchCategories(): Promise<CategorySummary[]> {
+  return get<CategorySummary[]>('/categories', [], 'categories');
+}
+
+export async function fetchColors(): Promise<ColorSummary[]> {
+  return get<ColorSummary[]>('/colors', [], 'colors');
+}
+
+export async function fetchFilterOptions(category?: string): Promise<FilterOptions> {
+  const query = category ? `?category=${encodeURIComponent(category)}` : '';
+  return get<FilterOptions>(
+    `/products/filters${query}`,
+    { sizes: [], colors: [], priceRange: { min: 0, max: 0 } },
+    'filters',
+  );
+}
+
+export async function fetchCollection(
+  slug: string,
+  params: ProductSearchParams = {},
+): Promise<{ category: CategorySummary; products: Paginated<ProductCard> } | null> {
+  return getOrNull(
+    `/collections/${encodeURIComponent(slug)}${buildProductQuery(params)}`,
+    `collection:${slug}`,
+  );
+}
