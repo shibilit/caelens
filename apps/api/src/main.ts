@@ -3,15 +3,18 @@ import 'reflect-metadata';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import compression from 'compression';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
+import { isAbsolute, resolve } from 'node:path';
 
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule, {
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     // Raw body is retained so Razorpay webhook signatures can be verified
     // against the exact bytes received (M7).
     rawBody: true,
@@ -28,6 +31,19 @@ async function bootstrap(): Promise<void> {
 
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(compression());
+  app.use(cookieParser());
+
+  // Uploaded site imagery. Cloudflare R2 serves this in production; locally
+  // the API serves the same paths so the storefront code is identical.
+  const uploadsDir = config.get<string>('UPLOADS_DIR', './uploads');
+  app.useStaticAssets(isAbsolute(uploadsDir) ? uploadsDir : resolve(process.cwd(), uploadsDir), {
+    prefix: '/uploads',
+    // Generated filenames are unique per upload, so they can be cached hard.
+    maxAge: '365d',
+    immutable: true,
+    index: false,
+    dotfiles: 'deny',
+  });
 
   app.enableCors({
     origin: corsOrigins,
@@ -55,8 +71,9 @@ async function bootstrap(): Promise<void> {
     const swaggerConfig = new DocumentBuilder()
       .setTitle('CAELENS API')
       .setDescription('Backend API for the CAELENS men’s fashion storefront and admin dashboard.')
-      .setVersion('0.1.0')
+      .setVersion('0.2.0')
       .addBearerAuth()
+      .addCookieAuth('caelens_access')
       .build();
 
     const document = SwaggerModule.createDocument(app, swaggerConfig);

@@ -1,6 +1,9 @@
 import path from 'node:path';
 
+import { ARGON2_PARAMS } from '@caelens/shared';
+import { Algorithm, hash } from '@node-rs/argon2';
 import { config as loadEnv } from 'dotenv';
+import { randomBytes } from 'node:crypto';
 
 loadEnv({ path: path.resolve(__dirname, '..', '..', '..', '.env'), quiet: true });
 
@@ -11,20 +14,38 @@ import { UserRole } from '../src/generated/prisma/enums';
 const prisma = createPrismaClient();
 
 /**
- * Milestone 1 seed.
+ * Development seed.
  *
- * Creates the initial administrator *record* only. No password is set here —
- * credentials are issued through the auth flow in M2, so this seed can never
- * put a known password into a real database.
+ * Creates the administrator account. The password comes from
+ * SEED_ADMIN_PASSWORD when set; otherwise a random one is generated and
+ * printed once. Nothing writes the password to disk, and an existing
+ * administrator's password is never overwritten.
  */
 async function main(): Promise<void> {
-  const adminEmail = process.env.SEED_ADMIN_EMAIL ?? 'admin@caelens.local';
+  const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? 'admin@caelens.local').toLowerCase();
+
+  const existing = await prisma.user.findUnique({ where: { email: adminEmail } });
+
+  if (existing?.passwordHash) {
+    await prisma.user.update({
+      where: { id: existing.id },
+      data: { role: UserRole.ADMIN, isActive: true },
+    });
+    console.log(`Administrator already set up: ${adminEmail}`);
+    console.log('Its password was left alone. Use the forgot-password flow to change it.');
+    return;
+  }
+
+  const generated = !process.env.SEED_ADMIN_PASSWORD;
+  const password = process.env.SEED_ADMIN_PASSWORD ?? randomBytes(12).toString('base64url');
+  const passwordHash = await hash(password, { algorithm: Algorithm.Argon2id, ...ARGON2_PARAMS });
 
   const admin = await prisma.user.upsert({
     where: { email: adminEmail },
-    update: { role: UserRole.ADMIN, isActive: true },
+    update: { passwordHash, role: UserRole.ADMIN, isActive: true },
     create: {
       email: adminEmail,
+      passwordHash,
       role: UserRole.ADMIN,
       firstName: 'CAELENS',
       lastName: 'Administrator',
@@ -32,8 +53,16 @@ async function main(): Promise<void> {
     },
   });
 
-  console.log(`Seeded administrator account: ${admin.email} (${admin.id})`);
-  console.log('No password is set. Issue credentials through the M2 auth flow.');
+  console.log(`Administrator ready: ${admin.email}`);
+
+  if (generated) {
+    console.log('');
+    console.log('  Generated password (shown once, not stored anywhere):');
+    console.log(`    ${password}`);
+    console.log('');
+    console.log('  Sign in at /admin/login and change it. Set SEED_ADMIN_PASSWORD to choose');
+    console.log('  your own instead.');
+  }
 }
 
 main()

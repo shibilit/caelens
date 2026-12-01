@@ -1,3 +1,10 @@
+-- Extensions this schema depends on. Declared in schema.prisma via
+-- `datasource.extensions`, so Prisma installs them in the shadow database too
+-- and a database can be built from nothing with `prisma migrate deploy`.
+CREATE EXTENSION IF NOT EXISTS "citext";
+CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE EXTENSION IF NOT EXISTS "pg_trgm";
+
 -- CreateEnum
 CREATE TYPE "UserRole" AS ENUM ('CUSTOMER', 'STAFF', 'ADMIN');
 

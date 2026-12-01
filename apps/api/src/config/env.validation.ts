@@ -7,17 +7,46 @@ import { z } from 'zod';
  * malformed — a misconfigured service must fail loudly at startup rather than
  * fail quietly later, during a payment or an order write.
  */
-export const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
 
-  API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
-  API_GLOBAL_PREFIX: z.string().min(1).default('api/v1'),
+    API_PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+    API_GLOBAL_PREFIX: z.string().min(1).default('api/v1'),
 
-  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+    DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
 
-  /** Comma-separated list of browser origins allowed to call this API. */
-  CORS_ORIGINS: z.string().default('http://localhost:3000'),
-});
+    /** Comma-separated list of browser origins allowed to call this API. */
+    CORS_ORIGINS: z.string().default('http://localhost:3000'),
+
+    // --- Auth ---------------------------------------------------------------
+    // Short secrets are rejected outright: a guessable signing key defeats every
+    // other control in the auth stack.
+    JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+    JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+    JWT_ACCESS_TTL: z.string().default('15m'),
+    JWT_REFRESH_TTL: z.string().default('30d'),
+    /** Cookie domain. Leave empty for host-only cookies in development. */
+    COOKIE_DOMAIN: z.string().optional(),
+
+    // --- Uploads ------------------------------------------------------------
+    UPLOADS_DIR: z.string().default('./uploads'),
+    UPLOADS_PUBLIC_BASE_URL: z.string().default('http://localhost:3001/uploads'),
+    UPLOADS_MAX_BYTES: z.coerce
+      .number()
+      .int()
+      .positive()
+      .default(8 * 1024 * 1024),
+  })
+  .superRefine((env, ctx) => {
+    if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'must differ from JWT_ACCESS_SECRET',
+      });
+    }
+  });
 
 export type Env = z.infer<typeof envSchema>;
 

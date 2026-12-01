@@ -13,6 +13,11 @@ concurrency:
 
 env:
   DATABASE_URL: postgresql://caelens:caelens_dev_password@localhost:5432/caelens_test?schema=public
+  # Throwaway values for this run only. Production secrets come from the host.
+  JWT_ACCESS_SECRET: ci-access-secret-not-used-anywhere-else-000000
+  JWT_REFRESH_SECRET: ci-refresh-secret-not-used-anywhere-else-00000
+  UPLOADS_DIR: ./.ci-uploads
+  UPLOADS_PUBLIC_BASE_URL: /uploads
 
 jobs:
   verify:
@@ -47,11 +52,6 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
-
-      - name: Enable required PostgreSQL extensions
-        run: |
-          PGPASSWORD=caelens_dev_password psql -h localhost -U caelens -d caelens_test \
-            -c 'CREATE EXTENSION IF NOT EXISTS pgcrypto; CREATE EXTENSION IF NOT EXISTS citext; CREATE EXTENSION IF NOT EXISTS pg_trgm;'
 
       - name: Apply migrations
         run: pnpm --filter @caelens/database migrate:deploy

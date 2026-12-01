@@ -133,6 +133,73 @@ commented line in `.env.example`), then run `pnpm db:migrate` and `pnpm db:seed`
 
 ---
 
+## Authentication
+
+Sessions are cookie-based. The browser never holds a token in JavaScript.
+
+| Piece            | Choice                                                                                        |
+| ---------------- | --------------------------------------------------------------------------------------------- |
+| Password hashing | Argon2id, OWASP 2024 parameters, shared between the API and the seed via `@caelens/shared`    |
+| Access token     | JWT, 15 minutes, `caelens_access` httpOnly cookie, also returned in the body for API clients  |
+| Refresh token    | JWT, 30 days, `caelens_refresh` httpOnly cookie scoped to `/api/v1/auth`                      |
+| Rotation         | Every refresh issues a new token and revokes its predecessor                                  |
+| Replay           | Presenting a spent refresh token revokes **every** session for that user                      |
+| Roles            | `CUSTOMER`, `STAFF`, `ADMIN`, enforced by a global guard                                      |
+| Reset tokens     | 256-bit, SHA-256 hashed at rest, single use, one hour, and they revoke all sessions when used |
+
+Authentication is **on by default**: a route is only reachable without a session
+if it is explicitly marked `@Public()`. Forgetting a guard cannot expose an endpoint.
+
+Two things the API deliberately will not tell you apart: a wrong password and an
+address that was never registered. Both spend comparable CPU time and return the
+same message, so neither response nor timing can enumerate accounts. Password
+recovery answers identically whether or not the address exists.
+
+### Routes
+
+| Route                                                        | Who                      |
+| ------------------------------------------------------------ | ------------------------ |
+| `/login`, `/register`, `/forgot-password`, `/reset-password` | Anyone                   |
+| `/account`                                                   | Any signed-in user       |
+| `/admin/login`                                               | Anyone                   |
+| `/admin`, `/admin/homepage`                                  | `STAFF` and `ADMIN` only |
+
+`src/proxy.ts` redirects signed-out visitors early, but it is **not** the security
+boundary — it only checks that a cookie exists, because a proxy cannot verify a
+signature. Every protected page re-checks with the API, and the API enforces roles
+on every request.
+
+### The admin account
+
+`pnpm db:seed` creates `admin@caelens.local`. Set `SEED_ADMIN_PASSWORD` to choose a
+password, or leave it unset and the seed generates one and prints it once. An
+existing administrator's password is never overwritten.
+
+Transactional email arrives in M6. Until then the reset link is written to the API
+log rather than sent, so recovery can be exercised end to end.
+
+---
+
+## The hero backdrop
+
+The photograph behind the homepage hero is managed at **`/admin/homepage`**: upload
+an image, set its focal point and how strongly the left side is darkened for the
+headline, then make it live. The storefront reads `GET /api/v1/homepage/backdrop`
+and falls back to the bundled photograph whenever nothing is set or the API cannot
+be reached.
+
+- Only one backdrop can be live, enforced by a partial unique index rather than by
+  application discipline.
+- Uploads are validated by their **magic bytes**, not the declared content type, so
+  a renamed script cannot be stored as an image.
+- Filenames are generated, never taken from the upload.
+- `UPLOADS_PUBLIC_BASE_URL` is `/uploads`, and the web app rewrites that path to the
+  API. Next 16 refuses to optimise images fetched from local IP addresses, and the
+  alternative — `dangerouslyAllowLocalIP` — trades an SSRF protection for a dev
+  convenience. In production, point the variable at the R2 public URL.
+
+---
+
 ## Branching and CI/CD
 
 | Branch    | Role                                            | Deploys to |

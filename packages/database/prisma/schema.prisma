@@ -3,16 +3,21 @@
 // Prisma 7: the connection URL lives in prisma.config.ts (for migrations) and
 // is supplied to PrismaClient through a driver adapter at runtime — not here.
 //
-// Milestone 1 establishes only the foundation. Catalogue, orders, payments,
-// suppliers and homepage campaigns are added in their own milestones.
+// M1 established the foundation. M2 adds authentication (sessions, password
+// recovery, audit) and the admin-managed hero backdrop. Catalogue, orders,
+// payments, suppliers and 3D campaigns arrive in their own milestones.
 
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = ["postgresqlExtensions"]
 }
 
 datasource db {
-  provider = "postgresql"
+  provider   = "postgresql"
+  // Declared here so Prisma installs them in the shadow database too, and
+  // migrations can recreate a database from nothing.
+  extensions = [citext, pgcrypto, pg_trgm]
 }
 
 /// Account roles. Customers shop; staff and admins use the dashboard.
@@ -39,7 +44,108 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  refreshSessions     RefreshSession[]
+  passwordResetTokens PasswordResetToken[]
+  auditLogs           AuditLog[]
+  heroBackdrops       HeroBackdrop[]
+
   @@index([role])
   @@index([createdAt])
   @@map("users")
+}
+
+/// A refresh-token family for one sign-in on one device.
+///
+/// Only the SHA-256 hash of the token is stored, so a database leak cannot be
+/// replayed as a session. Rotation chains sessions through `replacedById`: if a
+/// token that was already rotated is presented again it has been stolen, and
+/// the whole chain is revoked.
+model RefreshSession {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  userAgent String?   @map("user_agent") @db.VarChar(400)
+  ipAddress String?   @map("ip_address") @db.VarChar(64)
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(3)
+  /// Set when this token was rotated; points at its successor.
+  replacedById String? @map("replaced_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("refresh_sessions")
+}
+
+/// Single-use password reset token. Hashed, short-lived, and invalidated on use.
+model PasswordResetToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
+/// Record of an administrative action. Append-only: never updated or deleted.
+model AuditLog {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  /// Null when the actor is the system rather than a signed-in user.
+  actorId    String?  @map("actor_id") @db.Uuid
+  action     String   @db.VarChar(120)
+  entityType String   @map("entity_type") @db.VarChar(80)
+  entityId   String?  @map("entity_id") @db.VarChar(120)
+  /// Before/after values, or request detail. Never credentials.
+  metadata   Json?
+  ipAddress  String?  @map("ip_address") @db.VarChar(64)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// A photograph available as the homepage hero backdrop.
+///
+/// The library holds every uploaded backdrop; exactly one is active at a time,
+/// enforced by a partial unique index in the migration. M5 extends this into
+/// full scene themes.
+model HeroBackdrop {
+  id       String  @id @default(uuid(7)) @db.Uuid
+  name     String  @db.VarChar(160)
+  /// Public URL. Local /uploads path in development, Cloudflare R2 in production.
+  imageUrl String  @map("image_url") @db.VarChar(600)
+  /// CSS object-position, so a photo can be reframed without re-cropping it.
+  focalPoint String @default("50% 50%") @map("focal_point") @db.VarChar(40)
+  /// 0-100. How strongly the left of the hero is darkened for legibility.
+  scrimStrength Int @default(70) @map("scrim_strength")
+  /// Alt text. Empty marks the image as decorative.
+  altText  String  @default("") @map("alt_text") @db.VarChar(300)
+  isActive Boolean @default(false) @map("is_active")
+
+  width       Int?
+  height      Int?
+  byteSize    Int?    @map("byte_size")
+  contentType String? @map("content_type") @db.VarChar(80)
+
+  uploadedById String?  @map("uploaded_by_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+
+  @@index([isActive])
+  @@index([createdAt])
+  @@map("hero_backdrops")
 }

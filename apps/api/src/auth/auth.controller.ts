@@ -1,0 +1,184 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Logger,
+  Post,
+  Req,
+  Res,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import type { Request, Response } from 'express';
+
+import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Public } from '../common/decorators/public.decorator';
+import { ACCESS_COOKIE, REFRESH_COOKIE } from '../common/guards/jwt-auth.guard';
+import { readCookie } from '../common/http/cookies';
+import type { AuthenticatedUser } from '../common/types/authenticated-user';
+import { AuthService } from './auth.service';
+import { AuthSessionDto, AuthUserDto } from './dto/auth-response.dto';
+import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
+import { parseDuration, type IssuedTokens, type SessionContext } from './token.service';
+
+@ApiTags('auth')
+@Controller('auth')
+export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
+  constructor(
+    private readonly auth: AuthService,
+    private readonly config: ConfigService,
+  ) {}
+
+  @Public()
+  @Post('register')
+  @HttpCode(HttpStatus.CREATED)
+  @Throttle({ default: { ttl: 3_600_000, limit: 10 } })
+  @ApiOperation({ summary: 'Create a customer account and sign in' })
+  @ApiOkResponse({ type: AuthSessionDto })
+  async register(
+    @Body() dto: RegisterDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthSessionDto> {
+    const result = await this.auth.register(dto, sessionContext(request));
+    this.setAuthCookies(response, result.tokens);
+    return { user: result.user, accessToken: result.tokens.accessToken };
+  }
+
+  @Public()
+  @Post('login')
+  @HttpCode(HttpStatus.OK)
+  // Tight limit: this is the endpoint credential stuffing aims at.
+  @Throttle({ default: { ttl: 900_000, limit: 10 } })
+  @ApiOperation({ summary: 'Sign in' })
+  @ApiOkResponse({ type: AuthSessionDto })
+  async login(
+    @Body() dto: LoginDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthSessionDto> {
+    const result = await this.auth.login(dto, sessionContext(request));
+    this.setAuthCookies(response, result.tokens);
+    return { user: result.user, accessToken: result.tokens.accessToken };
+  }
+
+  @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Exchange the refresh cookie for a new session' })
+  async refresh(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthSessionDto> {
+    const token = readCookie(request, REFRESH_COOKIE) ?? '';
+    const result = await this.auth.refresh(token, sessionContext(request));
+    this.setAuthCookies(response, result.tokens);
+    return { user: result.user, accessToken: result.tokens.accessToken };
+  }
+
+  @Public()
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Sign out and revoke the refresh session' })
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    await this.auth.logout(readCookie(request, REFRESH_COOKIE));
+    this.clearAuthCookies(response);
+  }
+
+  @Get('me')
+  @ApiOperation({ summary: 'The signed-in user' })
+  @ApiOkResponse({ type: AuthUserDto })
+  async me(@CurrentUser() user: AuthenticatedUser): Promise<AuthUserDto> {
+    return this.auth.currentUser(user.id);
+  }
+
+  @Public()
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Throttle({ default: { ttl: 3_600_000, limit: 5 } })
+  @ApiOperation({ summary: 'Request a password reset link' })
+  async forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @Req() request: Request,
+  ): Promise<{ message: string }> {
+    const issued = await this.auth.requestPasswordReset(dto.email, sessionContext(request));
+
+    if (issued) {
+      // M6 adds the transactional mailer. Until then the link is logged
+      // server-side so recovery can be exercised; it is never in the response.
+      const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000');
+      this.logger.warn(
+        `Password reset link for user ${issued.userId}: ${siteUrl}/reset-password?token=${issued.token}`,
+      );
+    }
+
+    // Identical response either way, so this cannot enumerate accounts.
+    return {
+      message: 'If an account exists for that address, a reset link is on its way.',
+    };
+  }
+
+  @Public()
+  @Post('reset-password')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 3_600_000, limit: 10 } })
+  @ApiOperation({ summary: 'Set a new password using a reset token' })
+  async resetPassword(
+    @Body() dto: ResetPasswordDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ message: string }> {
+    await this.auth.resetPassword(dto.token, dto.password, sessionContext(request));
+    this.clearAuthCookies(response);
+    return { message: 'Your password has been changed. Please sign in.' };
+  }
+
+  private setAuthCookies(response: Response, tokens: IssuedTokens): void {
+    const isProduction = this.config.get<string>('NODE_ENV') === 'production';
+    const domain = this.config.get<string>('COOKIE_DOMAIN') || undefined;
+
+    const base = {
+      httpOnly: true,
+      // Lax, not Strict: the session must survive arriving from a payment
+      // provider's redirect. Lax still blocks cross-site POSTs.
+      sameSite: 'lax',
+      secure: isProduction,
+      domain,
+      path: '/',
+    } as const;
+
+    response.cookie(ACCESS_COOKIE, tokens.accessToken, {
+      ...base,
+      maxAge: parseDuration(this.config.get<string>('JWT_ACCESS_TTL', '15m')),
+    });
+
+    response.cookie(REFRESH_COOKIE, tokens.refreshToken, {
+      ...base,
+      // Scoped to the one endpoint that consumes it, so it is not attached to
+      // every request the browser makes.
+      path: '/api/v1/auth',
+      expires: tokens.refreshExpiresAt,
+    });
+  }
+
+  private clearAuthCookies(response: Response): void {
+    const domain = this.config.get<string>('COOKIE_DOMAIN') || undefined;
+    response.clearCookie(ACCESS_COOKIE, { path: '/', domain });
+    response.clearCookie(REFRESH_COOKIE, { path: '/api/v1/auth', domain });
+  }
+}
+
+function sessionContext(request: Request): SessionContext {
+  return {
+    userAgent: request.headers['user-agent'] ?? null,
+    ipAddress: request.ip ?? null,
+  };
+}

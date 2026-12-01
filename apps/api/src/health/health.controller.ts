@@ -7,6 +7,7 @@ import {
 } from '@nestjs/swagger';
 import type { HealthResponse } from '@caelens/shared';
 
+import { Public } from '../common/decorators/public.decorator';
 import { HealthService } from './health.service';
 
 @ApiTags('health')
@@ -14,6 +15,7 @@ import { HealthService } from './health.service';
 export class HealthController {
   constructor(private readonly healthService: HealthService) {}
 
+  @Public()
   @Get()
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Readiness probe: process status plus dependency checks' })
@@ -23,6 +25,7 @@ export class HealthController {
     return this.healthService.getHealth();
   }
 
+  @Public()
   @Get('live')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Liveness probe: process is running' })

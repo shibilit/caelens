@@ -1,0 +1,51 @@
+'use client';
+
+import { publicApiUrl } from '@/lib/env';
+
+export interface ApiFieldErrors {
+  [field: string]: string[];
+}
+
+export class AuthRequestError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly fieldErrors?: ApiFieldErrors,
+  ) {
+    super(message);
+    this.name = 'AuthRequestError';
+  }
+}
+
+/**
+ * Calls an auth endpoint from the browser.
+ *
+ * `credentials: 'include'` is essential: the session lives in httpOnly cookies
+ * the API sets, which JavaScript cannot read and therefore cannot leak.
+ */
+export async function authRequest<T>(path: string, body?: unknown): Promise<T> {
+  const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      accept: 'application/json',
+      ...(body !== undefined ? { 'content-type': 'application/json' } : {}),
+    },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+
+  if (response.status === 204) return undefined as T;
+
+  const payload: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const error = (payload ?? {}) as { message?: string; details?: ApiFieldErrors };
+    throw new AuthRequestError(
+      error.message ?? 'Something went wrong. Please try again.',
+      response.status,
+      error.details,
+    );
+  }
+
+  return payload as T;
+}

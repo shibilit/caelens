@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 
-import { SiteFooter } from '@/components/layout/site-footer';
-import { SiteHeader } from '@/components/layout/site-header';
 import { siteUrl } from '@/lib/env';
 
 import './globals.css';
@@ -43,9 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body className="bg-caelens-bg text-caelens-cream min-h-dvh font-sans antialiased">
-        <SiteHeader />
         {children}
-        <SiteFooter />
       </body>
     </html>
   );

@@ -41,6 +41,10 @@ Thumbs.db
 # Prisma
 packages/database/prisma/*.db
 
+# Uploaded media. Local-disk stand-in for Cloudflare R2; not source.
+apps/api/uploads/
+.ci-uploads/
+
 # 3D asset working files (large binaries stay out of git)
 *.blend1
 /assets-staging/
