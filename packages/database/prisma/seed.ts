@@ -10,6 +10,7 @@ loadEnv({ path: path.resolve(__dirname, '..', '..', '..', '.env'), quiet: true }
 /* eslint-disable no-console */
 import { createPrismaClient } from '../src/client';
 import { UserRole } from '../src/generated/prisma/enums';
+import { seedCampaigns } from './seeds/campaigns';
 import { seedCatalogue } from './seeds/catalogue';
 
 const prisma = createPrismaClient();
@@ -29,6 +30,8 @@ async function main(): Promise<void> {
   if (process.env.SEED_DEMO_CATALOGUE !== 'false') {
     console.log('');
     await seedCatalogue(prisma);
+    console.log('');
+    await seedCampaigns(prisma);
   }
 }
 

@@ -1,0 +1,215 @@
+// =============================================================================
+// Homepage campaigns: what the hero shows, and how it is chosen (M5)
+// =============================================================================
+
+/// Where a campaign is in its life.
+enum CampaignStatus {
+  DRAFT
+  /// Live: eligible for scheduling, rotation and override.
+  PUBLISHED
+  /// Temporarily out of the running, without losing its configuration.
+  PAUSED
+  ARCHIVED
+}
+
+/// How the campaign on screen was chosen. Recorded on every selection, so
+/// "why is the homepage showing this?" is answerable after the fact.
+enum SelectionMode {
+  /// An administrator pinned it.
+  OVERRIDE
+  /// Its schedule window is open.
+  SCHEDULED
+  /// Automatic rotation picked it.
+  ROTATION
+  /// Nothing was eligible; the bundled hero is showing.
+  FALLBACK
+}
+
+/// How rotation picks the next campaign.
+enum SelectionStrategy {
+  /// Each eligible campaign in turn, least recently shown first.
+  ROUND_ROBIN
+  /// Weighted by `rotationWeight`.
+  WEIGHTED
+}
+
+/// How often rotation moves on.
+enum RotationInterval {
+  HOUR
+  DAY
+  WEEK
+}
+
+/// An override's state. Expiry is a time, not a state, so an override that has
+/// simply run out stays ACTIVE in the row and is filtered out by date.
+enum OverrideStatus {
+  ACTIVE
+  /// Cancelled by an administrator before it expired.
+  CANCELLED
+}
+
+/// Scene settings the 3D hero reads: ring colour and speed, lighting, backdrop.
+///
+/// Separate from the campaign so a season's look can be defined once and
+/// applied to every campaign in it.
+model HomepageSceneTheme {
+  id   String @id @default(uuid(7)) @db.Uuid
+  name String @unique @db.VarChar(120)
+
+  /// Behind everything, when no backdrop asset is set.
+  backgroundColor String  @default("#171411") @map("background_color") @db.VarChar(7)
+  ringEnabled     Boolean @default(true) @map("ring_enabled")
+  ringColor       String  @default("#dda66d") @map("ring_color") @db.VarChar(7)
+  /// Revolutions per second. Small numbers; 0.08 is a slow drift.
+  ringSpeed       Float   @default(0.08) @map("ring_speed")
+  /// Multiplier on the studio rig.
+  lightIntensity  Float   @default(1) @map("light_intensity")
+
+  isDefault Boolean @default(false) @map("is_default")
+
+  campaigns HomepageCampaign[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("homepage_scene_themes")
+}
+
+/// One featured look: a garment, the copy beside it, and where its button goes.
+model HomepageCampaign {
+  id     String         @id @default(uuid(7)) @db.Uuid
+  name   String         @db.VarChar(160)
+  slug   String         @unique @db.VarChar(180)
+  status CampaignStatus @default(DRAFT)
+
+  /// The product being featured. Optional: a campaign can promote a
+  /// collection or a story rather than one piece.
+  productId String?  @map("product_id") @db.Uuid
+  product   Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  /// The garment in the hero. Required — without it there is nothing to show.
+  garmentAssetId String    @map("garment_asset_id") @db.Uuid
+  garmentAsset   HeroAsset @relation("CampaignGarment", fields: [garmentAssetId], references: [id])
+
+  /// Optional per-campaign backdrop; otherwise the active one is used.
+  backdropAssetId String?    @map("backdrop_asset_id") @db.Uuid
+  backdropAsset   HeroAsset? @relation("CampaignBackdrop", fields: [backdropAssetId], references: [id], onDelete: SetNull)
+
+  themeId String?             @map("theme_id") @db.Uuid
+  theme   HomepageSceneTheme? @relation(fields: [themeId], references: [id], onDelete: SetNull)
+
+  // --- Copy ----------------------------------------------------------------
+  overline      String  @default("") @db.VarChar(80)
+  headingTop    String  @map("heading_top") @db.VarChar(60)
+  headingBottom String  @map("heading_bottom") @db.VarChar(60)
+  subtitle      String  @default("") @db.VarChar(240)
+  buttonText    String  @default("Shop Now") @map("button_text") @db.VarChar(40)
+  buttonUrl     String  @default("/shop") @map("button_url") @db.VarChar(300)
+
+  // --- Rotation ------------------------------------------------------------
+  /// Higher wins when two schedules overlap.
+  priority              Int     @default(0)
+  /// Relative likelihood under the WEIGHTED strategy.
+  rotationWeight        Int     @default(1) @map("rotation_weight")
+  /// Whether automatic rotation may pick this campaign at all.
+  isEligibleForRotation Boolean @default(true) @map("is_eligible_for_rotation")
+
+  schedules HomepageCampaignSchedule[]
+  overrides HomepageOverride[]
+  history   HomepageRotationHistory[]
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, priority])
+  @@index([status, isEligibleForRotation])
+  @@map("homepage_campaigns")
+}
+
+/// A window during which a campaign should be live.
+///
+/// A campaign may have several: a look can run for a fortnight, pause, and
+/// come back for a weekend without being duplicated.
+model HomepageCampaignSchedule {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  campaignId String   @map("campaign_id") @db.Uuid
+  startAt    DateTime @map("start_at") @db.Timestamptz(3)
+  endAt      DateTime @map("end_at") @db.Timestamptz(3)
+  /// Recorded for display; the comparison itself is always in UTC.
+  timezone   String   @default("Asia/Kolkata") @db.VarChar(64)
+
+  campaign HomepageCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([startAt, endAt])
+  @@index([campaignId])
+  @@map("homepage_campaign_schedules")
+}
+
+/// An administrator pinning one campaign, above schedule and rotation.
+///
+/// Expiry is required: an override with no end is just a schedule, and the
+/// one in the PRD is explicitly temporary (§9.2).
+model HomepageOverride {
+  id         String         @id @default(uuid(7)) @db.Uuid
+  campaignId String         @map("campaign_id") @db.Uuid
+  startsAt   DateTime       @default(now()) @map("starts_at") @db.Timestamptz(3)
+  expiresAt  DateTime       @map("expires_at") @db.Timestamptz(3)
+  status     OverrideStatus @default(ACTIVE)
+  /// Why it was pinned. Shows in the dashboard and the audit trail.
+  note       String?        @db.VarChar(300)
+
+  campaign HomepageCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  @@index([status, expiresAt])
+  @@map("homepage_overrides")
+}
+
+/// How rotation behaves. A single row; `id` is fixed so there can only be one.
+model HomepageRotationSettings {
+  /// Always "default". A singleton table without a key is a table with two
+  /// rows eventually.
+  id String @id @default("default") @db.VarChar(20)
+
+  enabled           Boolean           @default(true)
+  interval          RotationInterval  @default(DAY)
+  /// How many periods pass between changes. 1 with DAY is "every day".
+  intervalCount     Int               @default(1) @map("interval_count")
+  /// Do not repeat a campaign shown within this many periods, if avoidable.
+  avoidRecentCount  Int               @default(7) @map("avoid_recent_count")
+  strategy          SelectionStrategy @default(ROUND_ROBIN)
+  /// Campaign evaluation happens in this zone; storage stays UTC.
+  timezone          String            @default("Asia/Kolkata") @db.VarChar(64)
+
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@map("homepage_rotation_settings")
+}
+
+/// What was shown, for which period, and why.
+///
+/// `periodKey` is the unique thing here. It makes the daily selection a
+/// database fact rather than a race: two requests arriving at midnight both
+/// try to insert the same key, one wins, and the other reads the winner's
+/// row. Every visitor in a period sees the same campaign (PRD §9.3).
+model HomepageRotationHistory {
+  id         String        @id @default(uuid(7)) @db.Uuid
+  /// "2026-12-02" for daily, "2026-W49" weekly, "2026-12-02T14" hourly.
+  periodKey  String        @unique @map("period_key") @db.VarChar(32)
+  campaignId String        @map("campaign_id") @db.Uuid
+  /// Denormalised so history survives the product being deleted.
+  productId  String?       @map("product_id") @db.Uuid
+  mode       SelectionMode
+  /// The period's date in the business timezone, for reporting.
+  activeDate DateTime      @map("active_date") @db.Date
+  selectedAt DateTime      @default(now()) @map("selected_at") @db.Timestamptz(3)
+
+  campaign HomepageCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+
+  @@index([campaignId, selectedAt])
+  @@index([activeDate])
+  @@map("homepage_rotation_history")
+}
