@@ -15,7 +15,7 @@ Built as a **modular monolith**: one Next.js application (storefront + admin), o
 | **M3**    | Products and inventory                                                      | **Complete** |
 | **M4**    | Storefront and 3D foundation                                                | **Complete** |
 | **M5**    | Dynamic campaign system                                                     | **Complete** |
-| M6        | Checkout and orders                                                         | Not started  |
+| **M6**    | Checkout and orders                                                         | **Complete** |
 | M7        | Payment and supplier workflow                                               | Not started  |
 | M8        | Production and launch                                                       | Not started  |
 
@@ -394,6 +394,95 @@ through holes punched in them.
 `/admin/homepage` lists one line per period with the campaign and the rule
 that chose it. Once pins, windows and rotation are all in play, "why is _that_
 on the homepage?" is otherwise guesswork.
+
+---
+
+## Checkout and orders
+
+### The browser never names a price
+
+The bag lives in `localStorage` and holds a snapshot of each line. That snapshot
+is for display. `POST /checkout/quote` and `POST /orders` accept a variant id
+and a quantity and nothing else — every name, size, colour and price is read
+from the catalogue inside the request.
+
+A bag can send `displayedUnitPricePaise`. It is compared and never used in
+arithmetic, so the shopper can be told "the price has gone up since you added
+it" rather than finding out at the bank.
+
+Where the server's answer differs from what the shopper had, the difference is
+shown. Placing an order with a stale bag is refused with a `409` listing
+exactly what changed, and the checkout re-prices itself.
+
+### Stock is held, not moved
+
+Buying does not decrement stock. An `InventoryReservation` sets it aside, and
+what anyone may buy is `stockQuantity` minus live holds. Stock leaves at
+dispatch, when the holds become `InventoryMovement` rows in the same
+transaction as the status change — so a cancelled order needs no compensating
+correction, it simply releases.
+
+Three things stop overselling: a `SELECT … FOR UPDATE` on the variant rows
+during placement (which is what actually serialises two shoppers racing for the
+last piece), a database trigger that refuses a hold exceeding stock (which
+catches an application bug), and a unique index per order and variant (which
+stops a retry double-reserving).
+
+An unpaid prepaid hold lapses after 30 minutes, and lapsed holds are released
+inside the next placement transaction for those variants — not by a scheduled
+sweep that has to be running.
+
+### Five states, kept apart
+
+| State            | Where                   | M6  |
+| ---------------- | ----------------------- | --- |
+| Order status     | `orders.status`         | ✅  |
+| Customer payment | `orders.payment_status` | ✅  |
+| Shipment         | `shipments`             | M7  |
+| Supplier payable | `supplier_payables`     | M7  |
+| Return / refund  | `returns`               | M7  |
+
+A cash-on-delivery order is `CONFIRMED` and unpaid from the moment it is placed.
+A prepaid order is `PENDING` and unpaid until a verified gateway event in M7.
+The dashboard can record cash collected on a COD order; it **cannot** mark a
+prepaid order paid, because a button that overrides the gateway is a button for
+marking unpaid orders paid.
+
+`RETURNED` is unreachable by a plain status change — a return has to restock and
+refund, which is M7's job.
+
+### Order numbers
+
+`CL-2612-00001` — the month, so a number read over the phone places the order in
+time, and a serial from a Postgres sequence, so two orders placed in the same
+millisecond cannot share one.
+
+### Guests
+
+Checking out never creates an account. A guest order carries a SHA-256 hash of a
+random tracking token, never the token, and that token is both how they reopen
+the order and how they cancel it. The second route is `/track-order`: the order
+number and the email it was sent to, rate-limited to five attempts a minute,
+with one message for a wrong number and a wrong email alike.
+
+### Delivery zones
+
+`/admin/shipping` holds what delivery costs by PIN code, how long it takes and
+whether cash on delivery is offered. A PIN code matches the zone with the
+longest matching prefix, so a city zone beats a state one; one zone is the
+catch-all and cannot be deleted. **The seeded rates are placeholders** — confirm
+them against the courier agreement before taking real orders.
+
+### Routes
+
+| Route                                   | Who                                     |
+| --------------------------------------- | --------------------------------------- |
+| `/checkout`                             | anyone, signed in or not                |
+| `/orders/[orderNumber]`                 | the customer, or a guest with `?token=` |
+| `/track-order`                          | anyone, with a number and an email      |
+| `/account/orders`, `/account/addresses` | the signed-in customer                  |
+| `/admin/orders`, `/admin/orders/[id]`   | staff and administrators                |
+| `/admin/shipping`                       | staff and administrators                |
 
 ---
 

@@ -29,10 +29,24 @@ export class JwtAuthGuard implements CanActivate {
       context.getClass(),
     ]);
 
-    if (isPublic) return true;
-
     const request = context.switchToHttp().getRequest<Request & { user?: AuthenticatedUser }>();
     const token = extractToken(request);
+
+    // A public route still learns who is calling, when a valid token happens
+    // to be attached. Guest checkout needs exactly this: the same endpoint
+    // serves a signed-in customer and a stranger, and only the signed-in one
+    // gets their order filed against their account. An anonymous request
+    // carries no token, so this costs nothing in the common case.
+    if (isPublic) {
+      if (token) {
+        const payload = await this.verify(token);
+        if (payload) {
+          request.user = { id: payload.sub, email: payload.email, role: payload.role };
+        }
+      }
+
+      return true;
+    }
 
     if (!token) {
       throw new UnauthorizedException('Authentication required');
@@ -50,6 +64,17 @@ export class JwtAuthGuard implements CanActivate {
 
     request.user = { id: payload.sub, email: payload.email, role: payload.role };
     return true;
+  }
+
+  /** Verifies a token, answering null rather than throwing. */
+  private async verify(token: string): Promise<AccessTokenPayload | null> {
+    try {
+      return await this.jwt.verifyAsync<AccessTokenPayload>(token, {
+        secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
+      });
+    } catch {
+      return null;
+    }
   }
 }
 

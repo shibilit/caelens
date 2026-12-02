@@ -1,0 +1,368 @@
+// =============================================================================
+// Addresses, shipping, orders and inventory reservations (M6)
+// =============================================================================
+//
+// Five states are tracked separately, because conflating them is how a
+// dropshipping business loses money (PRD §6.2):
+//
+//   Order.status         where the order is in its life
+//   Order.paymentStatus  what the customer has paid CAELENS
+//   Shipment             where the parcel is                      (M7)
+//   SupplierPayable      what CAELENS owes the supplier           (M7)
+//   Return               what is coming back                      (M7)
+//
+// M6 builds the first two. The customer paying does not dispatch anything, and
+// a dispatch does not make a supplier payable eligible.
+
+/// Where an order is in its life. Money is a separate axis — see PaymentStatus.
+enum OrderStatus {
+  /// Created, awaiting payment. A prepaid order starts here (M7 completes it).
+  PENDING
+  /// Accepted and queued for the supplier. COD orders start here.
+  CONFIRMED
+  /// The supplier has been asked to dispatch (M7).
+  PROCESSING
+  /// Handed to the courier (M7).
+  DISPATCHED
+  /// Received by the customer (M7).
+  DELIVERED
+  /// Stopped before dispatch. Reserved stock goes back.
+  CANCELLED
+  /// Came back after delivery (M7).
+  RETURNED
+}
+
+/// What the customer has paid CAELENS. Never inferred from OrderStatus.
+enum PaymentStatus {
+  /// Nothing collected. A COD order stays here until the courier collects.
+  PENDING
+  /// Verified payment received. Only a verified gateway event sets this (M7).
+  PAID
+  /// The gateway declined or the attempt expired.
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum PaymentMethod {
+  /// Paid online before dispatch.
+  PREPAID
+  /// Cash on delivery.
+  COD
+}
+
+/// The life of a stock hold.
+///
+/// A reservation holds stock without moving it: the count a shopper sees is
+/// `stockQuantity` minus what is held. Only dispatch turns a hold into a real
+/// movement, so a cancelled order never needs a compensating correction.
+enum ReservationStatus {
+  /// Stock is set aside for an unfinished order.
+  HELD
+  /// Stock has left: an InventoryMovement was written.
+  COMMITTED
+  /// Given back — cancelled, expired, or payment never arrived.
+  RELEASED
+}
+
+/// Something that happened to an order, in order.
+enum OrderEventKind {
+  PLACED
+  CONFIRMED
+  PAYMENT_UPDATED
+  STATUS_CHANGED
+  CANCELLED
+  NOTE
+}
+
+// -----------------------------------------------------------------------------
+// Addresses
+// -----------------------------------------------------------------------------
+
+/// An address in a customer's address book.
+///
+/// A guest has no address book: their delivery details are snapshotted onto the
+/// order and nowhere else, so checking out as a guest stores no account.
+model Address {
+  id     String @id @default(uuid(7)) @db.Uuid
+  userId String @map("user_id") @db.Uuid
+
+  /// What the customer calls it: "Home", "Office".
+  label        String? @db.VarChar(60)
+  fullName     String  @map("full_name") @db.VarChar(160)
+  phone        String  @db.VarChar(20)
+  line1        String  @db.VarChar(200)
+  line2        String? @db.VarChar(200)
+  landmark     String? @db.VarChar(160)
+  city         String  @db.VarChar(120)
+  state        String  @db.VarChar(120)
+  /// Indian PIN code. Six digits, validated by the API.
+  postalCode   String  @map("postal_code") @db.VarChar(12)
+  /// ISO 3166-1 alpha-2. India only at launch.
+  countryCode  String  @default("IN") @map("country_code") @db.VarChar(2)
+
+  isDefault Boolean   @default(false) @map("is_default")
+  /// Soft-deleted rather than removed: an order may point at it.
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  orders Order[]
+
+  @@index([userId, deletedAt])
+  @@map("addresses")
+}
+
+// -----------------------------------------------------------------------------
+// Shipping
+// -----------------------------------------------------------------------------
+
+/// A delivery zone: what it costs to ship there and whether COD is offered.
+///
+/// Deliberately a table rather than code. The supplier books the courier at
+/// launch (PRD §6.3) and the real rates are whatever was negotiated, so they
+/// have to be editable without a deploy. A PIN code matches the zone with the
+/// longest matching prefix; the one marked default catches everything else.
+model ShippingZone {
+  id   String @id @default(uuid(7)) @db.Uuid
+  name String @db.VarChar(120)
+
+  /// Leading digits of the PIN codes this zone covers, e.g. ["56", "57"].
+  /// Empty on the default zone, which matches anything unmatched.
+  pincodePrefixes String[] @map("pincode_prefixes")
+
+  /// Paise. What the customer is charged for delivery.
+  feePaise Int @default(0) @map("fee_paise")
+  /// Paise. Order subtotals at or above this ship free. Null disables it.
+  freeAbovePaise Int? @map("free_above_paise")
+
+  codAvailable Boolean @default(true) @map("cod_available")
+  /// Paise. The handling charge added to a COD order.
+  codFeePaise  Int     @default(0) @map("cod_fee_paise")
+
+  /// Delivery estimate shown at checkout, in days.
+  minDays Int @default(3) @map("min_days")
+  maxDays Int @default(7) @map("max_days")
+
+  /// Exactly one zone may be the default — enforced by a partial unique index.
+  isDefault Boolean @default(false) @map("is_default")
+  isActive  Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  orders Order[]
+
+  @@index([isActive])
+  @@map("shipping_zones")
+}
+
+// -----------------------------------------------------------------------------
+// Orders
+// -----------------------------------------------------------------------------
+
+/// A customer's order.
+///
+/// Every amount is in paise and every one is computed on the server from the
+/// catalogue as it stands at that moment. Nothing a browser sends about price
+/// is read (PRD §7.3).
+model Order {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  /// Human-readable and quotable over the phone: "CL-2612-0001".
+  /// Drawn from a Postgres sequence, so two orders cannot share one.
+  orderNumber String @unique @map("order_number") @db.VarChar(24)
+
+  /// Null for a guest. An account is never created by checking out.
+  userId String? @map("user_id") @db.Uuid
+
+  status        OrderStatus   @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING) @map("payment_status")
+  paymentMethod PaymentMethod @map("payment_method")
+
+  /// Who to reach about this order. Held on the order itself, so a guest can
+  /// be contacted and a registered customer's order survives a profile edit.
+  contactEmail String  @map("contact_email") @db.VarChar(320)
+  contactPhone String  @map("contact_phone") @db.VarChar(20)
+
+  // --- Money, all paise -----------------------------------------------------
+
+  /// Sum of the line totals, before delivery.
+  subtotalPaise Int @map("subtotal_paise")
+  /// Coupons and promotions. Always positive; subtracted from the total.
+  discountPaise Int @default(0) @map("discount_paise")
+  /// Delivery, after any free-shipping threshold.
+  shippingPaise Int @default(0) @map("shipping_paise")
+  /// Cash-on-delivery handling.
+  codFeePaise   Int @default(0) @map("cod_fee_paise")
+  /// Zero at launch: catalogue prices are treated as tax-inclusive until the
+  /// GST treatment is confirmed in writing. The column exists so adding tax
+  /// later does not rewrite historical totals.
+  taxPaise      Int @default(0) @map("tax_paise")
+  /// What the customer owes. subtotal - discount + shipping + codFee + tax.
+  totalPaise    Int @map("total_paise")
+  /// Paise collected so far. COD stays at zero until the courier settles.
+  paidPaise     Int @default(0) @map("paid_paise")
+  currency      String @default("INR") @db.VarChar(3)
+
+  // --- Delivery -------------------------------------------------------------
+
+  /// The book entry this came from, when there was one. Kept loose: editing or
+  /// deleting an address must not alter a placed order, which carries its own
+  /// snapshot below.
+  shippingAddressId String?  @map("shipping_address_id") @db.Uuid
+  shippingZoneId    String?  @map("shipping_zone_id") @db.Uuid
+
+  shipFullName   String  @map("ship_full_name") @db.VarChar(160)
+  shipPhone      String  @map("ship_phone") @db.VarChar(20)
+  shipLine1      String  @map("ship_line1") @db.VarChar(200)
+  shipLine2      String? @map("ship_line2") @db.VarChar(200)
+  shipLandmark   String? @map("ship_landmark") @db.VarChar(160)
+  shipCity       String  @map("ship_city") @db.VarChar(120)
+  shipState      String  @map("ship_state") @db.VarChar(120)
+  shipPostalCode String  @map("ship_postal_code") @db.VarChar(12)
+  shipCountry    String  @default("IN") @map("ship_country") @db.VarChar(2)
+
+  /// Shown to the customer as "arriving between".
+  estimatedMinDays Int? @map("estimated_min_days")
+  estimatedMaxDays Int? @map("estimated_max_days")
+
+  // --- Housekeeping -----------------------------------------------------------
+
+  /// Anything the customer typed at checkout.
+  customerNote String? @map("customer_note") @db.VarChar(500)
+  /// Staff-only. Never shown to the customer.
+  internalNote String? @map("internal_note")
+
+  /// Supplied by the client so a retried submit cannot place a second order.
+  /// Unique where present (PRD §7.3, idempotent order creation).
+  idempotencyKey String? @unique @map("idempotency_key") @db.VarChar(80)
+
+  /// Secret for guest order tracking. A SHA-256 hash, never the token itself,
+  /// so the database cannot be read to look up other people's orders.
+  trackingTokenHash String? @unique @map("tracking_token_hash")
+
+  placedAt    DateTime  @default(now()) @map("placed_at") @db.Timestamptz(3)
+  confirmedAt DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  cancelledAt DateTime? @map("cancelled_at") @db.Timestamptz(3)
+  /// Why it was stopped, in words the customer can be given.
+  cancellationReason String? @map("cancellation_reason") @db.VarChar(300)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user            User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  shippingAddress Address?               @relation(fields: [shippingAddressId], references: [id], onDelete: SetNull)
+  shippingZone    ShippingZone?          @relation(fields: [shippingZoneId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+  reservations    InventoryReservation[]
+  events          OrderEvent[]
+
+  @@index([userId, placedAt])
+  @@index([status, placedAt])
+  @@index([paymentStatus])
+  @@index([placedAt])
+  @@index([contactEmail])
+  @@map("orders")
+}
+
+/// One line of an order, frozen at the moment it was placed.
+///
+/// Every descriptive field is a copy, not a join (PRD §8.1). A product that is
+/// renamed, repriced or archived must not change what an old invoice says.
+model OrderItem {
+  id      String @id @default(uuid(7)) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+
+  /// Kept for stock and reordering. Nulled rather than cascading if a variant
+  /// is ever truly deleted — the snapshot below is what the order means.
+  variantId String? @map("variant_id") @db.Uuid
+
+  productId   String? @map("product_id") @db.Uuid
+  productName String  @map("product_name") @db.VarChar(200)
+  productSlug String  @map("product_slug") @db.VarChar(220)
+  sku         String  @db.VarChar(64)
+  size        String  @db.VarChar(20)
+  colorName   String  @map("color_name") @db.VarChar(80)
+  colorHex    String  @map("color_hex") @db.VarChar(7)
+  imageUrl    String? @map("image_url") @db.VarChar(600)
+
+  /// Paise, as charged. Not the price the browser sent.
+  unitPricePaise Int @map("unit_price_paise")
+  quantity       Int
+  /// unitPrice × quantity, stored so a total never has to be recomputed from
+  /// rounded parts.
+  lineTotalPaise Int @map("line_total_paise")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order   Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([variantId])
+  @@map("order_items")
+}
+
+/// Stock held for an order that has not shipped.
+///
+/// Two shoppers must not be able to buy the last piece. The hold is written in
+/// the same transaction that reads the available count, and the database
+/// refuses a hold that would take availability below zero.
+model InventoryReservation {
+  id        String @id @default(uuid(7)) @db.Uuid
+  orderId   String @map("order_id") @db.Uuid
+  variantId String @map("variant_id") @db.Uuid
+
+  quantity Int
+  status   ReservationStatus @default(HELD)
+
+  /// When an unpaid hold lapses. Null once committed or released.
+  expiresAt   DateTime? @map("expires_at") @db.Timestamptz(3)
+  committedAt DateTime? @map("committed_at") @db.Timestamptz(3)
+  releasedAt  DateTime? @map("released_at") @db.Timestamptz(3)
+  /// Why it was given back, for the admin who asks.
+  releaseReason String? @map("release_reason") @db.VarChar(200)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  variant ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  /// One hold per variant per order, so a retry cannot double-reserve.
+  @@unique([orderId, variantId])
+  @@index([variantId, status])
+  @@index([status, expiresAt])
+  @@map("inventory_reservations")
+}
+
+/// The order's timeline, append-only.
+///
+/// Distinct from AuditLog: that records what staff did across the system, this
+/// records what happened to one order and is safe to show the customer.
+model OrderEvent {
+  id      String @id @default(uuid(7)) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+
+  kind OrderEventKind
+  /// One line, written for a person.
+  message String @db.VarChar(400)
+
+  fromStatus OrderStatus? @map("from_status")
+  toStatus   OrderStatus? @map("to_status")
+
+  /// Null when the system did it rather than a person.
+  actorId String? @map("actor_id") @db.Uuid
+  /// False for staff-only notes.
+  isCustomerVisible Boolean @default(true) @map("is_customer_visible")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}

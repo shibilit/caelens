@@ -29,6 +29,8 @@ model User {
   passwordResetTokens PasswordResetToken[]
   auditLogs           AuditLog[]
   heroAssets          HeroAsset[]
+  addresses           Address[]
+  orders              Order[]
 
   @@index([role])
   @@index([createdAt])
