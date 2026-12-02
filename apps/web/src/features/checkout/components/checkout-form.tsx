@@ -391,10 +391,10 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           </div>
 
           {effectiveMethod === 'PREPAID' && (
-            <Alert tone="info">
-              Online payment is not connected yet. Your order will be placed and held awaiting
-              payment — choose cash on delivery to complete it now.
-            </Alert>
+            <p className="text-caelens-cream/45 text-xs">
+              You will be taken to our payment provider to pay once the order is placed. Your card
+              and UPI details never reach CAELENS.
+            </p>
           )}
         </section>
 
@@ -503,7 +503,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           onClick={() => void onPlace()}
         >
           {placing && <Spinner />}
-          {effectiveMethod === 'COD' ? 'Place order' : 'Place order and pay later'}
+          {effectiveMethod === 'COD' ? 'Place order' : 'Place order and pay'}
         </Button>
 
         <p className="text-caelens-cream/35 text-center text-[11px]">

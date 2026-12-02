@@ -259,6 +259,8 @@ model Order {
   items           OrderItem[]
   reservations    InventoryReservation[]
   events          OrderEvent[]
+  payments        Payment[]
+  refunds         Refund[]
 
   @@index([userId, placedAt])
   @@index([status, placedAt])

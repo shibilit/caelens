@@ -1,0 +1,179 @@
+// =============================================================================
+// Payments, refunds and the webhook ledger (M7)
+// =============================================================================
+//
+// Nothing here is ever written from what a browser claims. A payment becomes
+// CAPTURED because a webhook arrived carrying a signature made with the shared
+// secret, and for no other reason (PRD §7.1, §7.3).
+
+enum PaymentProvider {
+  RAZORPAY
+  /// Cash collected by the courier. Not a gateway, but it is still a payment
+  /// and belongs in the same ledger so an order's money has one history.
+  CASH_ON_DELIVERY
+}
+
+/// Where a gateway attempt has got to.
+///
+/// Razorpay's own vocabulary, because translating it would mean guessing at
+/// edge cases the gateway has already named.
+enum PaymentAttemptStatus {
+  /// An order was created at the gateway. Nobody has paid anything.
+  CREATED
+  /// The customer's bank has held the money but it is not ours yet.
+  AUTHORIZED
+  /// The money is ours.
+  CAPTURED
+  /// Declined, abandoned, or timed out.
+  FAILED
+  REFUNDED
+  PARTIALLY_REFUNDED
+}
+
+enum RefundStatus {
+  /// Asked for, not yet confirmed by the gateway.
+  PENDING
+  PROCESSED
+  FAILED
+}
+
+/// What happened to a webhook we were sent.
+enum WebhookStatus {
+  /// Stored, not yet acted on.
+  RECEIVED
+  /// Acted on. A second delivery of the same event does nothing.
+  PROCESSED
+  /// Understood and deliberately not acted on — an event type we do not use.
+  IGNORED
+  /// Acting on it threw. Kept so it can be looked at and replayed.
+  FAILED
+}
+
+/// One attempt to collect money for an order.
+///
+/// An order can have several: a declined card followed by a successful UPI is
+/// two rows, and both are kept. "Has this order been paid?" is answered by the
+/// order's own `paymentStatus`, which only a verified capture moves.
+model Payment {
+  id      String @id @default(uuid(7)) @db.Uuid
+  orderId String @map("order_id") @db.Uuid
+
+  provider PaymentProvider      @default(RAZORPAY)
+  status   PaymentAttemptStatus @default(CREATED)
+
+  /// The gateway's order id — `order_xxx` at Razorpay. Unique: creating two
+  /// gateway orders for one of ours would be a double charge waiting to happen.
+  providerOrderId String? @unique @map("provider_order_id") @db.VarChar(80)
+  /// The gateway's payment id — `pay_xxx`. Set once something is attempted.
+  providerPaymentId String? @unique @map("provider_payment_id") @db.VarChar(80)
+
+  /// What the customer paid with, as the gateway reported it: upi, card,
+  /// netbanking, wallet. Free text because the list is the gateway's, not ours.
+  method String? @db.VarChar(40)
+
+  /// Paise. What the gateway was asked for — checked against the order's total
+  /// before anything is marked paid, so a tampered amount cannot settle it.
+  amountPaise Int    @map("amount_paise")
+  currency    String @default("INR") @db.VarChar(3)
+
+  /// Paise actually captured. Below `amountPaise` on a partial capture.
+  capturedPaise Int @default(0) @map("captured_paise")
+  /// Paise given back across every refund on this payment.
+  refundedPaise Int @default(0) @map("refunded_paise")
+
+  /// The gateway's own words when it fails, for the customer and for support.
+  failureReason String? @map("failure_reason") @db.VarChar(400)
+
+  authorizedAt DateTime? @map("authorized_at") @db.Timestamptz(3)
+  capturedAt   DateTime? @map("captured_at") @db.Timestamptz(3)
+  failedAt     DateTime? @map("failed_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  refunds Refund[]
+
+  @@index([orderId, createdAt])
+  @@index([status])
+  @@map("payments")
+}
+
+/// Money returned to a customer.
+///
+/// Separate from Payment because a refund has its own life at the gateway: it
+/// is asked for, then confirmed, and either can fail on its own.
+model Refund {
+  id        String  @id @default(uuid(7)) @db.Uuid
+  paymentId String  @map("payment_id") @db.Uuid
+  orderId   String  @map("order_id") @db.Uuid
+  /// The return that caused it, when there was one.
+  returnId  String? @map("return_id") @db.Uuid
+
+  /// `rfnd_xxx` at Razorpay. Unique, so a replayed webhook cannot double-count.
+  providerRefundId String?      @unique @map("provider_refund_id") @db.VarChar(80)
+  status           RefundStatus @default(PENDING)
+
+  /// Paise. Never more than what is left unrefunded on the payment.
+  amountPaise Int     @map("amount_paise")
+  /// Why, in words the customer can be given.
+  reason      String? @db.VarChar(300)
+  /// Who asked for it. Null when the system did.
+  actorId     String? @map("actor_id") @db.Uuid
+
+  failureReason String?   @map("failure_reason") @db.VarChar(400)
+  processedAt   DateTime? @map("processed_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+  order   Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status])
+  @@map("refunds")
+}
+
+/// Every webhook the gateway has sent us, signature-checked and stored before
+/// anything acts on it.
+///
+/// This table *is* the idempotency mechanism (PRD §7.3). The gateway promises
+/// at-least-once delivery, so the same event will arrive twice; it also arrives
+/// out of order, and sometimes long after the fact. Writing the event first and
+/// acting second means a duplicate is a unique-constraint violation rather than
+/// a second refund.
+model WebhookEvent {
+  id       String          @id @default(uuid(7)) @db.Uuid
+  provider PaymentProvider @default(RAZORPAY)
+
+  /// The gateway's event id. Unique — this is what makes replay harmless.
+  /// Razorpay sends it in the `x-razorpay-event-id` header.
+  eventId String @unique @map("event_id") @db.VarChar(120)
+  /// `payment.captured`, `refund.processed`, and so on.
+  eventType String @map("event_type") @db.VarChar(80)
+
+  status WebhookStatus @default(RECEIVED)
+
+  /// The body as sent. Kept verbatim: when a payment is disputed, what the
+  /// gateway actually said is the only account that matters.
+  payload Json
+
+  /// The order this was about, once it has been worked out. Null when the
+  /// event names something we do not recognise.
+  orderId   String? @map("order_id") @db.Uuid
+  paymentId String? @map("payment_id") @db.Uuid
+
+  /// Why processing threw, if it did.
+  error String?
+
+  receivedAt  DateTime  @default(now()) @map("received_at") @db.Timestamptz(3)
+  processedAt DateTime? @map("processed_at") @db.Timestamptz(3)
+  /// Raised each time the same event is delivered again.
+  deliveryCount Int @default(1) @map("delivery_count")
+
+  @@index([status, receivedAt])
+  @@index([eventType])
+  @@index([orderId])
+  @@map("webhook_events")
+}

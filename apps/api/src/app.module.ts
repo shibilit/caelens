@@ -13,6 +13,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { HealthModule } from './health/health.module';
 import { HomepageModule } from './homepage/homepage.module';
 import { OrdersModule } from './orders/orders.module';
+import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { ShippingModule } from './shipping/shipping.module';
 import { UploadsModule } from './uploads/uploads.module';
@@ -35,6 +36,7 @@ import { UploadsModule } from './uploads/uploads.module';
     AddressesModule,
     ShippingModule,
     OrdersModule,
+    PaymentsModule,
     HealthModule,
   ],
   providers: [

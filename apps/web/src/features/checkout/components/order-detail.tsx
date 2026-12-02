@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { CheckoutError, cancelOrder, cancelTrackedOrder } from '@/features/checkout/client';
+import { PayNow } from '@/features/checkout/components/pay-now';
 import {
   PAYMENT_STATUS_LABELS,
   STATUS_LABELS,
@@ -231,6 +232,12 @@ export function OrderDetail({
               {formatPaise(order.totals.totalPaise)}
             </span>
           </div>
+
+          {order.paymentMethod === 'PREPAID' &&
+            order.paymentStatus === 'PENDING' &&
+            order.status !== 'CANCELLED' && (
+              <PayNow orderNumber={order.orderNumber} amountPaise={order.totals.totalPaise} />
+            )}
 
           {order.isCancellable && (
             <Button

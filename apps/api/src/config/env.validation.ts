@@ -37,8 +37,37 @@ export const envSchema = z
       .int()
       .positive()
       .default(8 * 1024 * 1024),
+
+    // --- Payments -----------------------------------------------------------
+    // Optional, so the rest of the shop runs without a gateway. Prepaid
+    // checkout reports that it is unavailable rather than failing obscurely.
+    RAZORPAY_KEY_ID: z.string().optional(),
+    RAZORPAY_KEY_SECRET: z.string().optional(),
+    /// Set when creating the webhook endpoint in the Razorpay dashboard. It is
+    /// a different secret from the API key secret, and must be.
+    RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   })
   .superRefine((env, ctx) => {
+    // Half-configured payments are worse than none: the key id without the
+    // secret produces a checkout that opens and can never be verified.
+    const keys = [env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET];
+    if (keys.some(Boolean) && !keys.every(Boolean)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_KEY_SECRET'],
+        message: 'RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set together',
+      });
+    }
+
+    if (env.RAZORPAY_WEBHOOK_SECRET && env.RAZORPAY_WEBHOOK_SECRET === env.RAZORPAY_KEY_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['RAZORPAY_WEBHOOK_SECRET'],
+        message:
+          'must differ from RAZORPAY_KEY_SECRET — they protect different things and leak differently',
+      });
+    }
+
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
       ctx.addIssue({
         code: 'custom',

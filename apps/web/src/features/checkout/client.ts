@@ -87,6 +87,39 @@ export async function placeOrder(input: {
   return call<Order>('/orders', { method: 'POST', json: input });
 }
 
+export interface CheckoutSession {
+  keyId: string;
+  gatewayOrderId: string;
+  amountPaise: number;
+  currency: string;
+  orderNumber: string;
+  contactEmail: string;
+  contactPhone: string;
+}
+
+/** Opens a gateway order so Checkout can be brought up for it. */
+export async function startPayment(orderNumber: string): Promise<CheckoutSession> {
+  return call<CheckoutSession>('/payments/checkout-session', {
+    method: 'POST',
+    json: { orderNumber },
+  });
+}
+
+/**
+ * Reports a completed Checkout payment.
+ *
+ * `razorpay_order_id` is deliberately not sent. The server verifies the
+ * signature against the order id it stored, so a caller cannot supply both
+ * halves of a matched pair.
+ */
+export async function confirmPayment(input: {
+  orderNumber: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}): Promise<{ status: string; orderNumber: string }> {
+  return call('/payments/confirm', { method: 'POST', json: input });
+}
+
 export async function listAddresses(): Promise<Address[]> {
   return call<Address[]>('/addresses');
 }
