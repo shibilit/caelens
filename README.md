@@ -175,8 +175,21 @@ on every request.
 password, or leave it unset and the seed generates one and prints it once. An
 existing administrator's password is never overwritten.
 
-Transactional email arrives in M6. Until then the reset link is written to the API
-log rather than sent, so recovery can be exercised end to end.
+Lost it? `pnpm db:admin:password` sets a new one and revokes every existing
+session. **Development only** — it refuses to run with `NODE_ENV=production`,
+where the password-reset flow is the way, because that proves the person asking
+can read the mailbox.
+
+Transactional email is not wired up yet. Until it is, the reset link is written to
+the API log rather than sent, so recovery can be exercised end to end.
+
+### If `localhost` resolves to IPv6 first
+
+Browsing the storefront at `127.0.0.1:3000` while the API answers on `localhost`
+breaks sign-in twice over: the origin is not in `CORS_ORIGINS`, and session
+cookies set for one host are not sent to the other. `.env.example` therefore
+allows both origins. If you browse at `127.0.0.1`, point `NEXT_PUBLIC_API_URL`
+at `127.0.0.1` too, so the cookie and the page share a host.
 
 ---
 
@@ -606,6 +619,7 @@ Run from the repository root.
 | `pnpm db:generate`              | Regenerate the Prisma client                                    |
 | `pnpm db:studio`                | Open Prisma Studio                                              |
 | `pnpm db:seed`                  | Run the seed script                                             |
+| `pnpm db:admin:password`        | Reset the dashboard password (development only)                 |
 | `pnpm db:reset`                 | Drop, recreate and re-migrate (destroys local data)             |
 | `pnpm db:docker:up` / `:down`   | Optional containerised PostgreSQL on 5433                       |
 

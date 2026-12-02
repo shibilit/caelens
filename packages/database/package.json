@@ -24,6 +24,7 @@
     "migrate:status": "prisma migrate status",
     "studio": "prisma studio",
     "seed": "tsx prisma/seed.ts",
+    "admin:password": "tsx prisma/reset-admin-password.ts",
     "reset": "prisma migrate reset --force",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "postinstall": "prisma generate",

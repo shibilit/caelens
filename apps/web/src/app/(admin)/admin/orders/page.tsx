@@ -109,7 +109,9 @@ export default async function AdminOrdersPage({
               )}
             >
               {filter.label}
-              {filter.status && counts ? ` (${counts.byStatus[filter.status]})` : ''}
+              {/* Counts are of every order, so they would contradict a
+                  filtered list — "Confirmed (5)" above a single result. */}
+              {filter.status && counts && !query.q ? ` (${counts.byStatus[filter.status]})` : ''}
             </Link>
           );
         })}

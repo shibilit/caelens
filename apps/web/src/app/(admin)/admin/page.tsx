@@ -48,9 +48,8 @@ export default async function AdminOverviewPage() {
         <article className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6">
           <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Next milestones</h2>
           <ul className="text-caelens-cream/60 mt-4 space-y-2 text-sm">
-            <li>M3 — products and inventory</li>
-            <li>M4 — 3D hero scene</li>
-            <li>M5 — campaign scheduling and rotation</li>
+            <li>M7 — online payment, dispatch and returns</li>
+            <li>M8 — production and launch</li>
           </ul>
         </article>
       </div>
