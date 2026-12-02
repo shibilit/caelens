@@ -57,6 +57,9 @@ model HeroAsset {
 
   uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
 
+  campaignGarments  HomepageCampaign[] @relation("CampaignGarment")
+  campaignBackdrops HomepageCampaign[] @relation("CampaignBackdrop")
+
   @@index([kind, isActive])
   @@index([kind, createdAt])
   @@map("hero_assets")

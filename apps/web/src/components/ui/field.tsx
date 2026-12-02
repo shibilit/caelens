@@ -4,6 +4,7 @@ import {
   useId,
   type InputHTMLAttributes,
   type ReactNode,
+  type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from 'react';
 
@@ -69,6 +70,33 @@ export function Input({ className, invalid, ...props }: InputProps) {
         className,
       )}
     />
+  );
+}
+
+type SelectProps = SelectHTMLAttributes<HTMLSelectElement> & { invalid?: boolean };
+
+/**
+ * A native select, styled to match the inputs.
+ *
+ * Native on purpose: the dashboard is used on phones as often as on a desk,
+ * and the platform picker beats anything hand-rolled there. `bg-caelens-bg`
+ * on the options keeps them legible in the dark theme on the browsers that
+ * let the page style them at all.
+ */
+export function Select({ className, invalid, children, ...props }: SelectProps) {
+  return (
+    <select
+      {...props}
+      aria-invalid={invalid || undefined}
+      className={cn(
+        inputClasses,
+        '[&>option]:bg-caelens-bg appearance-none pr-10 [&>option]:text-white',
+        invalid ? 'border-red-400/60' : 'focus:border-caelens-gold/60 border-white/12',
+        className,
+      )}
+    >
+      {children}
+    </select>
   );
 }
 
