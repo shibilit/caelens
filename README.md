@@ -11,10 +11,10 @@ Built as a **modular monolith**: one Next.js application (storefront + admin), o
 | Milestone | Scope                                                                       | State        |
 | --------- | --------------------------------------------------------------------------- | ------------ |
 | **M1**    | Foundation — monorepo, Next.js, NestJS, PostgreSQL, Prisma, health endpoint | **Complete** |
-| M2        | Design system and authentication                                            | Not started  |
-| M3        | Products and inventory                                                      | Not started  |
-| M4        | Storefront and 3D foundation                                                | Not started  |
-| M5        | Dynamic campaign system                                                     | Not started  |
+| **M2**    | Design system and authentication                                            | **Complete** |
+| **M3**    | Products and inventory                                                      | **Complete** |
+| **M4**    | Storefront and 3D foundation                                                | **Complete** |
+| **M5**    | Dynamic campaign system                                                     | **Complete** |
 | M6        | Checkout and orders                                                         | Not started  |
 | M7        | Payment and supplier workflow                                               | Not started  |
 | M8        | Production and launch                                                       | Not started  |
@@ -331,6 +331,72 @@ change that most improves the hero today.
 
 ---
 
+## Homepage campaigns
+
+A campaign is a complete hero: a garment, a backdrop, the words beside it,
+where the button goes and which product it features. The dashboard at
+`/admin/homepage` writes them; the storefront renders whichever one the
+selection engine chose.
+
+### How the homepage picks itself
+
+Four rules, applied in order. The first that answers wins:
+
+1. **Override** — an admin has pinned a campaign. Always wins, and always has
+   an expiry; a pin with no end is how "just for today" becomes the homepage
+   for a year.
+2. **Schedule** — a campaign has an open window right now. Highest priority
+   wins when two overlap.
+3. **Rotation** — round robin, random or weighted, skipping whatever has been
+   shown in the last _n_ periods.
+4. **Fallback** — whichever hero garment and backdrop are marked live.
+
+### A period holds its choice
+
+Rotation does not re-roll per request. A period key — `2026-12-02` for daily,
+`2026-W49` for weekly, `2026-12-02T14` for hourly, computed in the configured
+time zone — is written to `homepage_rotation_history` with a **unique**
+constraint. The first request of a period picks and records; every later
+request reads that row back. Two servers racing for the same period both try
+to insert, one gets a `P2002`, and the loser adopts the winner's choice. So
+the homepage is stable across reloads, across instances, and across a deploy.
+
+### What the storefront fetches
+
+`GET /api/v1/homepage/campaigns/rail` returns the published campaigns with the
+live one first — the numbered rail in the hero. `GET /api/v1/homepage/active-campaign`
+returns just the chosen one. Both are flattened for rendering: the garment,
+backdrop and theme are resolved, not ids. A campaign that has not chosen its
+own backdrop inherits whichever one is live.
+
+The storefront caches the rail for 60 seconds under the `homepage-campaign`
+tag; publishing from the dashboard drops that tag immediately, so "View store"
+shows the change at once.
+
+### Changing the garment without blanking the scene
+
+The camera, lights and golden rings mount once and never unmount. Only the
+garment changes, through a transition controller that mounts the new one
+hidden, waits for its texture to decode, and only then moves the old one back
+and fades it out (`three/transitions/garment-transition-controller.tsx`). Two
+planes exist for about a second; the outgoing one is unmounted and its texture
+disposed as soon as the exit finishes, because Three.js textures are not
+garbage collected.
+
+A garment whose artwork is not a transparent cutout can be softened at the
+edges — a radial alpha mask, matching the CSS one the poster uses, so the
+photograph dissolves into the backdrop instead of ending at a rectangle. A
+masked plane stops writing depth, so the rings pass in front of it rather than
+through holes punched in them.
+
+### Why the history table is worth reading
+
+`/admin/homepage` lists one line per period with the campaign and the rule
+that chose it. Once pins, windows and rotation are all in play, "why is _that_
+on the homepage?" is otherwise guesswork.
+
+---
+
 ## The bag
 
 Add to bag works from any product page. The bag lives in this browser
@@ -390,15 +456,17 @@ you open the folder. Switch branches from the branch picker in the status bar.
 The homepage is built to the reference design, but some assets are stand-ins.
 Each one is isolated so swapping it does not touch the layout:
 
-| Placeholder                                 | Where                                                  | Replaced by                                                |
-| ------------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------- |
-| Hero garment photo                          | `apps/web/public/images/hero/garment-jacket-black.png` | The real 3D scene in M4; drop in a different PNG meanwhile |
-| Hero backdrop (CSS gradients)               | `components/home/hero.tsx`                             | Campaign photography                                       |
-| Hero slides, swatches, categories, products | `apps/web/src/data/storefront-placeholders.ts`         | Live API data in M3 / M5                                   |
-| Product tiles (drawn silhouettes)           | `components/home/garment-silhouette.tsx`               | Product photography on R2 in M3                            |
-| Collection-film thumbnail                   | `components/home/hero.tsx`                             | Lookbook poster frame                                      |
+| Placeholder                                 | Where                                          | Replaced by                                             |
+| ------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
+| Bundled hero garment / backdrop             | `apps/web/public/images/hero/`                 | Whatever the dashboard has live; these are the fallback |
+| Colourway swatches                          | `apps/web/src/data/storefront-placeholders.ts` | Variant selection, when it moves into the hero          |
+| Product tiles (drawn silhouettes)           | `components/home/garment-silhouette.tsx`       | Product photography on R2                               |
+| Collection-film thumbnail                   | `components/home/hero.tsx`                     | Lookbook poster frame                                   |
+| `/lookbook`, `/about`, `/collections` index | header and hero links                          | Real pages; they 404 today                              |
 
-Nothing on the page is wired to the API yet except `/status`.
+The hero's copy, artwork, button and featured product are live campaign data.
+The bundled images under `public/images/hero/` are reached only when the API
+cannot be read or no campaign and no hero asset exists.
 
 ---
 
@@ -456,8 +524,8 @@ Run from the repository root.
 
 ## Technology
 
-**Frontend** — Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tailwind CSS 4.
-Three.js / React Three Fiber, GSAP and Framer Motion arrive in M4.
+**Frontend** — Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tailwind CSS 4,
+Three.js / React Three Fiber / drei for the hero scene, zustand for the bag.
 
 **Backend** — NestJS 12, Prisma 7, PostgreSQL 19, Swagger, Helmet, class-validator,
 rate limiting via `@nestjs/throttler`.

@@ -8,12 +8,14 @@ export async function getAdminProducts(params: {
   q?: string;
   status?: string;
   page?: number;
+  /** Defaults to a screenful. Raised when a form needs a whole dropdown. */
+  pageSize?: number;
 }): Promise<Paginated<AdminProductRow>> {
   const query = new URLSearchParams();
   if (params.q) query.set('q', params.q);
   if (params.status) query.set('status', params.status);
   if (params.page && params.page > 1) query.set('page', String(params.page));
-  query.set('pageSize', '25');
+  query.set('pageSize', String(params.pageSize ?? 25));
 
   const result = await apiGetAsUser<Paginated<AdminProductRow>>(
     `/admin/catalogue/products?${query.toString()}`,

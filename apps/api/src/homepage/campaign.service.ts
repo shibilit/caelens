@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import { CampaignSelectionService, type CampaignWithAssets } from './campaign-selection.service';
 import type {
   ActiveCampaignDto,
+  CampaignBackdropDto,
   CreateOverrideDto,
   CreateScheduleDto,
   UpdateRotationDto,
@@ -97,16 +98,28 @@ export class CampaignService {
       };
     }
 
-    return this.toActiveDto(campaign, selection.mode, selection.periodKey);
+    return this.toActiveDto(
+      campaign,
+      selection.mode,
+      selection.periodKey,
+      await this.fallbackBackdrop(),
+    );
   }
 
   /**
    * Published campaigns, for the hero's slide rail.
    *
    * The active one first, so the rail opens on what is already showing.
+   *
+   * Every entry carries the same `selectionMode` and `periodKey`, because
+   * both describe this period's selection rather than the individual card —
+   * the other campaigns in the rail were not chosen by anything, they are
+   * simply published and available for a visitor to click. Labelling them
+   * "scheduled" would read as a claim about them that is not true.
    */
   async publishedForRail(limit = 4): Promise<ActiveCampaignDto[]> {
     const { selection, campaign } = await this.selection.resolve();
+    const fallbackBackdrop = await this.fallbackBackdrop();
 
     const rows = await this.prisma.homepageCampaign.findMany({
       where: { status: CampaignStatus.PUBLISHED },
@@ -124,12 +137,8 @@ export class CampaignService {
       ? [campaign, ...rows.filter((row) => row.id !== campaign.id)].slice(0, limit)
       : rows;
 
-    return ordered.map((row, index) =>
-      this.toActiveDto(
-        row,
-        index === 0 ? selection.mode : SelectionMode.SCHEDULED,
-        selection.periodKey,
-      ),
+    return ordered.map((row) =>
+      this.toActiveDto(row, selection.mode, selection.periodKey, fallbackBackdrop),
     );
   }
 
@@ -147,7 +156,12 @@ export class CampaignService {
     if (!campaign) throw new NotFoundException('Campaign not found');
 
     const { selection } = await this.selection.resolve();
-    return this.toActiveDto(campaign, selection.mode, selection.periodKey);
+    return this.toActiveDto(
+      campaign,
+      selection.mode,
+      selection.periodKey,
+      await this.fallbackBackdrop(),
+    );
   }
 
   // -------------------------------------------------------------------------
@@ -471,10 +485,34 @@ export class CampaignService {
     }
   }
 
+  /**
+   * The backdrop a campaign that has not chosen one inherits.
+   *
+   * Most campaigns are a change of garment and copy against the same room.
+   * Making every one of them re-pick the photograph would be busywork, and
+   * leaving them with no backdrop at all would drop the storefront back to
+   * the image bundled in the build — losing the one the admin uploaded.
+   */
+  private async fallbackBackdrop(): Promise<CampaignBackdropDto | null> {
+    const asset = await this.prisma.heroAsset.findFirst({
+      where: { kind: HeroAssetKind.BACKDROP, isActive: true },
+    });
+
+    if (!asset) return null;
+
+    return {
+      imageUrl: asset.imageUrl,
+      focalPoint: asset.focalPoint,
+      scrimStrength: asset.scrimStrength,
+      altText: asset.altText,
+    };
+  }
+
   private toActiveDto(
     campaign: CampaignWithAssets,
     mode: SelectionMode,
     periodKey: string,
+    fallbackBackdrop: CampaignBackdropDto | null = null,
   ): ActiveCampaignDto {
     return {
       campaignId: campaign.id,
@@ -503,7 +541,7 @@ export class CampaignService {
             scrimStrength: campaign.backdropAsset.scrimStrength,
             altText: campaign.backdropAsset.altText,
           }
-        : null,
+        : fallbackBackdrop,
       theme: campaign.theme
         ? {
             backgroundColor: campaign.theme.backgroundColor,

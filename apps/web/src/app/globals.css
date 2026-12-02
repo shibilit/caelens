@@ -23,6 +23,22 @@
   --animate-garment-float: garment-float 7s ease-in-out infinite;
   --animate-halo-pulse: halo-pulse 5s ease-in-out infinite;
   --animate-scroll-cue: scroll-cue 2s ease-in-out infinite;
+
+  /* Campaign change (M5). The copy and the backdrop move on their own
+     timings so the hero reads as one scene re-dressing itself rather than
+     a carousel sliding. */
+  --animate-copy-in: copy-in 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes ring-spin {
