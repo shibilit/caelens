@@ -10,6 +10,7 @@ import { CatalogueModule } from './catalogue/catalogue.module';
 import { ConfigModule } from './config/config.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
+import { FulfilmentModule } from './fulfilment/fulfilment.module';
 import { HealthModule } from './health/health.module';
 import { HomepageModule } from './homepage/homepage.module';
 import { OrdersModule } from './orders/orders.module';
@@ -37,6 +38,7 @@ import { UploadsModule } from './uploads/uploads.module';
     ShippingModule,
     OrdersModule,
     PaymentsModule,
+    FulfilmentModule,
     HealthModule,
   ],
   providers: [

@@ -1,0 +1,429 @@
+// =============================================================================
+// Suppliers, dispatch, shipments, payables and returns (M7)
+// =============================================================================
+//
+// CAELENS dropships through one supplier in Bangalore, and is paid by the
+// customer before the supplier is paid by CAELENS. PRD §6.2 is emphatic about
+// what that means: the customer paying is not the same event as the supplier
+// becoming owed, and a system that treats them as one will pay for parcels
+// that never arrived.
+//
+// So five states live in five places, and none is derived from another:
+//
+//   Order.status         where the order is            (M6)
+//   Order.paymentStatus  what the customer paid us     (M6/M7)
+//   Shipment.status      where the parcel is
+//   SupplierPayable      what we owe the supplier
+//   Return               what is coming back
+
+enum DispatchStatus {
+  /// Sent to the supplier. Nobody has agreed to anything yet.
+  REQUESTED
+  /// The supplier has confirmed they hold the variant and will pack it.
+  CONFIRMED
+  /// Packed, awaiting courier pickup.
+  PACKED
+  /// Handed over. A Shipment exists from here.
+  DISPATCHED
+  /// The supplier cannot fulfil it — out of stock, damaged, or declined.
+  REJECTED
+  CANCELLED
+}
+
+enum ShipmentStatus {
+  /// Created, no courier movement recorded yet.
+  PENDING
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  /// The courier could not deliver it. Not yet returned.
+  FAILED
+  /// Return to origin: on its way back to the supplier, undelivered.
+  RTO
+}
+
+/// Who actually paid the courier.
+///
+/// PRD §6.3 is explicit that supplier dispatch must not be assumed to mean
+/// free shipping. Recording who paid, and how it is recovered, is the only way
+/// to find out later whether delivery was costing more than it was charged for.
+enum ShippingPayer {
+  CAELENS
+  SUPPLIER
+  /// Collected from the customer as part of the order total.
+  CUSTOMER
+}
+
+enum PayableStatus {
+  /// The order exists but nothing is owed yet.
+  PENDING
+  /// The agreed condition is met — delivery succeeded — so it can be paid.
+  ELIGIBLE
+  /// Deliberately withheld: a dispute, a return in flight, damaged goods.
+  ON_HOLD
+  SETTLED
+  /// Never going to be paid — the order was cancelled or came back.
+  CANCELLED
+}
+
+enum ReturnKind {
+  REFUND
+  EXCHANGE
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  REJECTED
+  /// The customer has sent it back.
+  IN_TRANSIT
+  /// It has arrived and been looked at.
+  RECEIVED
+  /// Money returned, or the exchange sent.
+  RESOLVED
+  CANCELLED
+}
+
+/// What state a returned item came back in. Decides whether it can be resold.
+enum ReturnedCondition {
+  /// Resellable. Goes back into stock.
+  GOOD
+  /// Not resellable. Written off, and the supplier conversation starts.
+  DAMAGED
+  /// Not what was ordered, or not what was sent.
+  WRONG_ITEM
+}
+
+// -----------------------------------------------------------------------------
+// Supplier
+// -----------------------------------------------------------------------------
+
+/// A supplier. One at launch, in Bangalore.
+///
+/// Built as a table rather than a constant because the second supplier is a
+/// business decision, not a migration — but deliberately not built as a
+/// procurement system (PRD §5.4 says not to).
+model Supplier {
+  id   String @id @default(uuid(7)) @db.Uuid
+  name String @db.VarChar(160)
+  code String @unique @db.VarChar(40)
+
+  contactName String? @map("contact_name") @db.VarChar(160)
+  email       String? @db.VarChar(320)
+  phone       String? @db.VarChar(20)
+
+  addressLine1 String? @map("address_line1") @db.VarChar(200)
+  city         String? @db.VarChar(120)
+  state        String? @db.VarChar(120)
+  postalCode   String? @map("postal_code") @db.VarChar(12)
+
+  /// The agreement in words, so nobody has to remember it. PRD §6: payment
+  /// after successful delivery, with returns and courier charges to be
+  /// confirmed in writing.
+  paymentTerms String? @map("payment_terms")
+  /// Days after a delivery before a payable becomes eligible. Zero means on
+  /// delivery.
+  settlementDays Int @default(0) @map("settlement_days")
+
+  isActive Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  products    SupplierProduct[]
+  dispatches  SupplierDispatch[]
+  payables    SupplierPayable[]
+  settlements SupplierSettlement[]
+
+  @@index([isActive])
+  @@map("suppliers")
+}
+
+/// What a supplier charges CAELENS for one variant.
+///
+/// The cost price is here and not on the variant: the same garment may come
+/// from two suppliers at two prices, and the retail price is CAELENS's
+/// business either way.
+model SupplierProduct {
+  id         String @id @default(uuid(7)) @db.Uuid
+  supplierId String @map("supplier_id") @db.Uuid
+  variantId  String @map("variant_id") @db.Uuid
+
+  /// The supplier's own code for it, for the dispatch request.
+  supplierSku String? @map("supplier_sku") @db.VarChar(80)
+  /// Paise. What CAELENS pays. Not what the customer pays.
+  costPricePaise Int @map("cost_price_paise")
+
+  /// Used when more than one supplier can fulfil the variant.
+  isPreferred Boolean @default(true) @map("is_preferred")
+  isActive    Boolean @default(true) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  supplier Supplier       @relation(fields: [supplierId], references: [id], onDelete: Cascade)
+  variant  ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+
+  @@unique([supplierId, variantId])
+  @@index([variantId, isPreferred])
+  @@map("supplier_products")
+}
+
+/// A request asking the supplier to send an order.
+model SupplierDispatch {
+  id         String @id @default(uuid(7)) @db.Uuid
+  orderId    String @map("order_id") @db.Uuid
+  supplierId String @map("supplier_id") @db.Uuid
+
+  status DispatchStatus @default(REQUESTED)
+
+  /// What CAELENS expects to owe for this dispatch, from the cost prices at
+  /// the moment it was raised. Frozen, like an order line: renegotiating a
+  /// cost price must not rewrite what an old dispatch was worth.
+  costPaise Int @default(0) @map("cost_paise")
+
+  /// Free text both ways — the request, and whatever the supplier said back.
+  note         String?
+  supplierNote String? @map("supplier_note")
+  /// Why they could not do it.
+  rejectionReason String? @map("rejection_reason") @db.VarChar(300)
+
+  requestedAt  DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  confirmedAt  DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  packedAt     DateTime? @map("packed_at") @db.Timestamptz(3)
+  dispatchedAt DateTime? @map("dispatched_at") @db.Timestamptz(3)
+
+  /// Who raised it. Null when the system did.
+  actorId String? @map("actor_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order    Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  supplier Supplier   @relation(fields: [supplierId], references: [id])
+  shipments Shipment[]
+
+  /// One live dispatch per order. A second would mean two parcels for one
+  /// order, which is not something M7 supports.
+  @@unique([orderId])
+  @@index([supplierId, status])
+  @@index([status, requestedAt])
+  @@map("supplier_dispatches")
+}
+
+// -----------------------------------------------------------------------------
+// Shipment
+// -----------------------------------------------------------------------------
+
+/// The parcel.
+model Shipment {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  orderId    String  @map("order_id") @db.Uuid
+  dispatchId String? @map("dispatch_id") @db.Uuid
+
+  status ShipmentStatus @default(PENDING)
+
+  courierName    String? @map("courier_name") @db.VarChar(120)
+  trackingNumber String? @map("tracking_number") @db.VarChar(120)
+  /// Where the customer can watch it. Stored rather than built from a
+  /// template, because every courier's URL differs.
+  trackingUrl String? @map("tracking_url") @db.VarChar(600)
+
+  /// Paise. What the courier actually charged — not what the customer was
+  /// quoted. The two differing is the thing worth knowing (PRD §6.3).
+  shippingCostPaise Int           @default(0) @map("shipping_cost_paise")
+  shippingPaidBy    ShippingPayer @default(SUPPLIER) @map("shipping_paid_by")
+  /// Paise recovered from the customer through the order's delivery charge.
+  shippingRecoveredPaise Int @default(0) @map("shipping_recovered_paise")
+
+  shippedAt   DateTime? @map("shipped_at") @db.Timestamptz(3)
+  deliveredAt DateTime? @map("delivered_at") @db.Timestamptz(3)
+  /// Promised to the customer, for "arriving by".
+  expectedAt DateTime? @map("expected_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order    Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  dispatch SupplierDispatch? @relation(fields: [dispatchId], references: [id], onDelete: SetNull)
+  events   ShipmentEvent[]
+
+  @@index([orderId])
+  @@index([status])
+  @@index([trackingNumber])
+  @@map("shipments")
+}
+
+/// Append-only tracking history.
+///
+/// Typed in by hand at launch (PRD §6.3 says the workflow is manual before
+/// Shiprocket), so `source` records whether a line came from a person or a
+/// courier feed — which matters when the two disagree.
+model ShipmentEvent {
+  id         String @id @default(uuid(7)) @db.Uuid
+  shipmentId String @map("shipment_id") @db.Uuid
+
+  status      ShipmentStatus
+  description String         @db.VarChar(400)
+  location    String?        @db.VarChar(160)
+
+  /// When the courier says it happened, which is not when we heard.
+  occurredAt DateTime @map("occurred_at") @db.Timestamptz(3)
+  /// 'MANUAL' or a courier integration's name.
+  source  String  @default("MANUAL") @db.VarChar(40)
+  actorId String? @map("actor_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  shipment Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+
+  @@index([shipmentId, occurredAt])
+  @@map("shipment_events")
+}
+
+// -----------------------------------------------------------------------------
+// What CAELENS owes
+// -----------------------------------------------------------------------------
+
+/// What CAELENS owes a supplier for one order.
+///
+/// Created PENDING when an order is dispatched and becomes ELIGIBLE only when
+/// the parcel is confirmed delivered — the agreed condition in PRD §6. It is
+/// never made eligible by the customer having paid, which is the mistake the
+/// PRD calls out by name.
+model SupplierPayable {
+  id         String  @id @default(uuid(7)) @db.Uuid
+  orderId    String  @map("order_id") @db.Uuid
+  supplierId String  @map("supplier_id") @db.Uuid
+  dispatchId String? @map("dispatch_id") @db.Uuid
+
+  status PayableStatus @default(PENDING)
+
+  /// Paise. The cost of the goods.
+  amountPaise Int @map("amount_paise")
+  /// Paise. Courier charges being passed back to the supplier, or deducted.
+  shippingAdjustmentPaise Int @default(0) @map("shipping_adjustment_paise")
+  /// Paise. Anything withheld — a damaged item, a short delivery.
+  deductionPaise Int     @default(0) @map("deduction_paise")
+  deductionNote  String? @map("deduction_note") @db.VarChar(400)
+
+  /// amount + shippingAdjustment - deduction. Stored so a settlement total
+  /// never has to be rebuilt from parts that have since moved.
+  payablePaise Int @map("payable_paise")
+
+  /// When the delivery condition was satisfied.
+  eligibleAt DateTime? @map("eligible_at") @db.Timestamptz(3)
+  settledAt  DateTime? @map("settled_at") @db.Timestamptz(3)
+  holdReason String?   @map("hold_reason") @db.VarChar(300)
+
+  settlementId String? @map("settlement_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order      Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  supplier   Supplier            @relation(fields: [supplierId], references: [id])
+  settlement SupplierSettlement? @relation(fields: [settlementId], references: [id], onDelete: SetNull)
+
+  /// One payable per order. Splitting an order across suppliers is beyond M7.
+  @@unique([orderId])
+  @@index([supplierId, status])
+  @@index([status, eligibleAt])
+  @@map("supplier_payables")
+}
+
+/// A payment run to a supplier, covering one or more payables.
+model SupplierSettlement {
+  id         String @id @default(uuid(7)) @db.Uuid
+  supplierId String @map("supplier_id") @db.Uuid
+
+  /// The bank reference or UTR, so a dispute can be traced to a transfer.
+  reference String  @db.VarChar(120)
+  method    String? @db.VarChar(40)
+  /// Paise. Must equal the sum of the payables attached to it.
+  amountPaise Int @map("amount_paise")
+
+  paidAt DateTime @map("paid_at") @db.Timestamptz(3)
+  note   String?
+
+  actorId String? @map("actor_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  supplier Supplier          @relation(fields: [supplierId], references: [id])
+  payables SupplierPayable[]
+
+  @@index([supplierId, paidAt])
+  @@map("supplier_settlements")
+}
+
+// -----------------------------------------------------------------------------
+// Returns
+// -----------------------------------------------------------------------------
+
+/// A customer sending something back.
+model Return {
+  id           String @id @default(uuid(7)) @db.Uuid
+  orderId      String @map("order_id") @db.Uuid
+  /// Quotable over the phone, like an order number.
+  returnNumber String @unique @map("return_number") @db.VarChar(24)
+
+  kind   ReturnKind   @default(REFUND)
+  status ReturnStatus @default(REQUESTED)
+
+  /// Why, in the customer's words.
+  reason       String  @db.VarChar(300)
+  customerNote String? @map("customer_note") @db.VarChar(500)
+  /// Staff only.
+  internalNote String? @map("internal_note")
+  /// Why it was turned down.
+  rejectionReason String? @map("rejection_reason") @db.VarChar(300)
+
+  /// Paise. Agreed at approval, so what was promised survives a later
+  /// argument about it.
+  approvedRefundPaise Int? @map("approved_refund_paise")
+
+  requestedAt DateTime  @default(now()) @map("requested_at") @db.Timestamptz(3)
+  approvedAt  DateTime? @map("approved_at") @db.Timestamptz(3)
+  receivedAt  DateTime? @map("received_at") @db.Timestamptz(3)
+  resolvedAt  DateTime? @map("resolved_at") @db.Timestamptz(3)
+
+  actorId String? @map("actor_id") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  order Order        @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  items ReturnItem[]
+
+  @@index([orderId])
+  @@index([status, requestedAt])
+  @@map("returns")
+}
+
+/// One line of a return.
+model ReturnItem {
+  id          String @id @default(uuid(7)) @db.Uuid
+  returnId    String @map("return_id") @db.Uuid
+  orderItemId String @map("order_item_id") @db.Uuid
+
+  quantity  Int
+  condition ReturnedCondition?
+  /// True once it has actually gone back into sellable stock. Only a GOOD
+  /// item is ever restocked, and only once.
+  restocked   Boolean   @default(false)
+  restockedAt DateTime? @map("restocked_at") @db.Timestamptz(3)
+
+  note String? @db.VarChar(400)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  returnRequest Return    @relation(fields: [returnId], references: [id], onDelete: Cascade)
+  orderItem     OrderItem @relation(fields: [orderItemId], references: [id], onDelete: Cascade)
+
+  /// One line per order item per return.
+  @@unique([returnId, orderItemId])
+  @@index([orderItemId])
+  @@map("return_items")
+}

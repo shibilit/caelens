@@ -16,7 +16,7 @@ Built as a **modular monolith**: one Next.js application (storefront + admin), o
 | **M4**    | Storefront and 3D foundation                                                | **Complete** |
 | **M5**    | Dynamic campaign system                                                     | **Complete** |
 | **M6**    | Checkout and orders                                                         | **Complete** |
-| M7        | Payment and supplier workflow                                               | Not started  |
+| **M7**    | Payment and supplier workflow                                               | **Complete** |
 | M8        | Production and launch                                                       | Not started  |
 
 Nothing in this repository processes real payments or real orders yet.
@@ -510,6 +510,100 @@ the bag still reads correctly if a product is renamed or repriced while the
 shopper is away. **The snapshot is for display only.** M6's checkout
 revalidates every price and stock level against the database before an order
 exists, because a price held in a browser is a price the customer can edit.
+
+---
+
+## Payment
+
+**Not yet connected to Razorpay.** Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`
+and `RAZORPAY_WEBHOOK_SECRET` to turn it on; until then prepaid checkout says
+so and offers cash on delivery. Everything below is built and tested locally,
+but has never spoken to the real gateway.
+
+### An order is paid because the gateway said so
+
+Nothing else sets `paymentStatus` to PAID. Two things carry that news — the
+signed Checkout callback and a signed webhook — and both land in one function
+which **re-reads the payment from Razorpay's API** rather than believing the
+figures in either message. So a replayed callback says nothing new, a forged
+amount is ignored, and events arriving out of order cannot walk a payment
+backwards.
+
+Two different secrets, and the config refuses them being equal:
+
+| Signature         | Over                   | With                      |
+| ----------------- | ---------------------- | ------------------------- |
+| Webhook           | the raw request bytes  | `RAZORPAY_WEBHOOK_SECRET` |
+| Checkout callback | `order_id\|payment_id` | `RAZORPAY_KEY_SECRET`     |
+
+The callback does **not** accept `razorpay_order_id` — a caller who supplies
+both the order id and the signature supplies a matched pair of their own
+making. The order id is read from our own `payments` table.
+
+### Webhooks
+
+Written to `webhook_events` keyed on Razorpay's `x-razorpay-event-id` before
+anything acts on them, so at-least-once delivery increments a counter instead
+of refunding twice. An unverified body is rejected with a 401 and **not**
+stored. The endpoint is at `POST /api/v1/webhooks/razorpay`.
+
+### Refunds
+
+The row is written before the gateway is called, so a timeout leaves a pending
+refund somebody can chase. Its id derives the `X-Refund-Idempotency` key, so a
+retry joins the original instead of paying out twice. Refunded totals are
+summed from rows, never accumulated.
+
+---
+
+## Suppliers and fulfilment
+
+CAELENS dropships through one supplier and is paid by the customer before
+paying the supplier. The states that follow from that are kept apart on
+purpose.
+
+### The chain
+
+`/admin/orders/[id]` carries the supplier panel: request a dispatch, record
+the supplier confirming and packing it, hand it to the courier, then follow it
+to the door.
+
+Two moments cost something, and the panel says so before you click:
+
+- **Handing it to the courier** commits the stock. Reservations become
+  inventory movements, the catalogue count drops, and the order can no longer
+  be cancelled.
+- **Delivery** makes the supplier's payable eligible.
+
+### A supplier is owed on delivery — not on payment
+
+`/admin/payables` is the ledger. A payable is created PENDING at dispatch and
+becomes ELIGIBLE when the parcel is confirmed delivered. **The customer's
+payment is never consulted.** Settling anything not eligible is refused, by
+name and with the reason.
+
+The settlement amount is summed from the payables it covers, not supplied —
+a transfer whose total disagrees with what it covers is a reconciliation
+nobody can close. Hold a payable with a reason (the database insists on one),
+deduct for damage, or pass a courier charge back.
+
+A dispatch raised before cost prices are recorded would produce a ₹0 payable,
+which looks like a closed account. It is held with a reason instead, and the
+dashboard warns before the dispatch goes out.
+
+### Returns
+
+`/admin/returns`. Agree, receive, inspect, then refund — in that order,
+enforced by the state machine. Nothing is refunded before somebody has seen
+what arrived, and approval cannot be withdrawn once given.
+
+Only an item marked **good** goes back into stock, once; the database refuses
+the row otherwise. A damaged return puts the supplier's payable on hold
+automatically, and deciding the deduction stays a person's job.
+
+Return to origin cancels the payable — the goods went back to the supplier —
+and flags that a prepaid customer is owed a refund. It does not issue one:
+that would be trusting a courier feed with the till.
 
 ---
 

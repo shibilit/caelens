@@ -6,9 +6,11 @@ import {
   Image as ImageIcon,
   LayoutDashboard,
   Receipt,
+  RotateCcw,
   Shirt,
   Tags,
   Truck,
+  Wallet,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 
@@ -25,6 +27,8 @@ export const dynamic = 'force-dynamic';
 const NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
   { href: '/admin/orders', label: 'Orders', icon: Receipt },
+  { href: '/admin/returns', label: 'Returns', icon: RotateCcw },
+  { href: '/admin/payables', label: 'Supplier payables', icon: Wallet },
   { href: '/admin/products', label: 'Products', icon: Shirt },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { href: '/admin/catalogue', label: 'Categories & colours', icon: Tags },

@@ -103,6 +103,14 @@ export class AdminOrdersService {
         reservations: { include: { variant: { select: { sku: true, stockQuantity: true } } } },
         user: { select: { id: true, email: true, firstName: true, lastName: true } },
         shippingZone: { select: { id: true, name: true } },
+        // The supplier side of the order, so one page answers "where is it?"
+        dispatch: true,
+        shipments: {
+          orderBy: { createdAt: 'desc' },
+          include: { events: { orderBy: { occurredAt: 'desc' } } },
+        },
+        payable: { include: { supplier: { select: { name: true, code: true } } } },
+        returns: { orderBy: { requestedAt: 'desc' }, include: { items: true } },
       },
     });
 

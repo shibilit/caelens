@@ -6,6 +6,8 @@ import { formatPaise } from '@caelens/shared';
 
 import { OrderActions } from '@/features/admin-orders/components/order-actions';
 import { getAdminOrder } from '@/features/admin-orders/server';
+import { DispatchPanel } from '@/features/fulfilment/components/dispatch-panel';
+import { getSuppliers, getUnpricedItems } from '@/features/fulfilment/server';
 import { PAYMENT_STATUS_LABELS, STATUS_LABELS } from '@/features/checkout/types';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +25,13 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
   const order = await getAdminOrder(id);
 
   if (!order) notFound();
+
+  const suppliers = await getSuppliers();
+
+  // Which items this supplier has no cost price for, so the panel can warn
+  // before a dispatch produces a payable nobody can settle.
+  const unpriced =
+    !order.dispatch && suppliers[0] ? await getUnpricedItems(order.id, suppliers[0].id) : [];
 
   const customerName = order.user
     ? [order.user.firstName, order.user.lastName].filter(Boolean).join(' ') || order.user.email
@@ -240,6 +249,15 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
               </span>
             </div>
           </section>
+
+          <DispatchPanel
+            orderId={order.id}
+            orderStatus={order.status}
+            suppliers={suppliers.filter((supplier) => supplier.isActive)}
+            dispatch={order.dispatch}
+            shipment={order.shipments[0] ?? null}
+            unpricedCount={unpriced.length}
+          />
 
           <section className="bg-caelens-surface/40 rounded-2xl border border-white/10 p-5">
             <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Actions</h2>

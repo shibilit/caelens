@@ -145,9 +145,10 @@ model ProductVariant {
 
   product      Product                @relation(fields: [productId], references: [id], onDelete: Cascade)
   color        Color                  @relation(fields: [colorId], references: [id])
-  movements    InventoryMovement[]
-  orderItems   OrderItem[]
-  reservations InventoryReservation[]
+  movements         InventoryMovement[]
+  orderItems        OrderItem[]
+  reservations      InventoryReservation[]
+  supplierListings  SupplierProduct[]
 
   /// One row per size-and-colour: the same combination twice is a data error.
   @@unique([productId, size, colorId])

@@ -5,6 +5,7 @@ import type {
   PaymentMethod,
   PaymentStatus,
 } from '@/features/checkout/types';
+import type { Dispatch, Payable, ReturnRequest, Shipment } from '@/features/fulfilment/types';
 
 export interface AdminOrderRow {
   id: string;
@@ -85,6 +86,25 @@ export interface AdminOrderDetail {
   user: { id: string; email: string; firstName: string | null; lastName: string | null } | null;
   shippingZone: { id: string; name: string } | null;
   nextStatuses: OrderStatus[];
+
+  /** The supplier side, so one page answers "where is it?". */
+  dispatch: Dispatch | null;
+  shipments: Shipment[];
+  payable: AdminOrderPayable | null;
+  returns: Array<Pick<ReturnRequest, 'id' | 'returnNumber' | 'status' | 'reason'>>;
+}
+
+/** The payable as the order page sees it — without the order it belongs to. */
+export interface AdminOrderPayable {
+  id: string;
+  status: Payable['status'];
+  amountPaise: number;
+  shippingAdjustmentPaise: number;
+  deductionPaise: number;
+  payablePaise: number;
+  eligibleAt: string | null;
+  holdReason: string | null;
+  supplier: { name: string; code: string };
 }
 
 export interface AdminOrderCounts {
