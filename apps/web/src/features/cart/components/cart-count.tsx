@@ -18,7 +18,7 @@ export function CartCount() {
   if (!hydrated || count === 0) return null;
 
   return (
-    <span className="bg-caelens-gold text-caelens-ink absolute -top-1.5 -right-1.5 flex size-[15px] items-center justify-center rounded-full text-[9px] font-semibold">
+    <span className="bg-caelens-gold text-caelens-bg absolute -top-1.5 -right-1.5 flex size-[15px] items-center justify-center rounded-full text-[9px] font-semibold">
       {count > 9 ? '9+' : count}
     </span>
   );

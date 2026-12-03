@@ -116,7 +116,9 @@ export function Hero({ campaigns }: HeroProps) {
   const garmentKey = `${active.campaignId ?? 'fallback'}:${active.garment?.imageUrl ?? ''}`;
 
   return (
-    <section className="relative min-h-[760px] w-full overflow-hidden lg:h-[86vh] lg:min-h-[700px]">
+    // theme-dark: the rest of the site is off-white, but this section is a
+    // photograph with white type over it, and keeps the dark palette.
+    <section className="theme-dark relative min-h-[760px] w-full overflow-hidden lg:h-[86vh] lg:min-h-[700px]">
       <HeroBackdropStack backdrops={backdrops} activeIndex={activeIndex} />
 
       {/* Slide counter rail. Hidden with a single campaign: a rail of one is
@@ -268,7 +270,7 @@ function CollectionCard({
         <Link
           href={href}
           aria-label={product ? `View ${product.name}` : 'Browse the shop'}
-          className="text-caelens-cream hover:border-caelens-gold hover:bg-caelens-gold hover:text-caelens-ink flex size-9 shrink-0 items-center justify-center rounded-full border border-white/25 transition-colors"
+          className="text-caelens-cream hover:border-caelens-gold hover:bg-caelens-gold hover:text-caelens-bg flex size-9 shrink-0 items-center justify-center rounded-full border border-white/25 transition-colors"
         >
           <ArrowRight className="size-4" />
         </Link>

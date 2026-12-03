@@ -83,7 +83,7 @@ export function Pagination({
             'rounded-pill min-w-10 px-3 py-2 text-center text-sm transition-colors',
             page === meta.page
               ? isDark
-                ? 'bg-caelens-cream text-caelens-ink font-medium'
+                ? 'bg-caelens-cream text-caelens-bg font-medium'
                 : 'bg-caelens-ink text-caelens-cream font-medium'
               : isDark
                 ? 'text-caelens-cream/60 hover:text-white'

@@ -52,7 +52,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         </Alert>
         <Link
           href="/login"
-          className="rounded-pill bg-caelens-cream text-caelens-ink inline-flex w-full items-center justify-center px-6 py-3 text-sm font-medium"
+          className="rounded-pill bg-caelens-cream text-caelens-bg inline-flex w-full items-center justify-center px-6 py-3 text-sm font-medium"
         >
           Sign In
         </Link>

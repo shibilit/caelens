@@ -7,7 +7,7 @@ export default function NotFound() {
       <h1 className="text-3xl font-semibold text-white sm:text-4xl">This page doesn’t exist</h1>
       <Link
         href="/"
-        className="rounded-pill border-caelens-gold/40 text-caelens-gold hover:bg-caelens-gold hover:text-caelens-ink border px-6 py-2.5 text-sm transition-colors"
+        className="rounded-pill border-caelens-gold/40 text-caelens-gold hover:bg-caelens-gold hover:text-caelens-bg border px-6 py-2.5 text-sm transition-colors"
       >
         Back to CAELENS
       </Link>

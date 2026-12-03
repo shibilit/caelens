@@ -86,7 +86,7 @@ export function CampaignPreview({ input }: { input: PreviewInput }) {
             {input.subtitle}
           </p>
 
-          <span className="bg-caelens-cream text-caelens-ink rounded-pill mt-[2cqw] w-fit px-[2.2cqw] py-[0.9cqw] text-[1.25cqw] font-medium">
+          <span className="bg-caelens-cream text-caelens-bg rounded-pill mt-[2cqw] w-fit px-[2.2cqw] py-[0.9cqw] text-[1.25cqw] font-medium">
             {input.buttonText || 'Shop Now'}
           </span>
         </div>

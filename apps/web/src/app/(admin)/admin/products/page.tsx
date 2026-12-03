@@ -54,7 +54,7 @@ export default async function AdminProductsPage({
 
         <Link
           href="/admin/products/new"
-          className="rounded-pill bg-caelens-cream text-caelens-ink inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium transition-colors hover:bg-white"
+          className="rounded-pill bg-caelens-cream text-caelens-bg inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium transition-colors hover:opacity-90"
         >
           <Plus className="size-4" />
           New product
@@ -96,7 +96,7 @@ export default async function AdminProductsPage({
               className={cn(
                 'rounded-pill px-4 py-1.5 text-sm transition-colors',
                 isActive
-                  ? 'bg-caelens-cream text-caelens-ink font-medium'
+                  ? 'bg-caelens-cream text-caelens-bg font-medium'
                   : 'text-caelens-cream/60 hover:bg-white/5 hover:text-white',
               )}
             >

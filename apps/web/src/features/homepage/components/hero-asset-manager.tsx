@@ -221,7 +221,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
               accept="image/jpeg,image/png,image/webp,image/avif"
               required
               aria-describedby={describedBy}
-              className="text-caelens-cream/70 file:rounded-pill file:bg-caelens-cream file:text-caelens-ink w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
+              className="text-caelens-cream/70 file:rounded-pill file:bg-caelens-cream file:text-caelens-bg w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
             />
           )}
         </Field>
@@ -265,7 +265,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
                   style={isGarment ? undefined : { objectPosition: asset.focalPoint }}
                 />
                 {asset.isActive && (
-                  <span className="rounded-pill bg-caelens-gold text-caelens-ink absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold">
+                  <span className="rounded-pill bg-caelens-gold text-caelens-bg absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 text-[10px] font-semibold">
                     <Check className="size-3" aria-hidden />
                     Live
                   </span>
