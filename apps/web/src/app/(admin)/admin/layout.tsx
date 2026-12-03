@@ -68,7 +68,8 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="flex items-center justify-between gap-4 border-b border-white/8 px-6 py-4 lg:px-10">
+        {/* Coffee, like the storefront header. */}
+        <header className="theme-dark bg-caelens-bg flex items-center justify-between gap-4 border-b border-white/8 px-6 py-4 lg:px-10">
           <div className="min-w-0">
             <p className="truncate text-sm text-white">{user.email}</p>
             <p className="text-caelens-cream/45 text-xs">{user.role}</p>
