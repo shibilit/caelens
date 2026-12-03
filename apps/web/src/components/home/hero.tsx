@@ -1,7 +1,15 @@
 'use client';
 
 import Link from 'next/link';
-import { ArrowRight, ChevronsDown, Play, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
+import {
+  ArrowRight,
+  ChevronsDown,
+  Images,
+  Play,
+  RotateCcw,
+  ShieldCheck,
+  Truck,
+} from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import {
@@ -15,6 +23,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { HERO_SWATCHES } from '@/data/storefront-placeholders';
 import { FALLBACK_CAMPAIGN } from '@/features/homepage/campaign-fallback';
 import type { ActiveCampaign } from '@/features/homepage/campaign-types';
+import { safePath } from '@/lib/safe-path';
 import { cn } from '@/lib/utils';
 import type { RingTheme } from '@/three/rings/golden-rings';
 
@@ -55,16 +64,6 @@ function toBackdrop(campaign: ActiveCampaign): HeroBackdrop {
     scrimStrength: backdrop.scrimStrength,
     alt: backdrop.altText,
   };
-}
-
-/**
- * The API constrains a campaign button to a site-relative path, and this
- * checks it again before it reaches an `href`. A storefront should not take
- * an upstream response's word for what is safe to navigate to — `javascript:`
- * in an href is script execution, and the cost of being sure is one regex.
- */
-function safePath(url: string, fallback = '/shop'): string {
-  return /^\/(?!\/)[^\s]*$/.test(url) ? url : fallback;
 }
 
 function toRingTheme(campaign: ActiveCampaign): RingTheme {
@@ -176,8 +175,8 @@ export function Hero({ campaigns }: HeroProps) {
             </ButtonLink>
 
             <ButtonLink href="/lookbook" variant="outline" className="pr-6 pl-5">
-              <Play className="size-3.5 fill-current" />
-              Watch Lookbook
+              <Images className="size-3.5" />
+              View Lookbook
             </ButtonLink>
           </div>
 

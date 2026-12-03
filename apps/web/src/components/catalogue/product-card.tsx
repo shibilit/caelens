@@ -3,22 +3,9 @@ import Link from 'next/link';
 import { Heart } from 'lucide-react';
 import { discountPercent, formatPaise } from '@caelens/shared';
 
-import { GarmentSilhouette, type GarmentShape } from '@/components/home/garment-silhouette';
+import { GarmentSilhouette, shapeForCategory } from '@/components/home/garment-silhouette';
 import type { ProductCard as ProductCardData } from '@/features/catalogue/types';
 import { cn } from '@/lib/utils';
-
-/**
- * Until photography is uploaded, a card draws its garment as a silhouette in
- * the product's own first colourway. The shape is inferred from the category,
- * which is the only signal available — it is a placeholder, not a guess the
- * code depends on.
- */
-const SHAPE_BY_CATEGORY: Record<string, GarmentShape> = {
-  shirts: 'shirt',
-  't-shirts': 'crew',
-  hoodies: 'hoodie',
-  trousers: 'pants',
-};
 
 export function ProductCard({
   product,
@@ -32,7 +19,9 @@ export function ProductCard({
     ? discountPercent(product.price, product.compareAtPrice)
     : 0;
 
-  const shape = SHAPE_BY_CATEGORY[product.category.slug] ?? 'shirt';
+  // Until photography is uploaded, the garment is drawn as a silhouette in the
+  // product's own first colourway.
+  const shape = shapeForCategory(product.category.slug);
   const swatch = product.colors[0]?.hexCode ?? '#9b8d7c';
   const isDark = theme === 'dark';
 

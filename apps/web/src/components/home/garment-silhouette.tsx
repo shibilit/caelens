@@ -1,5 +1,20 @@
 export type GarmentShape = 'shirt' | 'crew' | 'hoodie' | 'pants';
 
+const SHAPE_BY_CATEGORY: Record<string, GarmentShape> = {
+  shirts: 'shirt',
+  't-shirts': 'crew',
+  hoodies: 'hoodie',
+  trousers: 'pants',
+};
+
+/**
+ * The silhouette for a product in this category. The category is the only
+ * signal available — it is a placeholder, not a guess the code depends on.
+ */
+export function shapeForCategory(categorySlug: string): GarmentShape {
+  return SHAPE_BY_CATEGORY[categorySlug] ?? 'shirt';
+}
+
 interface Props {
   shape: GarmentShape;
   /** Fabric colour of the garment. */

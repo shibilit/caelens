@@ -31,7 +31,8 @@ export const DEFAULT_HERO_GARMENT: HeroGarment = {
   offsetYPercent: 0,
 };
 
-const SOFT_EDGE_MASK =
+/** Feathers a rectangular garment photograph into its background. Shared with the lookbook. */
+export const SOFT_EDGE_MASK =
   'radial-gradient(ellipse 43% 41% at 50% 49%, #000 34%, rgba(0,0,0,0.5) 70%, transparent 96%)';
 
 /**
