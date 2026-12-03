@@ -32,7 +32,9 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-caelens-bg border-t border-white/8">
+    // The coffee palette, like the header, so the off-white pages sit
+    // between two dark bands.
+    <footer className="theme-dark bg-caelens-bg border-t border-white/8">
       <div className="mx-auto grid w-full max-w-[1600px] grid-cols-2 gap-10 px-6 py-16 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:px-20">
         <div className="col-span-2 lg:col-span-1">
           <p className="text-lg font-semibold tracking-[0.18em] text-white">
