@@ -61,11 +61,13 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        'fixed inset-x-0 top-0 z-50 transition-all duration-500',
+        // Always the coffee palette, framing the off-white pages between the
+        // header and the footer. Transparent only while it floats over the
+        // hero photograph, which is dark too.
+        'theme-dark fixed inset-x-0 top-0 z-50 transition-all duration-500',
         scrolled || !overlaysHero
-          ? 'bg-caelens-bg/92 py-3 shadow-[0_1px_0_rgba(23,20,17,0.06)] backdrop-blur-xl'
-          : // Floating over the hero photograph: white type, like the hero.
-            'theme-dark bg-transparent py-5',
+          ? 'bg-caelens-bg/95 py-3 backdrop-blur-xl'
+          : 'bg-transparent py-5',
       )}
     >
       <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between px-6 lg:px-12">
