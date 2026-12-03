@@ -6,7 +6,7 @@ const COLUMNS = [
     links: [
       { label: 'Shirts', href: '/collections/shirts' },
       { label: 'T-Shirts', href: '/collections/t-shirts' },
-      { label: 'Trousers', href: '/collections/pants' },
+      { label: 'Trousers', href: '/collections/trousers' },
       { label: 'New Arrivals', href: '/shop?sort=newest' },
     ],
   },

@@ -1,0 +1,252 @@
+/**
+ * The emails CAELENS sends, as plain functions.
+ *
+ * No template engine: there are four messages, each a few lines long, and a
+ * function that takes typed data is easier to read and harder to break than a
+ * template with a second language in it. Every value is escaped before it goes
+ * near HTML — a product name or an address is customer-controlled text.
+ */
+
+export interface RenderedMail {
+  subject: string;
+  text: string;
+  html: string;
+}
+
+const BRAND = 'CAELENS';
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+/** Formats paise as ₹2,490, matching the storefront. */
+function rupees(paise: number): string {
+  return new Intl.NumberFormat('en-IN', {
+    style: 'currency',
+    currency: 'INR',
+    maximumFractionDigits: paise % 100 === 0 ? 0 : 2,
+  }).format(paise / 100);
+}
+
+/**
+ * The shared frame. Deliberately plain: email clients strip most CSS, and a
+ * message that renders as a clean column everywhere beats one that is
+ * beautiful in one client and broken in four.
+ */
+function frame(title: string, body: string, footer?: string): string {
+  return `<!doctype html>
+<html><body style="margin:0;padding:0;background:#f2e8df;font-family:Arial,Helvetica,sans-serif;color:#171411">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f2e8df;padding:32px 0">
+<tr><td align="center">
+<table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:12px">
+<tr><td style="padding:32px 32px 8px;font-size:18px;letter-spacing:4px;font-weight:bold">${BRAND}</td></tr>
+<tr><td style="padding:8px 32px 0;font-size:22px;font-weight:bold">${escapeHtml(title)}</td></tr>
+<tr><td style="padding:16px 32px 32px;font-size:15px;line-height:1.6">${body}</td></tr>
+</table>
+<p style="font-size:12px;color:#7a6e63;margin:16px">${footer ?? 'You are receiving this because of an order or account at CAELENS.'}</p>
+</td></tr></table>
+</body></html>`;
+}
+
+function button(href: string, label: string): string {
+  return `<p style="margin:24px 0"><a href="${escapeHtml(href)}" style="background:#171411;color:#f5e9d9;padding:12px 24px;border-radius:999px;text-decoration:none;display:inline-block">${escapeHtml(label)}</a></p>`;
+}
+
+// ---------------------------------------------------------------------------
+
+export function passwordResetMail(input: {
+  resetUrl: string;
+  expiresInMinutes: number;
+}): RenderedMail {
+  const { resetUrl, expiresInMinutes } = input;
+
+  return {
+    subject: 'Reset your CAELENS password',
+    text: [
+      'Someone asked to reset the password for this CAELENS account.',
+      '',
+      `Choose a new one here: ${resetUrl}`,
+      '',
+      `The link works once and expires in ${expiresInMinutes} minutes.`,
+      'If it was not you, ignore this email — your password has not changed.',
+    ].join('\n'),
+    html: frame(
+      'Reset your password',
+      `<p>Someone asked to reset the password for this CAELENS account.</p>
+${button(resetUrl, 'Choose a new password')}
+<p>The link works once and expires in ${expiresInMinutes} minutes.</p>
+<p style="color:#7a6e63">If it was not you, ignore this email — your password has not changed.</p>`,
+    ),
+  };
+}
+
+export interface MailOrderLine {
+  productName: string;
+  size: string;
+  colorName: string;
+  quantity: number;
+  lineTotalPaise: number;
+}
+
+export interface MailOrder {
+  orderNumber: string;
+  orderUrl: string;
+  paymentMethod: 'PREPAID' | 'COD';
+  isPaid: boolean;
+  items: MailOrderLine[];
+  subtotalPaise: number;
+  shippingPaise: number;
+  codFeePaise: number;
+  discountPaise: number;
+  totalPaise: number;
+  shipTo: { fullName: string; line1: string; city: string; state: string; postalCode: string };
+  estimatedMinDays: number | null;
+  estimatedMaxDays: number | null;
+}
+
+function itemsTable(order: MailOrder): { text: string; html: string } {
+  const text = order.items
+    .map(
+      (item) =>
+        `  ${item.productName} (${item.size}, ${item.colorName}) ×${item.quantity}  ${rupees(item.lineTotalPaise)}`,
+    )
+    .join('\n');
+
+  const rows = order.items
+    .map(
+      (item) => `<tr>
+<td style="padding:6px 0">${escapeHtml(item.productName)}<br><span style="color:#7a6e63;font-size:13px">${escapeHtml(item.size)} · ${escapeHtml(item.colorName)} · ×${item.quantity}</span></td>
+<td style="padding:6px 0;text-align:right;vertical-align:top">${rupees(item.lineTotalPaise)}</td>
+</tr>`,
+    )
+    .join('');
+
+  const totals: Array<[string, string]> = [
+    ['Subtotal', rupees(order.subtotalPaise)],
+    ['Delivery', order.shippingPaise === 0 ? 'Free' : rupees(order.shippingPaise)],
+    ...(order.codFeePaise > 0
+      ? [['Cash handling', rupees(order.codFeePaise)] as [string, string]]
+      : []),
+    ...(order.discountPaise > 0
+      ? [['Discount', `−${rupees(order.discountPaise)}`] as [string, string]]
+      : []),
+  ];
+
+  const totalRows = totals
+    .map(
+      ([label, value]) =>
+        `<tr><td style="padding:2px 0;color:#7a6e63">${label}</td><td style="padding:2px 0;text-align:right;color:#7a6e63">${value}</td></tr>`,
+    )
+    .join('');
+
+  return {
+    text: `${text}\n\n${totals.map(([l, v]) => `  ${l}: ${v}`).join('\n')}\n  Total: ${rupees(order.totalPaise)}`,
+    html: `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #eee;border-bottom:1px solid #eee">${rows}</table>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${totalRows}
+<tr><td style="padding:8px 0 0;font-weight:bold">Total</td><td style="padding:8px 0 0;text-align:right;font-weight:bold">${rupees(order.totalPaise)}</td></tr></table>`,
+  };
+}
+
+export function orderPlacedMail(order: MailOrder): RenderedMail {
+  const table = itemsTable(order);
+
+  const paymentLine =
+    order.paymentMethod === 'COD'
+      ? `Pay ${rupees(order.totalPaise)} in cash when it arrives.`
+      : order.isPaid
+        ? 'Your payment has been received.'
+        : 'Your order is waiting for payment — it will not be sent until it is paid.';
+
+  const eta =
+    order.estimatedMinDays !== null && order.estimatedMaxDays !== null
+      ? `Expected in ${order.estimatedMinDays}–${order.estimatedMaxDays} days.`
+      : '';
+
+  const address = `${order.shipTo.fullName}, ${order.shipTo.line1}, ${order.shipTo.city}, ${order.shipTo.state} ${order.shipTo.postalCode}`;
+
+  return {
+    subject: `Your CAELENS order ${order.orderNumber}`,
+    text: [
+      `Thank you. Your order ${order.orderNumber} is in.`,
+      '',
+      table.text,
+      '',
+      paymentLine,
+      eta,
+      '',
+      `Delivering to: ${address}`,
+      '',
+      `Follow it here: ${order.orderUrl}`,
+    ]
+      .filter((line) => line !== undefined)
+      .join('\n'),
+    html: frame(
+      `Order ${order.orderNumber}`,
+      `<p>Thank you — your order is in.</p>
+${table.html}
+<p>${escapeHtml(paymentLine)}${eta ? `<br>${escapeHtml(eta)}` : ''}</p>
+<p style="color:#7a6e63">Delivering to ${escapeHtml(address)}</p>
+${button(order.orderUrl, 'View your order')}`,
+    ),
+  };
+}
+
+export function paymentReceivedMail(input: {
+  orderNumber: string;
+  orderUrl: string;
+  totalPaise: number;
+}): RenderedMail {
+  return {
+    subject: `Payment received for ${input.orderNumber}`,
+    text: [
+      `We have received ${rupees(input.totalPaise)} for order ${input.orderNumber}.`,
+      'It is confirmed and will be prepared for dispatch.',
+      '',
+      `Follow it here: ${input.orderUrl}`,
+    ].join('\n'),
+    html: frame(
+      'Payment received',
+      `<p>We have received ${rupees(input.totalPaise)} for order <strong>${escapeHtml(input.orderNumber)}</strong>.</p>
+<p>It is confirmed and will be prepared for dispatch.</p>
+${button(input.orderUrl, 'View your order')}`,
+    ),
+  };
+}
+
+export function dispatchedMail(input: {
+  orderNumber: string;
+  orderUrl: string;
+  courierName: string | null;
+  trackingNumber: string | null;
+  trackingUrl: string | null;
+}): RenderedMail {
+  const tracking = input.trackingNumber
+    ? `${input.courierName ? `${input.courierName} ` : ''}tracking number ${input.trackingNumber}`
+    : null;
+
+  return {
+    subject: `Your CAELENS order ${input.orderNumber} is on its way`,
+    text: [
+      `Order ${input.orderNumber} has been handed to the courier.`,
+      tracking ? `${tracking[0]!.toUpperCase()}${tracking.slice(1)}.` : '',
+      input.trackingUrl ? `Track it: ${input.trackingUrl}` : '',
+      '',
+      `Your order: ${input.orderUrl}`,
+    ]
+      .filter(Boolean)
+      .join('\n'),
+    html: frame(
+      'On its way',
+      `<p>Order <strong>${escapeHtml(input.orderNumber)}</strong> has been handed to the courier.</p>
+${tracking ? `<p>${escapeHtml(tracking)}</p>` : ''}
+${input.trackingUrl ? button(input.trackingUrl, 'Track the parcel') : button(input.orderUrl, 'View your order')}`,
+    ),
+  };
+}
+
+export { escapeHtml, rupees };

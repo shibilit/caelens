@@ -16,7 +16,11 @@ import {
 import { createHash, randomBytes } from 'node:crypto';
 
 import { AddressesService } from '../addresses/addresses.service';
+import { ConfigService } from '@nestjs/config';
+
 import { AuditService } from '../audit/audit.service';
+import { MailService } from '../mail/mail.service';
+import { orderPlacedMail, type MailOrder } from '../mail/templates';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShippingService } from '../shipping/shipping.service';
 import { CheckoutService } from './checkout.service';
@@ -69,6 +73,8 @@ export class OrdersService {
     private readonly addresses: AddressesService,
     private readonly shipping: ShippingService,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -307,6 +313,15 @@ export class OrdersService {
           );
         });
     }
+
+    // After the transaction, never inside it: an email provider being slow
+    // must not hold row locks on the stock everyone else is trying to buy,
+    // and a failed email must not un-place an order.
+    await this.mail.send({
+      to: order.contactEmail,
+      idempotencyKey: `order-placed-${order.orderNumber}`,
+      ...orderPlacedMail(this.mailOrder(order, trackingToken)),
+    });
 
     return { ...toOrderDto(order), ...(trackingToken ? { trackingToken } : {}) };
   }
@@ -631,6 +646,41 @@ export class OrdersService {
 
   // -------------------------------------------------------------------------
 
+  /** The order as the confirmation email needs it. */
+  private mailOrder(order: OrderWithDetail, trackingToken: string | null): MailOrder {
+    return {
+      orderNumber: order.orderNumber,
+      orderUrl: orderLink(this.siteUrl, order.orderNumber, trackingToken),
+      paymentMethod: order.paymentMethod,
+      isPaid: order.paymentStatus === PaymentStatus.PAID,
+      items: order.items.map((item) => ({
+        productName: item.productName,
+        size: item.size,
+        colorName: item.colorName,
+        quantity: item.quantity,
+        lineTotalPaise: item.lineTotalPaise,
+      })),
+      subtotalPaise: order.subtotalPaise,
+      shippingPaise: order.shippingPaise,
+      codFeePaise: order.codFeePaise,
+      discountPaise: order.discountPaise,
+      totalPaise: order.totalPaise,
+      shipTo: {
+        fullName: order.shipFullName,
+        line1: order.shipLine1,
+        city: order.shipCity,
+        state: order.shipState,
+        postalCode: order.shipPostalCode,
+      },
+      estimatedMinDays: order.estimatedMinDays,
+      estimatedMaxDays: order.estimatedMaxDays,
+    };
+  }
+
+  private get siteUrl(): string {
+    return this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
+  }
+
   /**
    * Where the parcel goes.
    *
@@ -686,6 +736,23 @@ const STATUS_MESSAGES: Record<OrderStatus, string> = {
   [OrderStatus.CANCELLED]: 'Cancelled.',
   [OrderStatus.RETURNED]: 'Returned.',
 };
+
+/**
+ * Where a customer opens their order.
+ *
+ * A guest's link carries the tracking token, which is the only thing that
+ * proves the order is theirs — it exists only at placement, since only its
+ * hash is stored. Later emails to a guest therefore point at /track-order.
+ */
+export function orderLink(
+  siteUrl: string,
+  orderNumber: string,
+  trackingToken: string | null,
+): string {
+  return trackingToken
+    ? `${siteUrl}/orders/${orderNumber}?token=${encodeURIComponent(trackingToken)}`
+    : `${siteUrl}/orders/${orderNumber}`;
+}
 
 /** Drawn from the sequence the migration created, so two can never collide. */
 async function nextOrderNumber(tx: TxClient): Promise<string> {

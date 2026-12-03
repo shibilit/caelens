@@ -9,6 +9,8 @@ import {
   ReturnedCondition,
 } from '@caelens/database';
 
+import { RETURN_WINDOW_DAYS } from '@caelens/shared';
+
 import { AuditService } from '../audit/audit.service';
 import { PaymentsService } from '../payments/payments.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -19,9 +21,6 @@ interface ActorContext {
   actorId: string;
   ipAddress?: string | null;
 }
-
-/** How long after delivery a return may be asked for. */
-const RETURN_WINDOW_DAYS = 7;
 
 /** Where a return may go next. */
 const TRANSITIONS: Record<ReturnStatus, readonly ReturnStatus[]> = {

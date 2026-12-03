@@ -1,0 +1,107 @@
+# Render Blueprint for the CAELENS API and its database.
+#
+# Render → New → Blueprint → pick this repository. Render reads this file,
+# creates the database and the API service, and asks for every value marked
+# `sync: false` — those are the ones that must come from you, never from git.
+#
+# The storefront is not here: it goes on Vercel (see "Going live" in the
+# README). Plan names and regions change; check them against Render's current
+# pricing before applying.
+
+databases:
+  - name: caelens-db
+    databaseName: caelens
+    user: caelens
+    # Singapore is Render's closest region to India.
+    region: singapore
+    plan: basic-256mb
+    postgresMajorVersion: '17'
+    # Only the API should reach the database.
+    ipAllowList: []
+
+services:
+  - type: web
+    name: caelens-api
+    runtime: node
+    region: singapore
+    plan: starter
+
+    # Deploys are triggered by the CD workflow once CI has passed on main,
+    # never by a bare push — so nothing untested reaches production.
+    autoDeploy: false
+
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter "./packages/*" build &&
+      pnpm --filter @caelens/api build
+
+    # Migrations run before the new version takes traffic. If one fails, the
+    # deploy stops and the old version keeps serving.
+    preDeployCommand: pnpm --filter @caelens/database migrate:deploy
+
+    startCommand: node apps/api/dist/main.js
+
+    # The readiness probe checks the database, not just the process, so a
+    # version that cannot reach PostgreSQL is never switched in.
+    healthCheckPath: /api/v1/health
+
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+
+      - key: DATABASE_URL
+        fromDatabase:
+          name: caelens-db
+          property: connectionString
+
+      # Generated once by Render, never seen by anyone.
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+
+      - key: SITE_URL
+        value: https://caelens.com
+      - key: CORS_ORIGINS
+        value: https://caelens.com,https://www.caelens.com
+      - key: COOKIE_DOMAIN
+        value: caelens.com
+
+      # Uploads: Cloudflare R2. Production refuses to boot on local disk.
+      - key: STORAGE_DRIVER
+        value: r2
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET_NAME
+        sync: false
+      - key: R2_PUBLIC_BASE_URL
+        sync: false
+
+      # Email: Resend. Production refuses to boot on the log transport.
+      - key: EMAIL_PROVIDER
+        value: resend
+      - key: EMAIL_PROVIDER_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        value: CAELENS <orders@caelens.com>
+
+      # Payments. Leave all three empty for a cash-on-delivery-only launch.
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+      # Optional: a Slack or Discord webhook for 5xx alerts.
+      - key: ALERT_WEBHOOK_URL
+        sync: false

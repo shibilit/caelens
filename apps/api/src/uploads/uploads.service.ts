@@ -2,8 +2,10 @@ import { BadRequestException, Injectable, Logger, OnModuleInit } from '@nestjs/c
 import { ConfigService } from '@nestjs/config';
 import { imageSize } from 'image-size';
 import { randomBytes } from 'node:crypto';
-import { mkdir, unlink, writeFile } from 'node:fs/promises';
-import { isAbsolute, join, resolve } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { isAbsolute, resolve } from 'node:path';
+
+import { LocalDiskStore, R2Store, type ObjectStore } from './object-store';
 
 export interface StoredFile {
   /** Public URL the storefront and admin render. */
@@ -66,31 +68,54 @@ const SIGNATURES: Array<{
 const GLB_MAGIC = 0x46546c67;
 
 /**
- * Local-disk image storage.
+ * Validated uploads.
  *
- * Deliberately behind a narrow interface: swapping this for Cloudflare R2 is a
- * change to this one class. Filenames are generated, never taken from the
- * upload, so a crafted name cannot escape the directory or shadow another file.
+ * This class decides *what* may be stored — the file's own bytes decide its
+ * type, never the declared one — and an ObjectStore decides *where*: local
+ * disk in development, Cloudflare R2 in production. Filenames are generated,
+ * never taken from the upload, so a crafted name cannot escape a directory,
+ * shadow another file, or choose its own extension.
  */
 @Injectable()
 export class UploadsService implements OnModuleInit {
   private readonly logger = new Logger(UploadsService.name);
   private readonly directory: string;
-  private readonly publicBaseUrl: string;
   private readonly maxBytes: number;
+  private readonly store: ObjectStore;
 
   constructor(config: ConfigService) {
     const configured = config.get<string>('UPLOADS_DIR', './uploads');
     this.directory = isAbsolute(configured) ? configured : resolve(process.cwd(), configured);
-    this.publicBaseUrl = config
-      .get<string>('UPLOADS_PUBLIC_BASE_URL', 'http://localhost:3001/uploads')
-      .replace(/\/$/, '');
     this.maxBytes = config.get<number>('UPLOADS_MAX_BYTES', 8 * 1024 * 1024);
+
+    this.store =
+      config.get<string>('STORAGE_DRIVER') === 'r2'
+        ? new R2Store({
+            accountId: config.getOrThrow<string>('R2_ACCOUNT_ID'),
+            accessKeyId: config.getOrThrow<string>('R2_ACCESS_KEY_ID'),
+            secretAccessKey: config.getOrThrow<string>('R2_SECRET_ACCESS_KEY'),
+            bucket: config.getOrThrow<string>('R2_BUCKET_NAME'),
+            publicBaseUrl: config.getOrThrow<string>('R2_PUBLIC_BASE_URL').replace(/\/$/, ''),
+          })
+        : new LocalDiskStore(
+            this.directory,
+            config
+              .get<string>('UPLOADS_PUBLIC_BASE_URL', 'http://localhost:3001/uploads')
+              .replace(/\/$/, ''),
+          );
   }
 
   async onModuleInit(): Promise<void> {
-    await mkdir(this.directory, { recursive: true });
-    this.logger.log(`Uploads directory: ${this.directory}`);
+    if (this.store.kind === 'local') {
+      await mkdir(this.directory, { recursive: true });
+      this.logger.log(`Uploads stored on local disk: ${this.directory}`);
+    } else {
+      this.logger.log('Uploads stored in Cloudflare R2');
+    }
+  }
+
+  get storageKind(): 'local' | 'r2' {
+    return this.store.kind;
   }
 
   get uploadsDirectory(): string {
@@ -128,12 +153,10 @@ export class UploadsService implements OnModuleInit {
     }
 
     const filename = `${Date.now().toString(36)}-${randomBytes(8).toString('hex')}.${signature.extension}`;
-
-    await mkdir(this.directory, { recursive: true });
-    await writeFile(join(this.directory, filename), buffer);
+    const url = await this.store.put(filename, buffer, signature.contentType);
 
     return {
-      url: `${this.publicBaseUrl}/${filename}`,
+      url,
       filename,
       contentType: signature.contentType,
       byteSize: buffer.length,
@@ -180,32 +203,21 @@ export class UploadsService implements OnModuleInit {
     }
 
     const filename = `${Date.now().toString(36)}-${randomBytes(8).toString('hex')}.glb`;
-
-    await mkdir(this.directory, { recursive: true });
-    await writeFile(join(this.directory, filename), buffer);
+    const url = await this.store.put(filename, buffer, 'model/gltf-binary');
 
     return {
-      url: `${this.publicBaseUrl}/${filename}`,
+      url,
       filename,
       contentType: 'model/gltf-binary',
       byteSize: buffer.length,
     };
   }
 
-  /** Removes a stored file. Only accepts names this service generated. */
+  /**
+   * Removes a stored file. Only URLs this service produced are acted on — a
+   * seeded `/images/...` path or a foreign host is ignored, never deleted.
+   */
   async deleteImage(url: string): Promise<void> {
-    if (!url.startsWith(`${this.publicBaseUrl}/`)) return;
-
-    const filename = url.slice(this.publicBaseUrl.length + 1);
-
-    // Belt and braces: the name came from our own URL, but never let a path
-    // separator through to the filesystem.
-    if (!/^[A-Za-z0-9._-]+$/.test(filename)) return;
-
-    try {
-      await unlink(join(this.directory, filename));
-    } catch (error) {
-      this.logger.warn(`Could not delete upload ${filename}: ${String(error)}`);
-    }
+    await this.store.remove(url);
   }
 }

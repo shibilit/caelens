@@ -15,6 +15,28 @@ function apiOrigin(): string {
   }
 }
 
+/**
+ * The host uploaded media is served from in production, as an image pattern.
+ *
+ * R2 behind a custom domain (media.caelens.com) is not covered by the r2.dev
+ * pattern, and next/image refuses any host it was not told about — so the
+ * catalogue would render with every photograph broken. Read from the same
+ * public base URL the API writes into image rows.
+ */
+function mediaPattern(): { protocol: 'https'; hostname: string } | null {
+  const base = process.env.NEXT_PUBLIC_MEDIA_BASE_URL;
+  if (!base) return null;
+
+  try {
+    const url = new URL(base);
+    return url.protocol === 'https:' ? { protocol: 'https', hostname: url.hostname } : null;
+  } catch {
+    return null;
+  }
+}
+
+const media = mediaPattern();
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   // Workspace packages ship TypeScript-friendly CommonJS; Next compiles them
@@ -23,7 +45,7 @@ const nextConfig: NextConfig = {
   images: {
     // Cloudflare R2 serves product imagery, 3D posters and uploaded backdrops
     // in production.
-    remotePatterns: [{ protocol: 'https', hostname: '**.r2.dev' }],
+    remotePatterns: [{ protocol: 'https', hostname: '**.r2.dev' }, ...(media ? [media] : [])],
   },
 
   async rewrites() {
@@ -45,6 +67,19 @@ const nextConfig: NextConfig = {
           { key: 'X-Content-Type-Options', value: 'nosniff' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
           { key: 'X-Frame-Options', value: 'DENY' },
+          // Nothing on the site needs the camera, microphone or location.
+          // Saying so means an injected script cannot ask for them either.
+          {
+            key: 'Permissions-Policy',
+            value:
+              'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")',
+          },
+          // HTTPS only, for a year, once the site has been reached over HTTPS.
+          // Only sent in production: on localhost it would pin the browser to
+          // https for a host that does not serve it.
+          ...(process.env.NEXT_PUBLIC_APP_ENV === 'production'
+            ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
+            : []),
         ],
       },
     ];

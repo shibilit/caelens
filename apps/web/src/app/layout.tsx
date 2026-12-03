@@ -24,11 +24,12 @@ export const metadata: Metadata = {
     siteName: 'CAELENS',
     locale: 'en_IN',
   },
-  robots: {
-    // The store is not live yet; this is lifted in M8.
-    index: false,
-    follow: false,
-  },
+  // Indexable only in production. A staging or preview deployment is a
+  // second copy of the shop, and must never compete with it in search.
+  robots:
+    process.env.NEXT_PUBLIC_APP_ENV === 'production'
+      ? { index: true, follow: true }
+      : { index: false, follow: false },
 };
 
 export const viewport: Viewport = {

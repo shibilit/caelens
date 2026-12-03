@@ -8,7 +8,7 @@ import { PasswordService } from './password.service';
 import { TokenService, type IssuedTokens, type SessionContext } from './token.service';
 
 /** How long a password-reset link stays usable. */
-const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 export interface SignInResult {
   user: AuthUserDto;

@@ -16,7 +16,11 @@ import {
   ReservationStatus,
 } from '@caelens/database';
 
+import { ConfigService } from '@nestjs/config';
+
 import { AuditService } from '../audit/audit.service';
+import { MailService } from '../mail/mail.service';
+import { paymentReceivedMail } from '../mail/templates';
 import { PrismaService } from '../prisma/prisma.service';
 import type { TxClient } from '../orders/tx';
 import { RazorpayClient, type GatewayPayment } from './razorpay.client';
@@ -57,6 +61,8 @@ export class PaymentsService {
     private readonly prisma: PrismaService,
     private readonly razorpay: RazorpayClient,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
@@ -207,7 +213,7 @@ export class PaymentsService {
       return;
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    const newlyPaid = await this.prisma.$transaction(async (tx) => {
       const payment = await tx.payment.findFirst({
         where: { providerOrderId: gateway.order_id },
         include: { order: true },
@@ -215,7 +221,7 @@ export class PaymentsService {
 
       if (!payment) {
         this.logger.warn(`No payment row for gateway order ${gateway.order_id}; ignoring`);
-        return;
+        return null;
       }
 
       // The amount is checked against our own order rather than taken on
@@ -244,8 +250,14 @@ export class PaymentsService {
         },
       });
 
+      let settled = false;
       if (status === PaymentAttemptStatus.CAPTURED) {
-        await this.markOrderPaid(tx, payment.orderId, capturedPaise, payment.order.totalPaise);
+        settled = await this.markOrderPaid(
+          tx,
+          payment.orderId,
+          capturedPaise,
+          payment.order.totalPaise,
+        );
       }
 
       if (status === PaymentAttemptStatus.FAILED && payment.order.paidPaise === 0) {
@@ -257,9 +269,34 @@ export class PaymentsService {
           },
         });
       }
+
+      return settled ? payment.order : null;
     });
 
     this.logger.log(`Applied gateway payment ${gateway.id} (${gateway.status}) from ${source}`);
+
+    // Sent once: only the delivery that actually moved the order to paid gets
+    // here, so a callback and three webhooks about the same payment produce
+    // one email, not four. The idempotency key covers a retry of that one.
+    if (newlyPaid) {
+      const siteUrl = this.config
+        .get<string>('SITE_URL', 'http://localhost:3000')
+        .replace(/\/$/, '');
+
+      await this.mail.send({
+        to: newlyPaid.contactEmail,
+        idempotencyKey: `payment-received-${newlyPaid.orderNumber}`,
+        ...paymentReceivedMail({
+          orderNumber: newlyPaid.orderNumber,
+          // A guest has no session, and their tracking token is not stored —
+          // only its hash — so their link is the lookup page.
+          orderUrl: newlyPaid.userId
+            ? `${siteUrl}/orders/${newlyPaid.orderNumber}`
+            : `${siteUrl}/track-order`,
+          totalPaise: newlyPaid.totalPaise,
+        }),
+      });
+    }
   }
 
   /**
@@ -275,11 +312,11 @@ export class PaymentsService {
     orderId: string,
     capturedPaise: number,
     totalPaise: number,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const order = await tx.order.findUniqueOrThrow({ where: { id: orderId } });
 
     // Already settled by an earlier delivery of the same news.
-    if (order.paymentStatus === PaymentStatus.PAID) return;
+    if (order.paymentStatus === PaymentStatus.PAID) return false;
 
     const fullyPaid = capturedPaise >= totalPaise;
 
@@ -313,6 +350,8 @@ export class PaymentsService {
         ...(fullyPaid ? { toStatus: OrderStatus.CONFIRMED } : {}),
       },
     });
+
+    return fullyPaid;
   }
 
   // -------------------------------------------------------------------------

@@ -1,5 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InventoryReason, ReservationStatus } from '@caelens/database';
+import { PREPAID_HOLD_MINUTES as SHARED_PREPAID_HOLD_MINUTES } from '@caelens/shared';
 
 import { PrismaService } from '../prisma/prisma.service';
 import type { TxClient } from './tx';
@@ -11,7 +12,7 @@ import type { TxClient } from './tx';
  * enough that an abandoned checkout does not keep the last piece off the shop
  * for an afternoon.
  */
-export const PREPAID_HOLD_MINUTES = 30;
+export const PREPAID_HOLD_MINUTES = SHARED_PREPAID_HOLD_MINUTES;
 
 export interface Availability {
   variantId: string;

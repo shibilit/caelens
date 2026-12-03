@@ -13,6 +13,7 @@ import { RolesGuard } from './common/guards/roles.guard';
 import { FulfilmentModule } from './fulfilment/fulfilment.module';
 import { HealthModule } from './health/health.module';
 import { HomepageModule } from './homepage/homepage.module';
+import { MailModule } from './mail/mail.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -30,6 +31,7 @@ import { UploadsModule } from './uploads/uploads.module';
     JwtModule.register({}),
     PrismaModule,
     AuditModule,
+    MailModule,
     AuthModule,
     UploadsModule,
     CatalogueModule,

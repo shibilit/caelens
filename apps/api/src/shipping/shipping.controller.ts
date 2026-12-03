@@ -40,6 +40,13 @@ export class ShippingController {
   async quote(@Query('postalCode') postalCode: string): Promise<DeliveryQuoteDto> {
     return this.shipping.quote((postalCode ?? '').trim());
   }
+
+  @Public()
+  @Get('zones')
+  @ApiOperation({ summary: 'Delivery charges and times, for the shipping policy' })
+  async zones() {
+    return this.shipping.publicZones();
+  }
 }
 
 @ApiTags('admin/shipping')

@@ -13,6 +13,11 @@ export interface ApiErrorBody {
   timestamp: string;
   /** Correlates a response with server logs. */
   requestId?: string;
+  /**
+   * What changed under a shopper mid-checkout, on a 409 from placing an
+   * order. The checkout re-prices itself from these.
+   */
+  adjustments?: unknown[];
 }
 
 export interface PaginationMeta {

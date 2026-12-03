@@ -51,6 +51,8 @@ export default async function OrderPage({
           // A fresh order is the one the shopper has just been redirected to.
           isNew={Boolean(query.token) || query.placed === '1'}
           trackingToken={query.token}
+          // Reached by session, not by token: this is the customer's own order.
+          canRequestReturn={!query.token}
         />
       </div>
     </main>

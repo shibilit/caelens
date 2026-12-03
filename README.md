@@ -8,16 +8,16 @@ Built as a **modular monolith**: one Next.js application (storefront + admin), o
 
 ## Status
 
-| Milestone | Scope                                                                       | State        |
-| --------- | --------------------------------------------------------------------------- | ------------ |
-| **M1**    | Foundation — monorepo, Next.js, NestJS, PostgreSQL, Prisma, health endpoint | **Complete** |
-| **M2**    | Design system and authentication                                            | **Complete** |
-| **M3**    | Products and inventory                                                      | **Complete** |
-| **M4**    | Storefront and 3D foundation                                                | **Complete** |
-| **M5**    | Dynamic campaign system                                                     | **Complete** |
-| **M6**    | Checkout and orders                                                         | **Complete** |
-| **M7**    | Payment and supplier workflow                                               | **Complete** |
-| M8        | Production and launch                                                       | Not started  |
+| Milestone | Scope                                                                       | State                      |
+| --------- | --------------------------------------------------------------------------- | -------------------------- |
+| **M1**    | Foundation — monorepo, Next.js, NestJS, PostgreSQL, Prisma, health endpoint | **Complete**               |
+| **M2**    | Design system and authentication                                            | **Complete**               |
+| **M3**    | Products and inventory                                                      | **Complete**               |
+| **M4**    | Storefront and 3D foundation                                                | **Complete**               |
+| **M5**    | Dynamic campaign system                                                     | **Complete**               |
+| **M6**    | Checkout and orders                                                         | **Complete**               |
+| **M7**    | Payment and supplier workflow                                               | **Complete**               |
+| **M8**    | Production and launch                                                       | **Ready — see Going live** |
 
 Nothing in this repository processes real payments or real orders yet.
 
@@ -607,6 +607,138 @@ that would be trusting a courier feed with the till.
 
 ---
 
+## Going live
+
+Everything the code can do for a launch is done. What remains needs your
+accounts, your decisions, or your signature — none of it can be done from the
+repository, and none of it should be skipped.
+
+### What production refuses to start without
+
+The API checks its configuration at boot and **refuses to start** in
+production with any of these, naming the line to fix:
+
+| Setting                                         | Why it is refused                                                                |
+| ----------------------------------------------- | -------------------------------------------------------------------------------- |
+| `STORAGE_DRIVER` not `r2`                       | Render wipes the local disk on every deploy; uploaded images would vanish        |
+| `EMAIL_PROVIDER` not `resend`                   | The log transport would write password-reset links into the logs                 |
+| A localhost origin in `CORS_ORIGINS`            | Leftover development settings                                                    |
+| `SITE_URL` not `https://`                       | Email links point at it                                                          |
+| No `COOKIE_DOMAIN`                              | The storefront on `caelens.com` could not read sessions set by `api.caelens.com` |
+| Razorpay keys without `RAZORPAY_WEBHOOK_SECRET` | Customers who close the tab after paying would never be marked paid              |
+
+Verified by booting a production build both ways: development settings are
+refused with every problem listed at once, and a complete configuration starts
+and passes its health check.
+
+### Checklist
+
+**1. Accounts** (all have free or low tiers that cover a launch)
+
+- [ ] **Render** — API and PostgreSQL. New → Blueprint → this repository; it
+      reads `render.yaml`.
+- [ ] **Vercel** — the storefront. Import the repository, set the root
+      directory to `apps/web`.
+- [ ] **Cloudflare** — DNS, plus two R2 buckets: one public for media, one
+      **private** for backups. Never the same bucket.
+- [ ] **Resend** — email. Verify `caelens.com` as a sending domain (it gives
+      you the DNS records).
+- [ ] **Razorpay** — start in test mode. Leave the keys out entirely for a
+      cash-on-delivery-only launch.
+
+**2. DNS** (domain stays at Hostinger; point its nameservers at Cloudflare)
+
+- [ ] `caelens.com` and `www` → Vercel
+- [ ] `api.caelens.com` → Render, **DNS only** (grey cloud). If you proxy it
+      through Cloudflare instead, set `TRUST_PROXY_HOPS=2`, or rate limits
+      will key on Cloudflare's address rather than the customer's.
+- [ ] `media.caelens.com` → the public R2 bucket
+- [ ] Resend's records for email
+
+SSL is issued automatically by Vercel, Render and Cloudflare once DNS resolves.
+
+**3. Secrets** — Render prompts for every `sync: false` value in
+`render.yaml`. On Vercel set:
+
+| Variable                                   | Value                                             |
+| ------------------------------------------ | ------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL` / `API_INTERNAL_URL` | `https://api.caelens.com/api/v1`                  |
+| `NEXT_PUBLIC_SITE_URL`                     | `https://caelens.com`                             |
+| `NEXT_PUBLIC_APP_ENV`                      | `production` — turns on HSTS and lets crawlers in |
+| `NEXT_PUBLIC_MEDIA_BASE_URL`               | `https://media.caelens.com`                       |
+
+Then in GitHub (**Settings → Secrets and variables → Actions**) add the four
+deploy hooks from "Deploy secrets" above, and for backups:
+`PRODUCTION_DATABASE_URL`, `BACKUP_PASSPHRASE` (long, random, **also stored
+offline** — a backup you cannot decrypt is not a backup) and the four
+`BACKUP_R2_*` values for the private bucket.
+
+**4. Razorpay**
+
+- [ ] Dashboard → Webhooks → `https://api.caelens.com/api/v1/webhooks/razorpay`
+      with a secret different from the API key secret
+- [ ] Subscribe to `payment.authorized`, `payment.captured`, `payment.failed`
+      and the refund events. Check the refund event names in the Dashboard's
+      list — they could not be confirmed from the documentation.
+
+**5. Business details** — fill in `apps/web/src/content/business.ts`. The
+policy pages show a visible **Draft** notice until you do. Have the shipping,
+return, privacy and terms pages read by someone qualified: they were written
+from what the code does, not by a lawyer.
+
+**6. Real-order test** — before announcing anything:
+
+- [ ] Place a cash-on-delivery order to your own address; receive the email
+- [ ] Place a prepaid order in Razorpay **test mode**; confirm it turns paid
+      even if you close the tab straight after paying (that is the webhook)
+- [ ] Cancel an order; check the stock came back
+- [ ] Dispatch one through the dashboard; receive the dispatch email
+- [ ] Mark it delivered; check the supplier payable turns eligible
+- [ ] Request a return from the account; take it through to refunded
+- [ ] Run the **Backup** workflow by hand; check the dump lands in the private
+      bucket and the restore check passed
+- [ ] Switch Razorpay to live keys, and place one real order for a small amount
+
+### Monitoring
+
+- **Logs** are one JSON object per line in production; Render keeps and
+  searches them.
+- **Every response carries `x-request-id`**, and every error body includes it.
+  When a customer reports a problem, that id finds the exact log line.
+- **5xx alerts** go to `ALERT_WEBHOOK_URL` (a Slack or Discord incoming
+  webhook) — one message per broken route per minute, naming the route and the
+  request id, never the request's contents.
+- **Health**: `/api/v1/health` checks the database; Render will not switch to a
+  version that fails it.
+
+### Backups
+
+`.github/workflows/backup.yml` runs nightly at 02:00 IST. It dumps
+production, **restores the dump into a throwaway database and compares row
+counts table by table**, then encrypts it and stores it in the private
+bucket. A dump that fails to restore is never kept. The same script,
+`infrastructure/scripts/backup-and-verify.sh`, runs by hand against any two
+databases; it was verified against the development database before being
+committed.
+
+To restore for real: download the newest `.gpg` from the private bucket,
+`gpg --decrypt` it with the passphrase, and `pg_restore --no-owner` it into the
+new database.
+
+### Known gaps
+
+- **No Content-Security-Policy header.** Next.js's inline scripts and
+  Razorpay's checkout need a nonce-based policy, which is worth doing properly
+  rather than shipping a permissive one that only looks secure.
+- **Razorpay has never been contacted.** Everything around it is tested; the
+  gateway itself needs test-mode keys.
+- **No coupons** — the PRD lists them for launch but no milestone assigned
+  them. The order carries a discount column and the totals already take one.
+- **Product photography** — the catalogue still renders drawn silhouettes where
+  there are no uploaded photographs.
+
+---
+
 ## Branching and CI/CD
 
 | Branch    | Role                                            | Deploys to |
@@ -624,6 +756,7 @@ merge `develop` into `main` when a milestone is ready to release.
 | `ci.yml`           | push / PR on `main` and `develop`        | Postgres service, migrate, build, typecheck, lint, unit + e2e tests                |
 | `cd.yml`           | after CI succeeds on `main` or `develop` | Fires the deploy hook for production (`main`) or staging (`develop`)               |
 | `sync-develop.yml` | push to `main`                           | Fast-forwards `develop` to `main`, or opens a sync pull request if it has diverged |
+| `backup.yml`       | nightly 02:00 IST, or by hand            | Dumps production, proves the dump restores, encrypts it, stores it privately       |
 
 CD never runs on a commit whose CI failed.
 
@@ -652,13 +785,14 @@ you open the folder. Switch branches from the branch picker in the status bar.
 The homepage is built to the reference design, but some assets are stand-ins.
 Each one is isolated so swapping it does not touch the layout:
 
-| Placeholder                                 | Where                                          | Replaced by                                             |
-| ------------------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
-| Bundled hero garment / backdrop             | `apps/web/public/images/hero/`                 | Whatever the dashboard has live; these are the fallback |
-| Colourway swatches                          | `apps/web/src/data/storefront-placeholders.ts` | Variant selection, when it moves into the hero          |
-| Product tiles (drawn silhouettes)           | `components/home/garment-silhouette.tsx`       | Product photography on R2                               |
-| Collection-film thumbnail                   | `components/home/hero.tsx`                     | Lookbook poster frame                                   |
-| `/lookbook`, `/about`, `/collections` index | header and hero links                          | Real pages; they 404 today                              |
+| Placeholder                       | Where                                          | Replaced by                                             |
+| --------------------------------- | ---------------------------------------------- | ------------------------------------------------------- |
+| Bundled hero garment / backdrop   | `apps/web/public/images/hero/`                 | Whatever the dashboard has live; these are the fallback |
+| Colourway swatches                | `apps/web/src/data/storefront-placeholders.ts` | Variant selection, when it moves into the hero          |
+| Product tiles (drawn silhouettes) | `components/home/garment-silhouette.tsx`       | Product photography on R2                               |
+| Collection-film thumbnail         | `components/home/hero.tsx`                     | Lookbook poster frame                                   |
+| `/lookbook`, `/collections` index | header and hero links                          | Real pages; they 404 today                              |
+| Business details on policy pages  | `apps/web/src/content/business.ts`             | Your legal name, address, grievance officer — see below |
 
 The hero's copy, artwork, button and featured product are live campaign data.
 The bundled images under `public/images/hero/` are reached only when the API
