@@ -103,7 +103,7 @@ export function ImageManager({
               accept="image/jpeg,image/png,image/webp,image/avif"
               required
               aria-describedby={describedBy}
-              className="text-caelens-cream/70 file:rounded-pill file:bg-caelens-cream file:text-caelens-ink w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
+              className="text-caelens-cream/70 file:rounded-pill file:bg-caelens-cream file:text-caelens-bg w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
             />
           )}
         </Field>
@@ -142,7 +142,7 @@ export function ImageManager({
                   className="size-full object-cover"
                 />
                 {image.isPrimary && (
-                  <span className="rounded-pill bg-caelens-gold text-caelens-ink absolute top-2 left-2 px-2 py-0.5 text-[10px] font-semibold">
+                  <span className="rounded-pill bg-caelens-gold text-caelens-bg absolute top-2 left-2 px-2 py-0.5 text-[10px] font-semibold">
                     Main
                   </span>
                 )}

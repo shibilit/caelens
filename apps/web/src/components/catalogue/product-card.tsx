@@ -89,7 +89,7 @@ export function ProductCard({
             </span>
           )}
           {product.isFeatured && discount === 0 && product.inStock && (
-            <span className="rounded-pill text-caelens-ink bg-white/90 px-2.5 py-1 text-[10px] font-medium">
+            <span className="rounded-pill text-caelens-ink bg-caelens-light/90 px-2.5 py-1 text-[10px] font-medium">
               Featured
             </span>
           )}
@@ -98,7 +98,7 @@ export function ProductCard({
         <button
           type="button"
           aria-label={`Save ${product.name} to your wishlist`}
-          className="text-caelens-ink/70 hover:text-caelens-ink absolute top-3 right-3 z-20 flex size-7 items-center justify-center rounded-full bg-white/80 backdrop-blur transition-colors hover:bg-white"
+          className="text-caelens-ink/70 hover:text-caelens-ink bg-caelens-light/80 hover:bg-caelens-light absolute top-3 right-3 z-20 flex size-7 items-center justify-center rounded-full backdrop-blur transition-colors"
         >
           <Heart className="size-3.5" strokeWidth={1.6} />
         </button>

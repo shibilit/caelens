@@ -10,7 +10,8 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-pill font-medium transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caelens-gold disabled:pointer-events-none disabled:opacity-50';
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-caelens-cream text-caelens-ink hover:bg-white hover:shadow-lg hover:shadow-black/30',
+  primary:
+    'bg-caelens-cream text-caelens-bg hover:opacity-90 hover:shadow-lg hover:shadow-black/20',
   outline:
     'border border-white/25 text-caelens-cream hover:border-caelens-gold/70 hover:bg-white/5 hover:text-white',
   ghost: 'text-caelens-cream/80 hover:text-white',

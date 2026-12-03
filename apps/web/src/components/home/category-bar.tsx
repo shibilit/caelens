@@ -47,7 +47,7 @@ export function CategoryBar({ categories }: { categories: CategorySummary[] }) {
             className={cn(
               'rounded-pill flex items-center gap-2 px-5 py-2.5 text-sm whitespace-nowrap transition-colors duration-300',
               pathname === '/shop'
-                ? 'bg-caelens-cream text-caelens-ink font-medium'
+                ? 'bg-caelens-cream text-caelens-bg font-medium'
                 : 'text-caelens-cream/70 hover:bg-white/5 hover:text-white',
             )}
           >
@@ -69,7 +69,7 @@ export function CategoryBar({ categories }: { categories: CategorySummary[] }) {
                 className={cn(
                   'rounded-pill flex items-center gap-2 px-5 py-2.5 text-sm whitespace-nowrap transition-colors duration-300',
                   isActive
-                    ? 'bg-caelens-cream text-caelens-ink font-medium'
+                    ? 'bg-caelens-cream text-caelens-bg font-medium'
                     : 'text-caelens-cream/70 hover:bg-white/5 hover:text-white',
                 )}
               >

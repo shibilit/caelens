@@ -82,7 +82,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
                 className={cn(
                   'size-8 rounded-full transition-all duration-200',
                   color.slug === colorSlug
-                    ? 'ring-caelens-cream ring-2 ring-offset-4 ring-offset-[#171411]'
+                    ? 'ring-caelens-cream ring-offset-caelens-bg ring-2 ring-offset-4'
                     : 'opacity-70 hover:opacity-100',
                 )}
                 style={{ backgroundColor: color.hexCode }}
@@ -107,7 +107,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
               className={cn(
                 'relative min-w-14 rounded-lg border px-4 py-2.5 text-sm transition-colors',
                 option.size === size
-                  ? 'border-caelens-cream bg-caelens-cream text-caelens-ink font-medium'
+                  ? 'border-caelens-cream bg-caelens-cream text-caelens-bg font-medium'
                   : 'text-caelens-cream/75 border-white/15 hover:border-white/40',
                 !option.inStock &&
                   'text-caelens-cream/25 cursor-not-allowed border-white/8 hover:border-white/8',

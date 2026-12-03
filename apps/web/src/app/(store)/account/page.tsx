@@ -55,7 +55,7 @@ export default async function AccountPage() {
         {canUseAdmin(user.role) && (
           <Link
             href="/admin"
-            className="rounded-pill border-caelens-gold/40 text-caelens-gold hover:bg-caelens-gold hover:text-caelens-ink inline-flex items-center border px-5 py-2.5 text-sm transition-colors"
+            className="rounded-pill border-caelens-gold/40 text-caelens-gold hover:bg-caelens-gold hover:text-caelens-bg inline-flex items-center border px-5 py-2.5 text-sm transition-colors"
           >
             Open the dashboard
           </Link>
