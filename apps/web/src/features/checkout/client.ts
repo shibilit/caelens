@@ -152,6 +152,21 @@ export async function cancelTrackedOrder(token: string, reason?: string): Promis
   });
 }
 
+/** Asks to return part of a delivered order. Signed-in customers only. */
+export async function requestReturn(
+  orderNumber: string,
+  input: {
+    items: Array<{ orderItemId: string; quantity: number }>;
+    reason: string;
+    customerNote?: string;
+  },
+): Promise<unknown> {
+  return call(`/returns/orders/${encodeURIComponent(orderNumber)}`, {
+    method: 'POST',
+    json: input,
+  });
+}
+
 export async function trackOrder(orderNumber: string, contactEmail: string): Promise<Order> {
   return call<Order>('/orders/track', { method: 'POST', json: { orderNumber, contactEmail } });
 }

@@ -9,7 +9,11 @@ import {
   ShipmentStatus,
 } from '@caelens/database';
 
+import { ConfigService } from '@nestjs/config';
+
 import { AuditService } from '../audit/audit.service';
+import { MailService } from '../mail/mail.service';
+import { dispatchedMail } from '../mail/templates';
 import { PrismaService } from '../prisma/prisma.service';
 import { ReservationsService } from '../orders/reservations.service';
 import type { TxClient } from '../orders/tx';
@@ -60,6 +64,8 @@ export class DispatchService {
     private readonly prisma: PrismaService,
     private readonly reservations: ReservationsService,
     private readonly audit: AuditService,
+    private readonly mail: MailService,
+    private readonly config: ConfigService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -345,6 +351,22 @@ export class DispatchService {
         trackingNumber: dto.trackingNumber,
       },
       ipAddress: actor.ipAddress,
+    });
+
+    const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
+
+    await this.mail.send({
+      to: order.contactEmail,
+      idempotencyKey: `dispatched-${order.orderNumber}`,
+      ...dispatchedMail({
+        orderNumber: order.orderNumber,
+        orderUrl: order.userId
+          ? `${siteUrl}/orders/${order.orderNumber}`
+          : `${siteUrl}/track-order`,
+        courierName: result.courierName,
+        trackingNumber: result.trackingNumber,
+        trackingUrl: result.trackingUrl,
+      }),
     });
 
     return result;

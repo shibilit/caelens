@@ -12,6 +12,7 @@ import { Button, ButtonLink } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { CheckoutError, cancelOrder, cancelTrackedOrder } from '@/features/checkout/client';
 import { PayNow } from '@/features/checkout/components/pay-now';
+import { RequestReturn } from '@/features/checkout/components/request-return';
 import {
   PAYMENT_STATUS_LABELS,
   STATUS_LABELS,
@@ -41,12 +42,19 @@ export function OrderDetail({
   order: initial,
   isNew = false,
   trackingToken,
+  canRequestReturn = false,
 }: {
   order: Order;
   /** True right after placing it, which changes only the words at the top. */
   isNew?: boolean;
   /** Present for a guest, so the link back to this page keeps working. */
   trackingToken?: string;
+  /**
+   * Only for a signed-in customer viewing their own order: a return is filed
+   * against an account. A guest — by token or by order-number lookup — is
+   * told by the return policy to email instead.
+   */
+  canRequestReturn?: boolean;
 }) {
   const router = useRouter();
   const [order, setOrder] = useState(initial);
@@ -238,6 +246,12 @@ export function OrderDetail({
             order.status !== 'CANCELLED' && (
               <PayNow orderNumber={order.orderNumber} amountPaise={order.totals.totalPaise} />
             )}
+
+          {/* A guest has no account to file a return against; the return
+              policy tells them to email instead. */}
+          {order.status === 'DELIVERED' && canRequestReturn && (
+            <RequestReturn orderNumber={order.orderNumber} items={order.items} />
+          )}
 
           {order.isCancellable && (
             <Button

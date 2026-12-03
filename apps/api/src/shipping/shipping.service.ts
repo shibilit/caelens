@@ -97,6 +97,32 @@ export class ShippingService {
     };
   }
 
+  /**
+   * The delivery terms a shopper can read before checking out.
+   *
+   * What the shipping policy page shows, so the policy is generated from the
+   * same rows checkout charges by rather than restated by hand and left to
+   * drift. Prefixes are left out: they are an implementation detail, and the
+   * PIN-code check at checkout is the answer for any one address.
+   */
+  async publicZones() {
+    const zones = await this.prisma.shippingZone.findMany({
+      where: { isActive: true },
+      orderBy: [{ isDefault: 'asc' }, { feePaise: 'asc' }],
+    });
+
+    return zones.map((zone) => ({
+      name: zone.name,
+      feePaise: zone.feePaise,
+      freeAbovePaise: zone.freeAbovePaise,
+      codAvailable: zone.codAvailable,
+      codFeePaise: zone.codFeePaise,
+      minDays: zone.minDays,
+      maxDays: zone.maxDays,
+      isDefault: zone.isDefault,
+    }));
+  }
+
   // -------------------------------------------------------------------------
   // Dashboard
   // -------------------------------------------------------------------------

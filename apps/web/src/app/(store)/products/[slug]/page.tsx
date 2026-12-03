@@ -7,6 +7,8 @@ import { ProductCard } from '@/components/catalogue/product-card';
 import { VariantPicker } from '@/components/catalogue/variant-picker';
 import { GarmentSilhouette, type GarmentShape } from '@/components/home/garment-silhouette';
 import { fetchProduct, fetchProducts, fetchRelated } from '@/features/catalogue/api';
+import { JsonLd, productJsonLd } from '@/features/catalogue/structured-data';
+import { siteUrl } from '@/lib/env';
 
 const SHAPE_BY_CATEGORY: Record<string, GarmentShape> = {
   shirts: 'shirt',
@@ -28,6 +30,9 @@ export async function generateMetadata({
   return {
     title: product.name,
     description: product.shortDescription ?? product.description.slice(0, 160),
+    // One address per product, so filtered or tracked links to it are not
+    // counted as duplicates of the same page.
+    alternates: { canonical: `/products/${product.slug}` },
     openGraph: {
       title: product.name,
       description: product.shortDescription ?? undefined,
@@ -51,8 +56,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const related = await fetchRelated(slug);
   const shape = SHAPE_BY_CATEGORY[product.category.slug] ?? 'shirt';
 
+  const base = siteUrl.replace(/\/$/, '');
+
   return (
     <main className="min-h-dvh pt-28 pb-24">
+      <JsonLd data={productJsonLd(product, `${base}/products/${product.slug}`, base)} />
+
       <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-20">
         <nav aria-label="Breadcrumb" className="text-caelens-cream/45 mb-10 text-xs">
           <ol className="flex flex-wrap items-center gap-2">

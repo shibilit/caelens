@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Logger,
-  Post,
-  Req,
-  Res,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -19,7 +9,9 @@ import { Public } from '../common/decorators/public.decorator';
 import { ACCESS_COOKIE, REFRESH_COOKIE } from '../common/guards/jwt-auth.guard';
 import { readCookie } from '../common/http/cookies';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
-import { AuthService } from './auth.service';
+import { MailService } from '../mail/mail.service';
+import { passwordResetMail } from '../mail/templates';
+import { AuthService, RESET_TOKEN_TTL_MS } from './auth.service';
 import { AuthSessionDto, AuthUserDto } from './dto/auth-response.dto';
 import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
 import { parseDuration, type IssuedTokens, type SessionContext } from './token.service';
@@ -27,11 +19,10 @@ import { parseDuration, type IssuedTokens, type SessionContext } from './token.s
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
-  private readonly logger = new Logger(AuthController.name);
-
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService,
+    private readonly mail: MailService,
   ) {}
 
   @Public()
@@ -112,12 +103,21 @@ export class AuthController {
     const issued = await this.auth.requestPasswordReset(dto.email, sessionContext(request));
 
     if (issued) {
-      // M6 adds the transactional mailer. Until then the link is logged
-      // server-side so recovery can be exercised; it is never in the response.
-      const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000');
-      this.logger.warn(
-        `Password reset link for user ${issued.userId}: ${siteUrl}/reset-password?token=${issued.token}`,
-      );
+      const siteUrl = this.config
+        .get<string>('SITE_URL', 'http://localhost:3000')
+        .replace(/\/$/, '');
+
+      // Emailed, never logged and never in the response. In development the
+      // mail transport writes the message to the console instead; production
+      // refuses to boot with that transport, because a reset link in a log is
+      // a credential anyone who reads the log can use.
+      await this.mail.send({
+        to: dto.email,
+        ...passwordResetMail({
+          resetUrl: `${siteUrl}/reset-password?token=${encodeURIComponent(issued.token)}`,
+          expiresInMinutes: Math.round(RESET_TOKEN_TTL_MS / 60_000),
+        }),
+      });
     }
 
     // Identical response either way, so this cannot enumerate accounts.

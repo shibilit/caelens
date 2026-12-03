@@ -5,7 +5,10 @@ import { ALLOWED_TRANSITIONS, CUSTOMER_CANCELLABLE, OrdersService } from './orde
 import type { CheckoutService } from './checkout.service';
 import type { ReservationsService } from './reservations.service';
 import type { AddressesService } from '../addresses/addresses.service';
+import type { ConfigService } from '@nestjs/config';
+
 import type { AuditService } from '../audit/audit.service';
+import type { MailService } from '../mail/mail.service';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { ShippingService } from '../shipping/shipping.service';
 
@@ -100,6 +103,8 @@ function buildService(current: ReturnType<typeof order> | null) {
     {} as AddressesService,
     {} as ShippingService,
     { record: jest.fn() } as unknown as AuditService,
+    { send: jest.fn().mockResolvedValue(true) } as unknown as MailService,
+    { get: jest.fn((_key: string, fallback?: unknown) => fallback) } as unknown as ConfigService,
   );
 
   return { service, commit, release, events, updates };

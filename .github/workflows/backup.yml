@@ -1,0 +1,125 @@
+name: Backup
+
+# Nightly production backup, restored and checked before it is kept.
+#
+# A dump that has never been restored is a hope, not a backup. So every run
+# dumps production, restores the dump into a throwaway database, compares row
+# counts table by table, and only keeps the file if they match.
+#
+# The dump holds customer names, addresses and order history, so it is
+# encrypted before it leaves the runner — with a passphrase that lives only in
+# a GitHub secret — and stored in a private R2 bucket separate from the one
+# that serves product images.
+#
+# Secrets (Settings → Secrets and variables → Actions → environment "production"):
+#   PRODUCTION_DATABASE_URL   required; the run is skipped without it
+#   BACKUP_PASSPHRASE         required; long and random, kept somewhere safe offline
+#   BACKUP_R2_ACCOUNT_ID, BACKUP_R2_ACCESS_KEY_ID,
+#   BACKUP_R2_SECRET_ACCESS_KEY, BACKUP_R2_BUCKET
+#                             optional; without them the encrypted dump is kept
+#                             as a workflow artifact for 7 days instead
+
+on:
+  schedule:
+    # 20:30 UTC is 02:00 in India: the quietest hour for the shop.
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+
+    services:
+      # The throwaway database the dump is restored into.
+      scratch:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: restore
+          POSTGRES_PASSWORD: restore
+          POSTGRES_DB: restore
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U restore -d restore"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+
+    steps:
+      - name: Check configuration
+        id: config
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::notice::PRODUCTION_DATABASE_URL is not set — skipping backup."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ -z "$PASSPHRASE" ]; then
+            echo "::error::BACKUP_PASSPHRASE is not set. Refusing to produce an unencrypted dump of customer data."
+            exit 1
+          fi
+          echo "run=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v4
+        if: steps.config.outputs.run == 'true'
+
+      - name: Dump, restore and verify
+        if: steps.config.outputs.run == 'true'
+        env:
+          SOURCE_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+        # The postgres 19 image supplies pg_dump/pg_restore/psql at least as
+        # new as the managed server, which the tools require.
+        run: |
+          mkdir -p backups
+          docker run --rm --network host \
+            -v "$PWD:/work" -w /work \
+            -e SOURCE_DATABASE_URL \
+            -e SCRATCH_DATABASE_URL=postgresql://restore:restore@localhost:5432/restore \
+            -e BACKUP_DIR=/work/backups \
+            postgres:19-alpine \
+            bash infrastructure/scripts/backup-and-verify.sh
+
+      - name: Encrypt
+        if: steps.config.outputs.run == 'true'
+        env:
+          PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          DUMP="$(ls -1 backups/*.dump | tail -n1)"
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASSPHRASE" \
+            --symmetric --cipher-algo AES256 --output "$DUMP.gpg" "$DUMP"
+          # The plaintext never leaves the runner.
+          shred -u "$DUMP"
+          echo "ENCRYPTED=$DUMP.gpg" >> "$GITHUB_ENV"
+
+      - name: Upload to R2
+        id: r2
+        if: steps.config.outputs.run == 'true'
+        env:
+          ACCOUNT: ${{ secrets.BACKUP_R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.BACKUP_R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.BACKUP_R2_SECRET_ACCESS_KEY }}
+          BUCKET: ${{ secrets.BACKUP_R2_BUCKET }}
+          AWS_DEFAULT_REGION: auto
+        run: |
+          if [ -z "$ACCOUNT" ] || [ -z "$BUCKET" ]; then
+            echo "::warning::No backup bucket configured. Keeping the encrypted dump as a 7-day artifact only."
+            echo "uploaded=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          aws s3 cp "$ENCRYPTED" "s3://$BUCKET/database/$(basename "$ENCRYPTED")" \
+            --endpoint-url "https://$ACCOUNT.r2.cloudflarestorage.com"
+          echo "uploaded=true" >> "$GITHUB_OUTPUT"
+
+      - name: Keep as an artifact
+        if: steps.config.outputs.run == 'true' && steps.r2.outputs.uploaded != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-backup
+          path: backups/*.gpg
+          retention-days: 7

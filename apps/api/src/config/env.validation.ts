@@ -7,6 +7,18 @@ import { z } from 'zod';
  * malformed — a misconfigured service must fail loudly at startup rather than
  * fail quietly later, during a payment or an order write.
  */
+/**
+ * An optional URL where an empty value means "not set".
+ *
+ * `.env.example` ships `R2_PUBLIC_BASE_URL=` with nothing after it, and dotenv
+ * reads that as an empty string, not as absent — which `.url()` rejects. A
+ * blank line copied from the example must not stop the API booting.
+ */
+const optionalUrl = z.preprocess(
+  (value) => (value === '' ? undefined : value),
+  z.string().url().optional(),
+);
+
 export const envSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -38,6 +50,41 @@ export const envSchema = z
       .positive()
       .default(8 * 1024 * 1024),
 
+    /**
+     * Proxies between the visitor and the API. 1 for Render on its own; 2 if
+     * Cloudflare also proxies api.caelens.com (orange cloud). Rate limits
+     * are keyed on the visitor's IP, so getting this wrong makes everyone
+     * share one limit — or lets anyone choose their own.
+     */
+    TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
+
+    /** Where the storefront lives. Links in emails point here. */
+    SITE_URL: z.string().url().default('http://localhost:3000'),
+
+    // --- Storage ------------------------------------------------------------
+    /** 'local' in development; 'r2' in production (see the check below). */
+    STORAGE_DRIVER: z.enum(['local', 'r2']).default('local'),
+    R2_ACCOUNT_ID: z.string().optional(),
+    R2_ACCESS_KEY_ID: z.string().optional(),
+    R2_SECRET_ACCESS_KEY: z.string().optional(),
+    R2_BUCKET_NAME: z.string().optional(),
+    /** The bucket's public URL: an r2.dev address or a custom domain. */
+    R2_PUBLIC_BASE_URL: optionalUrl,
+
+    // --- Email --------------------------------------------------------------
+    /** 'log' writes messages to the console. Refused in production. */
+    EMAIL_PROVIDER: z.enum(['log', 'resend']).default('log'),
+    EMAIL_PROVIDER_API_KEY: z.string().optional(),
+    /** e.g. "CAELENS <orders@caelens.com>" — the domain must be verified. */
+    EMAIL_FROM: z.string().optional(),
+
+    /**
+     * Optional. A Slack or Discord incoming-webhook URL that receives a short
+     * message whenever the API answers with a 5xx. Free, and enough to hear
+     * about a broken checkout before a customer has to tell you.
+     */
+    ALERT_WEBHOOK_URL: optionalUrl,
+
     // --- Payments -----------------------------------------------------------
     // Optional, so the rest of the shop runs without a gateway. Prepaid
     // checkout reports that it is unavailable rather than failing obscurely.
@@ -68,6 +115,40 @@ export const envSchema = z
       });
     }
 
+    if (env.STORAGE_DRIVER === 'r2') {
+      for (const key of [
+        'R2_ACCOUNT_ID',
+        'R2_ACCESS_KEY_ID',
+        'R2_SECRET_ACCESS_KEY',
+        'R2_BUCKET_NAME',
+        'R2_PUBLIC_BASE_URL',
+      ] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'is required when STORAGE_DRIVER=r2',
+          });
+        }
+      }
+    }
+
+    if (env.EMAIL_PROVIDER === 'resend') {
+      for (const key of ['EMAIL_PROVIDER_API_KEY', 'EMAIL_FROM'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: 'is required when EMAIL_PROVIDER=resend',
+          });
+        }
+      }
+    }
+
+    if (env.NODE_ENV === 'production') {
+      productionChecks(env, ctx);
+    }
+
     if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) {
       ctx.addIssue({
         code: 'custom',
@@ -78,6 +159,88 @@ export const envSchema = z
   });
 
 export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Settings that are fine on a laptop and wrong in production.
+ *
+ * Each of these has failed quietly for somebody: the service boots, the shop
+ * looks fine, and the problem surfaces days later as lost images, a customer
+ * who cannot reset their password, or a browser refusing every request. So
+ * production refuses to start instead, and says which line to fix.
+ */
+function productionChecks(
+  env: {
+    STORAGE_DRIVER: string;
+    EMAIL_PROVIDER: string;
+    CORS_ORIGINS: string;
+    SITE_URL: string;
+    COOKIE_DOMAIN?: string;
+    RAZORPAY_KEY_ID?: string;
+    RAZORPAY_WEBHOOK_SECRET?: string;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  if (env.STORAGE_DRIVER !== 'r2') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['STORAGE_DRIVER'],
+      message:
+        'must be "r2" in production. Hosts like Render wipe the local disk on every deploy, so uploaded images would vanish.',
+    });
+  }
+
+  if (env.EMAIL_PROVIDER !== 'resend') {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['EMAIL_PROVIDER'],
+      message:
+        'must be "resend" in production. The "log" transport writes password-reset links to the log, where anyone with log access could use them.',
+    });
+  }
+
+  const local = /(^|\/\/)(localhost|127\.0\.0\.1|\[::1\])(:|\/|$)/;
+
+  if (env.CORS_ORIGINS.split(',').some((origin) => local.test(origin.trim()))) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['CORS_ORIGINS'],
+      message:
+        'still lists a localhost origin. List only the storefront, e.g. https://caelens.com.',
+    });
+  }
+
+  if (local.test(env.SITE_URL) || !env.SITE_URL.startsWith('https://')) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['SITE_URL'],
+      message: 'must be the public https:// address of the storefront — email links point at it.',
+    });
+  }
+
+  // The storefront (caelens.com) and the API (api.caelens.com) are different
+  // hosts. A cookie the API sets without a domain belongs to api.caelens.com
+  // alone, so the storefront's server never sees it — and every signed-in
+  // page renders as signed out. Scoping it to the parent domain fixes that.
+  if (!env.COOKIE_DOMAIN) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['COOKIE_DOMAIN'],
+      message:
+        'must be set in production, e.g. "caelens.com", so the storefront on caelens.com can read sessions the API on api.caelens.com sets.',
+    });
+  }
+
+  // Payments are optional (COD-only is a valid launch), but keys without the
+  // webhook secret means prepaid orders that can never be confirmed.
+  if (env.RAZORPAY_KEY_ID && !env.RAZORPAY_WEBHOOK_SECRET) {
+    ctx.addIssue({
+      code: 'custom',
+      path: ['RAZORPAY_WEBHOOK_SECRET'],
+      message:
+        'is required alongside the Razorpay keys. Without it, a customer whose browser closes after paying is never marked paid.',
+    });
+  }
+}
 
 export function validateEnv(raw: Record<string, unknown>): Env {
   const result = envSchema.safeParse(raw);
