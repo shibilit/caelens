@@ -727,9 +727,9 @@ new database.
 
 ### Known gaps
 
-- **No Content-Security-Policy header.** Next.js's inline scripts and
-  Razorpay's checkout need a nonce-based policy, which is worth doing properly
-  rather than shipping a permissive one that only looks secure.
+- **Razorpay's payment window has not been opened under the
+  Content-Security-Policy** (ADR 0012). Its script loads; opening the window
+  needs test-mode keys. Check it in test mode before launch.
 - **Razorpay has never been contacted.** Everything around it is tested; the
   gateway itself needs test-mode keys.
 - **No coupons** — the PRD lists them for launch but no milestone assigned

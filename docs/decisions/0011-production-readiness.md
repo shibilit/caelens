@@ -88,6 +88,7 @@ notice until it is filled in.
 
 - **Content-Security-Policy.** Next.js inline scripts and Razorpay's checkout
   need a nonce-based policy; a permissive one would only look secure.
+  (Since done: ADR 0012.)
 - **Contacting Razorpay, R2 and Resend.** Each needs the owner's account. The
   code paths are tested with doubles and, for R2, by booting with a full
   configuration.

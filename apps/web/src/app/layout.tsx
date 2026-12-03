@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
+import { connection } from 'next/server';
 
 import { siteUrl } from '@/lib/env';
 
@@ -38,7 +39,14 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Render every page per request. The Content-Security-Policy (proxy.ts)
+  // allows only scripts carrying this request's nonce, and a page built
+  // ahead of time has no request to take one from: its scripts would all be
+  // blocked. Data is still cached — the catalogue and campaign fetches keep
+  // their own revalidate windows — so this costs rendering, not API calls.
+  await connection();
+
   return (
     <html lang="en" className={inter.variable}>
       <body className="bg-caelens-bg text-caelens-cream min-h-dvh font-sans antialiased">

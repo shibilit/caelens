@@ -16,9 +16,6 @@ export const metadata: Metadata = {
   alternates: { canonical: '/lookbook' },
 };
 
-/** In step with the homepage: a campaign published in the dashboard shows here too. */
-export const revalidate = 60;
-
 /**
  * Where a look's button goes: the campaign's own product when it names one,
  * otherwise the campaign's button link, checked like the hero checks it.
