@@ -1,19 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import {
-  Boxes,
-  Image as ImageIcon,
-  LayoutDashboard,
-  Receipt,
-  RotateCcw,
-  Shirt,
-  Tags,
-  Truck,
-  Wallet,
-} from 'lucide-react';
 import type { ReactNode } from 'react';
 
+import { AdminNav } from '@/components/layout/admin-nav';
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { canUseAdmin, getSessionUser } from '@/features/auth/session';
 
@@ -23,18 +13,6 @@ export const metadata: Metadata = {
 };
 
 export const dynamic = 'force-dynamic';
-
-const NAV = [
-  { href: '/admin', label: 'Overview', icon: LayoutDashboard },
-  { href: '/admin/orders', label: 'Orders', icon: Receipt },
-  { href: '/admin/returns', label: 'Returns', icon: RotateCcw },
-  { href: '/admin/payables', label: 'Supplier payables', icon: Wallet },
-  { href: '/admin/products', label: 'Products', icon: Shirt },
-  { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
-  { href: '/admin/catalogue', label: 'Categories & colours', icon: Tags },
-  { href: '/admin/homepage', label: 'Homepage', icon: ImageIcon },
-  { href: '/admin/shipping', label: 'Delivery zones', icon: Truck },
-];
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const user = await getSessionUser();
@@ -55,18 +33,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         </Link>
         <p className="text-caelens-gold mt-1 text-[10px] tracking-[0.25em] uppercase">Dashboard</p>
 
-        <nav className="mt-10 space-y-1">
-          {NAV.map(({ href, label, icon: Icon }) => (
-            <Link
-              key={href}
-              href={href}
-              className="text-caelens-cream/65 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors hover:bg-white/5 hover:text-white"
-            >
-              <Icon className="size-4" strokeWidth={1.6} aria-hidden />
-              {label}
-            </Link>
-          ))}
-        </nav>
+        <AdminNav />
       </aside>
 
       <div className="min-w-0 flex-1">
