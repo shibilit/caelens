@@ -47,7 +47,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <div className="bg-caelens-bg flex min-h-dvh">
-      <aside className="hidden w-60 shrink-0 border-r border-white/8 p-6 lg:block">
+      {/* Coffee, joined to the top bar: together they frame the page in the
+          brand colour while the work itself stays on off-white. */}
+      <aside className="theme-dark bg-caelens-bg hidden w-60 shrink-0 border-r border-white/8 p-6 lg:block">
         <Link href="/admin" className="text-lg font-semibold tracking-[0.18em] text-white">
           CAELENS
         </Link>

@@ -136,9 +136,10 @@
 }
 
 /*
- * The dark palette, restored for one part of the page: the homepage hero,
- * where white type sits over a photograph and has to stay white. The header
- * joins it while it floats transparently over that photograph.
+ * The dark palette, restored where the brand colour frames the page rather
+ * than holding its content: the storefront header and footer, the homepage
+ * hero (white type over a photograph), the sign-in pages, and the dashboard's
+ * top bar and sidebar.
  */
 .theme-dark {
   --color-caelens-bg: #171411;
@@ -146,6 +147,17 @@
   --color-caelens-cream: #f5e9d9;
   --color-white: #ffffff;
   --color-caelens-gold: #dda66d;
+
+  /* And the pale status shades the dark palette was drawn with, so an error
+     or a "saved" on a coffee surface reads as it did before. */
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
   color-scheme: dark;
 }
 

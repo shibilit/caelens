@@ -1,7 +1,12 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 
-/** Centred card used by every sign-in, registration and recovery page. */
+/**
+ * Centred card used by every sign-in, registration and recovery page.
+ *
+ * Coffee, like the header and footer around it: signing in is a moment of
+ * entering the brand, and the gold glow and glass card were drawn for it.
+ */
 export function AuthShell({
   title,
   subtitle,
@@ -14,7 +19,7 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <main className="relative flex min-h-dvh items-center justify-center px-6 py-32">
+    <main className="theme-dark bg-caelens-bg relative flex min-h-dvh items-center justify-center px-6 py-32">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(221,166,109,0.14),transparent_62%)]"
