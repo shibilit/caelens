@@ -12,6 +12,7 @@ import { createPrismaClient } from '../src/client';
 import { UserRole } from '../src/generated/prisma/enums';
 import { seedCampaigns } from './seeds/campaigns';
 import { seedCatalogue } from './seeds/catalogue';
+import { seedShipping } from './seeds/shipping';
 
 const prisma = createPrismaClient();
 
@@ -32,6 +33,8 @@ async function main(): Promise<void> {
     await seedCatalogue(prisma);
     console.log('');
     await seedCampaigns(prisma);
+    console.log('');
+    await seedShipping(prisma);
   }
 }
 

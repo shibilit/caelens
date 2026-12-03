@@ -1,0 +1,168 @@
+'use client';
+
+import { publicApiUrl } from '@/lib/env';
+import type {
+  Address,
+  AddressInput,
+  CartLinePayload,
+  CheckoutQuote,
+  Order,
+  PaymentMethod,
+  QuoteAdjustment,
+} from './types';
+
+/** An API error with the message the API wrote for a person. */
+export class CheckoutError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    /** Set when the bag changed under the shopper mid-checkout. */
+    readonly adjustments?: QuoteAdjustment[],
+  ) {
+    super(message);
+    this.name = 'CheckoutError';
+  }
+}
+
+async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}): Promise<T> {
+  const { json, headers, ...rest } = init;
+
+  const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
+    // Carries the session cookie when there is one. Checkout works either
+    // way — with it the order is filed against the account, without it the
+    // order is a guest's.
+    credentials: 'include',
+    ...rest,
+    headers: {
+      accept: 'application/json',
+      ...(json !== undefined ? { 'content-type': 'application/json' } : {}),
+      ...headers,
+    },
+    ...(json !== undefined ? { body: JSON.stringify(json) } : {}),
+  });
+
+  if (response.status === 204) return undefined as T;
+
+  const payload: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    const body = (payload ?? {}) as {
+      message?: string | string[];
+      adjustments?: QuoteAdjustment[];
+    };
+
+    throw new CheckoutError(
+      // Validation failures arrive as an array of messages; the first is the
+      // one worth putting in front of a shopper.
+      Array.isArray(body.message)
+        ? (body.message[0] ?? 'Something went wrong.')
+        : (body.message ?? `Request failed with status ${response.status}`),
+      response.status,
+      body.adjustments,
+    );
+  }
+
+  return payload as T;
+}
+
+export async function quoteCheckout(input: {
+  items: CartLinePayload[];
+  postalCode?: string;
+  paymentMethod?: PaymentMethod;
+}): Promise<CheckoutQuote> {
+  return call<CheckoutQuote>('/checkout/quote', { method: 'POST', json: input });
+}
+
+export async function placeOrder(input: {
+  items: CartLinePayload[];
+  paymentMethod: PaymentMethod;
+  addressId?: string;
+  address?: AddressInput;
+  contactEmail: string;
+  contactPhone: string;
+  customerNote?: string;
+  saveAddress?: boolean;
+  idempotencyKey: string;
+}): Promise<Order> {
+  return call<Order>('/orders', { method: 'POST', json: input });
+}
+
+export interface CheckoutSession {
+  keyId: string;
+  gatewayOrderId: string;
+  amountPaise: number;
+  currency: string;
+  orderNumber: string;
+  contactEmail: string;
+  contactPhone: string;
+}
+
+/** Opens a gateway order so Checkout can be brought up for it. */
+export async function startPayment(orderNumber: string): Promise<CheckoutSession> {
+  return call<CheckoutSession>('/payments/checkout-session', {
+    method: 'POST',
+    json: { orderNumber },
+  });
+}
+
+/**
+ * Reports a completed Checkout payment.
+ *
+ * `razorpay_order_id` is deliberately not sent. The server verifies the
+ * signature against the order id it stored, so a caller cannot supply both
+ * halves of a matched pair.
+ */
+export async function confirmPayment(input: {
+  orderNumber: string;
+  razorpayPaymentId: string;
+  razorpaySignature: string;
+}): Promise<{ status: string; orderNumber: string }> {
+  return call('/payments/confirm', { method: 'POST', json: input });
+}
+
+export async function listAddresses(): Promise<Address[]> {
+  return call<Address[]>('/addresses');
+}
+
+export async function saveAddress(input: AddressInput): Promise<Address> {
+  return call<Address>('/addresses', { method: 'POST', json: input });
+}
+
+export async function updateAddress(id: string, input: AddressInput): Promise<Address> {
+  return call<Address>(`/addresses/${id}`, { method: 'PATCH', json: input });
+}
+
+export async function makeAddressDefault(id: string): Promise<Address> {
+  return call<Address>(`/addresses/${id}/default`, { method: 'POST' });
+}
+
+export async function removeAddress(id: string): Promise<void> {
+  await call<void>(`/addresses/${id}`, { method: 'DELETE' });
+}
+
+export async function cancelOrder(orderNumber: string, reason?: string): Promise<Order> {
+  return call<Order>(`/orders/${orderNumber}/cancel`, { method: 'POST', json: { reason } });
+}
+
+/** Cancellation for a guest, who has a tracking token instead of a session. */
+export async function cancelTrackedOrder(token: string, reason?: string): Promise<Order> {
+  return call<Order>(`/orders/tracked/cancel?token=${encodeURIComponent(token)}`, {
+    method: 'POST',
+    json: { reason },
+  });
+}
+
+export async function trackOrder(orderNumber: string, contactEmail: string): Promise<Order> {
+  return call<Order>('/orders/track', { method: 'POST', json: { orderNumber, contactEmail } });
+}
+
+/**
+ * A key that identifies this attempt to place an order.
+ *
+ * Generated once when the checkout form mounts and reused for every retry, so
+ * a double-click, a flaky connection or an impatient refresh cannot place two
+ * orders. A new key is only minted for a genuinely new attempt.
+ */
+export function newIdempotencyKey(): string {
+  return `co-${crypto.randomUUID()}`;
+}

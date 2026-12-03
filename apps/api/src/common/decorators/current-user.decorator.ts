@@ -15,3 +15,17 @@ export const CurrentUser = createParamDecorator(
     return request.user;
   },
 );
+
+/**
+ * Injects the authenticated user, or null.
+ *
+ * For routes that serve both a signed-in customer and a guest — checkout,
+ * order tracking — where who is calling changes what is recorded but not
+ * whether the request is allowed.
+ */
+export const OptionalUser = createParamDecorator(
+  (_data: unknown, context: ExecutionContext): AuthenticatedUser | null => {
+    const request = context.switchToHttp().getRequest<{ user?: AuthenticatedUser }>();
+    return request.user ?? null;
+  },
+);

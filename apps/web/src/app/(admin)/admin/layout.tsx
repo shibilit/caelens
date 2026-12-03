@@ -1,7 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { Boxes, Image as ImageIcon, LayoutDashboard, Shirt, Tags } from 'lucide-react';
+import {
+  Boxes,
+  Image as ImageIcon,
+  LayoutDashboard,
+  Receipt,
+  RotateCcw,
+  Shirt,
+  Tags,
+  Truck,
+  Wallet,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
@@ -16,10 +26,14 @@ export const dynamic = 'force-dynamic';
 
 const NAV = [
   { href: '/admin', label: 'Overview', icon: LayoutDashboard },
+  { href: '/admin/orders', label: 'Orders', icon: Receipt },
+  { href: '/admin/returns', label: 'Returns', icon: RotateCcw },
+  { href: '/admin/payables', label: 'Supplier payables', icon: Wallet },
   { href: '/admin/products', label: 'Products', icon: Shirt },
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { href: '/admin/catalogue', label: 'Categories & colours', icon: Tags },
   { href: '/admin/homepage', label: 'Homepage', icon: ImageIcon },
+  { href: '/admin/shipping', label: 'Delivery zones', icon: Truck },
 ];
 
 export default async function AdminLayout({ children }: { children: ReactNode }) {

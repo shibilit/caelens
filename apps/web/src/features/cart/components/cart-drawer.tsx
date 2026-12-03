@@ -6,7 +6,6 @@ import { Minus, Plus, ShoppingBag, Trash2, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { formatPaise } from '@caelens/shared';
 
-import { Alert } from '@/components/ui/alert';
 import { ButtonLink } from '@/components/ui/button';
 import { countItems, subtotal, useCart, MAX_PER_LINE } from '@/features/cart/store';
 
@@ -170,11 +169,11 @@ export function CartDrawer() {
                 Delivery and any discounts are calculated at checkout.
               </p>
 
-              <Alert tone="info">
-                Checkout arrives in milestone 6. Your bag is saved in this browser until then.
-              </Alert>
+              <ButtonLink href="/checkout" onClick={close} className="w-full">
+                Checkout
+              </ButtonLink>
 
-              <ButtonLink href="/cart" onClick={close} className="w-full">
+              <ButtonLink href="/cart" variant="outline" onClick={close} className="w-full">
                 View the full bag
               </ButtonLink>
             </footer>

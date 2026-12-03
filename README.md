@@ -15,8 +15,8 @@ Built as a **modular monolith**: one Next.js application (storefront + admin), o
 | **M3**    | Products and inventory                                                      | **Complete** |
 | **M4**    | Storefront and 3D foundation                                                | **Complete** |
 | **M5**    | Dynamic campaign system                                                     | **Complete** |
-| M6        | Checkout and orders                                                         | Not started  |
-| M7        | Payment and supplier workflow                                               | Not started  |
+| **M6**    | Checkout and orders                                                         | **Complete** |
+| **M7**    | Payment and supplier workflow                                               | **Complete** |
 | M8        | Production and launch                                                       | Not started  |
 
 Nothing in this repository processes real payments or real orders yet.
@@ -175,8 +175,21 @@ on every request.
 password, or leave it unset and the seed generates one and prints it once. An
 existing administrator's password is never overwritten.
 
-Transactional email arrives in M6. Until then the reset link is written to the API
-log rather than sent, so recovery can be exercised end to end.
+Lost it? `pnpm db:admin:password` sets a new one and revokes every existing
+session. **Development only** — it refuses to run with `NODE_ENV=production`,
+where the password-reset flow is the way, because that proves the person asking
+can read the mailbox.
+
+Transactional email is not wired up yet. Until it is, the reset link is written to
+the API log rather than sent, so recovery can be exercised end to end.
+
+### If `localhost` resolves to IPv6 first
+
+Browsing the storefront at `127.0.0.1:3000` while the API answers on `localhost`
+breaks sign-in twice over: the origin is not in `CORS_ORIGINS`, and session
+cookies set for one host are not sent to the other. `.env.example` therefore
+allows both origins. If you browse at `127.0.0.1`, point `NEXT_PUBLIC_API_URL`
+at `127.0.0.1` too, so the cookie and the page share a host.
 
 ---
 
@@ -397,6 +410,95 @@ on the homepage?" is otherwise guesswork.
 
 ---
 
+## Checkout and orders
+
+### The browser never names a price
+
+The bag lives in `localStorage` and holds a snapshot of each line. That snapshot
+is for display. `POST /checkout/quote` and `POST /orders` accept a variant id
+and a quantity and nothing else — every name, size, colour and price is read
+from the catalogue inside the request.
+
+A bag can send `displayedUnitPricePaise`. It is compared and never used in
+arithmetic, so the shopper can be told "the price has gone up since you added
+it" rather than finding out at the bank.
+
+Where the server's answer differs from what the shopper had, the difference is
+shown. Placing an order with a stale bag is refused with a `409` listing
+exactly what changed, and the checkout re-prices itself.
+
+### Stock is held, not moved
+
+Buying does not decrement stock. An `InventoryReservation` sets it aside, and
+what anyone may buy is `stockQuantity` minus live holds. Stock leaves at
+dispatch, when the holds become `InventoryMovement` rows in the same
+transaction as the status change — so a cancelled order needs no compensating
+correction, it simply releases.
+
+Three things stop overselling: a `SELECT … FOR UPDATE` on the variant rows
+during placement (which is what actually serialises two shoppers racing for the
+last piece), a database trigger that refuses a hold exceeding stock (which
+catches an application bug), and a unique index per order and variant (which
+stops a retry double-reserving).
+
+An unpaid prepaid hold lapses after 30 minutes, and lapsed holds are released
+inside the next placement transaction for those variants — not by a scheduled
+sweep that has to be running.
+
+### Five states, kept apart
+
+| State            | Where                   | M6  |
+| ---------------- | ----------------------- | --- |
+| Order status     | `orders.status`         | ✅  |
+| Customer payment | `orders.payment_status` | ✅  |
+| Shipment         | `shipments`             | M7  |
+| Supplier payable | `supplier_payables`     | M7  |
+| Return / refund  | `returns`               | M7  |
+
+A cash-on-delivery order is `CONFIRMED` and unpaid from the moment it is placed.
+A prepaid order is `PENDING` and unpaid until a verified gateway event in M7.
+The dashboard can record cash collected on a COD order; it **cannot** mark a
+prepaid order paid, because a button that overrides the gateway is a button for
+marking unpaid orders paid.
+
+`RETURNED` is unreachable by a plain status change — a return has to restock and
+refund, which is M7's job.
+
+### Order numbers
+
+`CL-2612-00001` — the month, so a number read over the phone places the order in
+time, and a serial from a Postgres sequence, so two orders placed in the same
+millisecond cannot share one.
+
+### Guests
+
+Checking out never creates an account. A guest order carries a SHA-256 hash of a
+random tracking token, never the token, and that token is both how they reopen
+the order and how they cancel it. The second route is `/track-order`: the order
+number and the email it was sent to, rate-limited to five attempts a minute,
+with one message for a wrong number and a wrong email alike.
+
+### Delivery zones
+
+`/admin/shipping` holds what delivery costs by PIN code, how long it takes and
+whether cash on delivery is offered. A PIN code matches the zone with the
+longest matching prefix, so a city zone beats a state one; one zone is the
+catch-all and cannot be deleted. **The seeded rates are placeholders** — confirm
+them against the courier agreement before taking real orders.
+
+### Routes
+
+| Route                                   | Who                                     |
+| --------------------------------------- | --------------------------------------- |
+| `/checkout`                             | anyone, signed in or not                |
+| `/orders/[orderNumber]`                 | the customer, or a guest with `?token=` |
+| `/track-order`                          | anyone, with a number and an email      |
+| `/account/orders`, `/account/addresses` | the signed-in customer                  |
+| `/admin/orders`, `/admin/orders/[id]`   | staff and administrators                |
+| `/admin/shipping`                       | staff and administrators                |
+
+---
+
 ## The bag
 
 Add to bag works from any product page. The bag lives in this browser
@@ -408,6 +510,100 @@ the bag still reads correctly if a product is renamed or repriced while the
 shopper is away. **The snapshot is for display only.** M6's checkout
 revalidates every price and stock level against the database before an order
 exists, because a price held in a browser is a price the customer can edit.
+
+---
+
+## Payment
+
+**Not yet connected to Razorpay.** Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`
+and `RAZORPAY_WEBHOOK_SECRET` to turn it on; until then prepaid checkout says
+so and offers cash on delivery. Everything below is built and tested locally,
+but has never spoken to the real gateway.
+
+### An order is paid because the gateway said so
+
+Nothing else sets `paymentStatus` to PAID. Two things carry that news — the
+signed Checkout callback and a signed webhook — and both land in one function
+which **re-reads the payment from Razorpay's API** rather than believing the
+figures in either message. So a replayed callback says nothing new, a forged
+amount is ignored, and events arriving out of order cannot walk a payment
+backwards.
+
+Two different secrets, and the config refuses them being equal:
+
+| Signature         | Over                   | With                      |
+| ----------------- | ---------------------- | ------------------------- |
+| Webhook           | the raw request bytes  | `RAZORPAY_WEBHOOK_SECRET` |
+| Checkout callback | `order_id\|payment_id` | `RAZORPAY_KEY_SECRET`     |
+
+The callback does **not** accept `razorpay_order_id` — a caller who supplies
+both the order id and the signature supplies a matched pair of their own
+making. The order id is read from our own `payments` table.
+
+### Webhooks
+
+Written to `webhook_events` keyed on Razorpay's `x-razorpay-event-id` before
+anything acts on them, so at-least-once delivery increments a counter instead
+of refunding twice. An unverified body is rejected with a 401 and **not**
+stored. The endpoint is at `POST /api/v1/webhooks/razorpay`.
+
+### Refunds
+
+The row is written before the gateway is called, so a timeout leaves a pending
+refund somebody can chase. Its id derives the `X-Refund-Idempotency` key, so a
+retry joins the original instead of paying out twice. Refunded totals are
+summed from rows, never accumulated.
+
+---
+
+## Suppliers and fulfilment
+
+CAELENS dropships through one supplier and is paid by the customer before
+paying the supplier. The states that follow from that are kept apart on
+purpose.
+
+### The chain
+
+`/admin/orders/[id]` carries the supplier panel: request a dispatch, record
+the supplier confirming and packing it, hand it to the courier, then follow it
+to the door.
+
+Two moments cost something, and the panel says so before you click:
+
+- **Handing it to the courier** commits the stock. Reservations become
+  inventory movements, the catalogue count drops, and the order can no longer
+  be cancelled.
+- **Delivery** makes the supplier's payable eligible.
+
+### A supplier is owed on delivery — not on payment
+
+`/admin/payables` is the ledger. A payable is created PENDING at dispatch and
+becomes ELIGIBLE when the parcel is confirmed delivered. **The customer's
+payment is never consulted.** Settling anything not eligible is refused, by
+name and with the reason.
+
+The settlement amount is summed from the payables it covers, not supplied —
+a transfer whose total disagrees with what it covers is a reconciliation
+nobody can close. Hold a payable with a reason (the database insists on one),
+deduct for damage, or pass a courier charge back.
+
+A dispatch raised before cost prices are recorded would produce a ₹0 payable,
+which looks like a closed account. It is held with a reason instead, and the
+dashboard warns before the dispatch goes out.
+
+### Returns
+
+`/admin/returns`. Agree, receive, inspect, then refund — in that order,
+enforced by the state machine. Nothing is refunded before somebody has seen
+what arrived, and approval cannot be withdrawn once given.
+
+Only an item marked **good** goes back into stock, once; the database refuses
+the row otherwise. A damaged return puts the supplier's payable on hold
+automatically, and deciding the deduction stays a person's job.
+
+Return to origin cancels the payable — the goods went back to the supplier —
+and flags that a prepaid customer is owed a refund. It does not issue one:
+that would be trusting a courier feed with the till.
 
 ---
 
@@ -517,6 +713,7 @@ Run from the repository root.
 | `pnpm db:generate`              | Regenerate the Prisma client                                    |
 | `pnpm db:studio`                | Open Prisma Studio                                              |
 | `pnpm db:seed`                  | Run the seed script                                             |
+| `pnpm db:admin:password`        | Reset the dashboard password (development only)                 |
 | `pnpm db:reset`                 | Drop, recreate and re-migrate (destroys local data)             |
 | `pnpm db:docker:up` / `:down`   | Optional containerised PostgreSQL on 5433                       |
 

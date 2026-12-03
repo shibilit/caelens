@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { formatPaise } from '@caelens/shared';
 
-import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { countItems, subtotal, useCart, MAX_PER_LINE } from '@/features/cart/store';
 
@@ -151,10 +150,14 @@ export function CartPageContents() {
           <span className="text-xl font-semibold text-white">{formatPaise(total)}</span>
         </div>
 
-        <Alert tone="info">
-          Checkout arrives in milestone 6, with Razorpay and cash on delivery. Your bag is saved in
-          this browser until then.
-        </Alert>
+        <ButtonLink href="/checkout" className="w-full justify-center">
+          Checkout
+        </ButtonLink>
+
+        <p className="text-caelens-cream/40 text-xs">
+          Delivery is quoted once you give a PIN code. Prices are confirmed against our catalogue
+          when you place the order.
+        </p>
       </aside>
     </div>
   );
