@@ -1,10 +1,14 @@
 'use client';
 
-import { Check } from 'lucide-react';
+import { Check, Minus, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { formatPaise } from '@caelens/shared';
 
+import { SizeGuide } from '@/components/catalogue/size-guide';
+import { shapeForCategory } from '@/components/home/garment-silhouette';
 import { AddToBag } from '@/features/cart/components/add-to-bag';
+import { MAX_PER_LINE } from '@/features/cart/store';
+import { sizeChartFor } from '@/features/catalogue/size-guide';
 import type { ProductDetail } from '@/features/catalogue/types';
 import { cn } from '@/lib/utils';
 
@@ -24,6 +28,15 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
 
   const [colorSlug, setColorSlug] = useState(colors[0]?.slug ?? '');
   const [size, setSize] = useState<string | null>(null);
+  const [quantity, setQuantity] = useState(1);
+
+  const sizeChart = useMemo(
+    () =>
+      sizeChartFor(shapeForCategory(product.category.slug), [
+        ...new Set(product.variants.map((variant) => variant.size)),
+      ]),
+    [product.category.slug, product.variants],
+  );
 
   const sizesForColor = useMemo(
     () =>
@@ -93,9 +106,18 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
       )}
 
       <fieldset>
-        <legend className="text-caelens-cream/70 text-xs tracking-[0.2em] uppercase">Size</legend>
+        {/* The legend stays the fieldset's first child, or it stops naming the
+            group; it floats left so the guide link can sit on the same line. */}
+        <legend className="text-caelens-cream/70 float-left text-xs tracking-[0.2em] uppercase">
+          Size
+        </legend>
+        {sizeChart && (
+          <div className="flex justify-end">
+            <SizeGuide chart={sizeChart} selectedSize={size} />
+          </div>
+        )}
 
-        <div className="mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+        <div className="clear-both mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
           {sizesForColor.map((option) => (
             <button
               key={option.id}
@@ -132,7 +154,43 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
       </fieldset>
 
       <div className="space-y-3">
-        <AddToBag product={product} variant={selected} />
+        <div className="flex items-center gap-4">
+          <span
+            id="quantity-label"
+            className="text-caelens-cream/70 text-xs tracking-[0.2em] uppercase"
+          >
+            Quantity
+          </span>
+          <div
+            role="group"
+            aria-labelledby="quantity-label"
+            className="flex items-center rounded-lg border border-white/12"
+          >
+            <button
+              type="button"
+              disabled={quantity <= 1}
+              onClick={() => setQuantity((value) => Math.max(1, value - 1))}
+              aria-label="One fewer"
+              className="text-caelens-cream/70 px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
+            >
+              <Minus className="size-3.5" />
+            </button>
+            <span className="min-w-8 text-center text-sm text-white" aria-live="polite">
+              {quantity}
+            </span>
+            <button
+              type="button"
+              disabled={quantity >= MAX_PER_LINE}
+              onClick={() => setQuantity((value) => Math.min(MAX_PER_LINE, value + 1))}
+              aria-label="One more"
+              className="text-caelens-cream/70 px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
+            >
+              <Plus className="size-3.5" />
+            </button>
+          </div>
+        </div>
+
+        <AddToBag product={product} variant={selected} quantity={quantity} />
 
         {selected && (
           <p className="text-caelens-cream/40 text-center font-mono text-xs">{selected.sku}</p>

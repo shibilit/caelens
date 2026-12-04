@@ -278,8 +278,8 @@ deleted — order history in M6 will point at both.
 ### Storefront
 
 `/shop` and `/collections/[slug]` filter by category, colour and size, with sort and
-paging; `/products/[slug]` carries the gallery, size and colour selection, and related
-pieces. Filters live in the URL so a filtered grid can be shared and bookmarked, and
+paging; `/products/[slug]` carries the gallery, size and colour selection, a size
+guide for the kind of garment, quantity, Add to Bag and Buy now, and related pieces. Filters live in the URL so a filtered grid can be shared and bookmarked, and
 paging is plain links so it works before JavaScript loads.
 
 Stock reaches the storefront as a boolean. How many are left is the business's
@@ -519,7 +519,8 @@ used cannot be renamed or deleted — removing it switches it off. See ADR 0013.
 
 Add to bag works from any product page. The bag lives in this browser
 (`localStorage`), opens a drawer when something is added, and has a full page
-at `/cart`.
+at `/cart`. Buy now puts the chosen quantity in the bag — setting it, not
+adding to it, if that size is already there — and goes straight to checkout.
 
 Each line holds a snapshot of what was shown — name, size, colour, price — so
 the bag still reads correctly if a product is renamed or repriced while the
@@ -748,6 +749,9 @@ new database.
   needs test-mode keys. Check it in test mode before launch.
 - **Razorpay has never been contacted.** Everything around it is tested; the
   gateway itself needs test-mode keys.
+- **The size guide's measurements are placeholders** — standard Indian
+  menswear figures in `apps/web/src/features/catalogue/size-guide.ts`. Replace
+  them with the supplier's spec sheet before launch.
 - **Product photography** — the catalogue still renders drawn silhouettes where
   there are no uploaded photographs.
 

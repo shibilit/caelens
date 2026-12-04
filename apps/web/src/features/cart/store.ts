@@ -43,7 +43,11 @@ interface CartState {
    */
   couponCode: string | null;
 
-  add: (line: Omit<CartLine, 'quantity'>, quantity?: number) => void;
+  /**
+   * Adds a line, or more of one already in the bag. Opens the drawer unless
+   * told not to — Buy now goes straight to checkout instead.
+   */
+  add: (line: Omit<CartLine, 'quantity'>, quantity?: number, options?: { open?: boolean }) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   remove: (variantId: string) => void;
   clear: () => void;
@@ -60,7 +64,7 @@ export const useCart = create<CartState>()(
       hydrated: false,
       couponCode: null,
 
-      add: (line, quantity = 1) =>
+      add: (line, quantity = 1, options = {}) =>
         set((state) => {
           const existing = state.lines.find((entry) => entry.variantId === line.variantId);
 
@@ -72,7 +76,7 @@ export const useCart = create<CartState>()(
               )
             : [...state.lines, { ...line, quantity: Math.min(MAX_PER_LINE, quantity) }];
 
-          return { lines, isOpen: true };
+          return { lines, isOpen: options.open ?? true };
         }),
 
       setQuantity: (variantId, quantity) =>
