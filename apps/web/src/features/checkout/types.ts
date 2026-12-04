@@ -72,12 +72,25 @@ export interface DeliveryEstimate {
   codAvailable: boolean;
 }
 
+/** What the server made of a coupon code. */
+export interface CouponQuote {
+  /** As the server reads it: trimmed and upper-case. */
+  code: string;
+  applied: boolean;
+  description: string | null;
+  discountPaise: number;
+  /** Why it did not apply, written for the shopper. */
+  message: string | null;
+}
+
 export interface CheckoutQuote {
   lines: QuoteLine[];
   adjustments: QuoteAdjustment[];
   totals: OrderTotals;
   delivery: DeliveryEstimate | null;
   canPlaceOrder: boolean;
+  /** Null when no code was sent. */
+  coupon: CouponQuote | null;
 }
 
 export interface OrderItem {
@@ -111,6 +124,8 @@ export interface Order {
   contactEmail: string;
   contactPhone: string;
   totals: OrderTotals;
+  /** The coupon the discount came from, if any. */
+  couponCode: string | null;
   paidPaise: number;
   currency: string;
   shippingAddress: {

@@ -193,6 +193,9 @@ model Order {
   subtotalPaise Int @map("subtotal_paise")
   /// Coupons and promotions. Always positive; subtracted from the total.
   discountPaise Int @default(0) @map("discount_paise")
+  /// The coupon's code as typed, frozen with the order: what the invoice and
+  /// the dashboard show, even if the coupon is later changed or switched off.
+  couponCode String? @map("coupon_code") @db.VarChar(32)
   /// Delivery, after any free-shipping threshold.
   shippingPaise Int @default(0) @map("shipping_paise")
   /// Cash-on-delivery handling.
@@ -265,6 +268,7 @@ model Order {
   shipments       Shipment[]
   payable         SupplierPayable?
   returns         Return[]
+  couponRedemption CouponRedemption?
 
   @@index([userId, placedAt])
   @@index([status, placedAt])

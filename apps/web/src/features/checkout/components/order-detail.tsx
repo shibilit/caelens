@@ -230,7 +230,10 @@ export function OrderDetail({
               <Row label="Cash handling" value={formatPaise(order.totals.codFeePaise)} />
             )}
             {order.totals.discountPaise > 0 && (
-              <Row label="Discount" value={`−${formatPaise(order.totals.discountPaise)}`} />
+              <Row
+                label={order.couponCode ? `Coupon ${order.couponCode}` : 'Discount'}
+                value={`−${formatPaise(order.totals.discountPaise)}`}
+              />
             )}
           </dl>
 

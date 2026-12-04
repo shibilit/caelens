@@ -38,6 +38,7 @@ export class CheckoutController {
     return this.checkout.quote(dto.items, {
       postalCode: dto.postalCode,
       paymentMethod: dto.paymentMethod,
+      couponCode: dto.couponCode,
     });
   }
 }

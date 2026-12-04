@@ -36,11 +36,18 @@ interface CartState {
   isOpen: boolean;
   /** False until the persisted bag has been read back. */
   hydrated: boolean;
+  /**
+   * The coupon the shopper typed, as typed. Only a request: the server
+   * decides at every quote whether it applies and what it is worth, so a
+   * code kept here can never discount anything by itself.
+   */
+  couponCode: string | null;
 
   add: (line: Omit<CartLine, 'quantity'>, quantity?: number) => void;
   setQuantity: (variantId: string, quantity: number) => void;
   remove: (variantId: string) => void;
   clear: () => void;
+  setCoupon: (code: string | null) => void;
   open: () => void;
   close: () => void;
 }
@@ -51,6 +58,7 @@ export const useCart = create<CartState>()(
       lines: [],
       isOpen: false,
       hydrated: false,
+      couponCode: null,
 
       add: (line, quantity = 1) =>
         set((state) => {
@@ -84,14 +92,16 @@ export const useCart = create<CartState>()(
       remove: (variantId) =>
         set((state) => ({ lines: state.lines.filter((entry) => entry.variantId !== variantId) })),
 
-      clear: () => set({ lines: [] }),
+      // An order placed empties the bag, and the coupon went with it.
+      clear: () => set({ lines: [], couponCode: null }),
+      setCoupon: (code) => set({ couponCode: code?.trim() ? code.trim() : null }),
       open: () => set({ isOpen: true }),
       close: () => set({ isOpen: false }),
     }),
     {
       name: 'caelens.bag',
       // The drawer should not be open because it was open yesterday.
-      partialize: (state) => ({ lines: state.lines }),
+      partialize: (state) => ({ lines: state.lines, couponCode: state.couponCode }),
       onRehydrateStorage: () => (state) => {
         if (state) state.hydrated = true;
       },

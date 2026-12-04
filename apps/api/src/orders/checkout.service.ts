@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { PaymentMethod, ProductStatus } from '@caelens/database';
 
+import { CouponsService } from '../coupons/coupons.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShippingService, type DeliveryQuote } from '../shipping/shipping.service';
 import type {
@@ -9,7 +10,7 @@ import type {
   QuoteAdjustmentDto,
   QuoteLineDto,
 } from './dto/order.dto';
-import { calculateTotals, type DeliveryTerms } from './pricing';
+import { calculateTotals, subtotalOf, type DeliveryTerms } from './pricing';
 import { ReservationsService } from './reservations.service';
 
 /** Delivery terms when no PIN code has been given yet. */
@@ -39,15 +40,23 @@ export class CheckoutService {
     private readonly prisma: PrismaService,
     private readonly shipping: ShippingService,
     private readonly reservations: ReservationsService,
+    private readonly coupons: CouponsService,
   ) {}
 
   /** The whole checkout answer: lines, what changed, delivery and totals. */
   async quote(
     items: readonly CartLineDto[],
-    options: { postalCode?: string; paymentMethod?: PaymentMethod } = {},
+    options: { postalCode?: string; paymentMethod?: PaymentMethod; couponCode?: string } = {},
   ): Promise<CheckoutQuoteDto> {
     const priced = await this.price(items, options.postalCode);
     const isCashOnDelivery = options.paymentMethod === PaymentMethod.COD;
+
+    // Judged against the goods as priced just now, not anything the browser
+    // said they cost. A blank code is no code.
+    const couponCode = options.couponCode?.trim();
+    const coupon = couponCode
+      ? await this.coupons.preview(couponCode, subtotalOf(priced.lines))
+      : null;
 
     const delivery = priced.delivery;
     const terms: DeliveryTerms = delivery?.serviceable
@@ -64,6 +73,7 @@ export class CheckoutService {
       // A zone that does not offer cash on delivery must not be charged its
       // handling fee for choosing it.
       isCashOnDelivery: isCashOnDelivery && (delivery?.codAvailable ?? false),
+      discountPaise: coupon?.applied ? coupon.discountPaise : 0,
     });
 
     return {
@@ -79,6 +89,7 @@ export class CheckoutService {
             codAvailable: delivery.codAvailable,
           }
         : null,
+      coupon,
       canPlaceOrder:
         priced.lines.length > 0 && (options.postalCode ? Boolean(delivery?.serviceable) : true),
     };

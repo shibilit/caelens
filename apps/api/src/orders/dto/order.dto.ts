@@ -19,6 +19,7 @@ import {
 } from 'class-validator';
 
 import { INDIAN_PHONE, UpsertAddressDto } from '../../addresses/dto/address.dto';
+import { CouponQuoteDto } from '../../coupons/dto/coupon.dto';
 
 /** The most distinct variants one order may contain. */
 const MAX_LINES = 50;
@@ -81,6 +82,16 @@ export class CheckoutQuoteRequestDto {
   @IsOptional()
   @IsEnum(PaymentMethod)
   paymentMethod?: PaymentMethod;
+
+  @ApiPropertyOptional({
+    description:
+      'A coupon code as typed. The server decides whether it applies and what it is worth.',
+    example: 'WELCOME10',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  couponCode?: string;
 }
 
 export class PlaceOrderDto {
@@ -124,6 +135,16 @@ export class PlaceOrderDto {
   @IsString()
   @MaxLength(500)
   customerNote?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'A coupon code as typed. The server decides whether it applies and what it is worth.',
+    example: 'WELCOME10',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(40)
+  couponCode?: string;
 
   @ApiPropertyOptional({
     description:
@@ -270,6 +291,13 @@ export class CheckoutQuoteDto {
   @ApiProperty({ type: DeliveryEstimateDto, nullable: true })
   delivery!: DeliveryEstimateDto | null;
 
+  @ApiProperty({
+    type: CouponQuoteDto,
+    nullable: true,
+    description: 'The coupon sent, applied or not. Null when none was sent.',
+  })
+  coupon!: CouponQuoteDto | null;
+
   @ApiProperty({ description: 'False when nothing orderable is left.' })
   canPlaceOrder!: boolean;
 }
@@ -307,6 +335,8 @@ export class OrderDto {
   @ApiProperty() contactPhone!: string;
 
   @ApiProperty({ type: OrderTotalsDto }) totals!: OrderTotalsDto;
+  @ApiProperty({ nullable: true, description: 'The coupon used, as it was typed in.' })
+  couponCode!: string | null;
   @ApiProperty() paidPaise!: number;
   @ApiProperty() currency!: string;
 

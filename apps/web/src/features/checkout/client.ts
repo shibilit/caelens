@@ -69,6 +69,7 @@ export async function quoteCheckout(input: {
   items: CartLinePayload[];
   postalCode?: string;
   paymentMethod?: PaymentMethod;
+  couponCode?: string;
 }): Promise<CheckoutQuote> {
   return call<CheckoutQuote>('/checkout/quote', { method: 'POST', json: input });
 }
@@ -82,6 +83,7 @@ export async function placeOrder(input: {
   contactPhone: string;
   customerNote?: string;
   saveAddress?: boolean;
+  couponCode?: string;
   idempotencyKey: string;
 }): Promise<Order> {
   return call<Order>('/orders', { method: 'POST', json: input });

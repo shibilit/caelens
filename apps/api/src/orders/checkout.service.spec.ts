@@ -4,6 +4,7 @@ import { CheckoutService } from './checkout.service';
 import type { ReservationsService } from './reservations.service';
 import type { DeliveryQuote, ShippingService } from '../shipping/shipping.service';
 import type { PrismaService } from '../prisma/prisma.service';
+import type { CouponsService } from '../coupons/coupons.service';
 
 /**
  * What the server agrees to sell, against what the browser asked for.
@@ -78,7 +79,22 @@ function buildService({
     }),
   } as unknown as ReservationsService;
 
-  return new CheckoutService(prisma, shipping, reservations);
+  // The coupon service's own rules are tested in coupon-rules.spec.ts. Here
+  // it stands in for "a valid code worth 10% of whatever subtotal it is given",
+  // so the test can see which subtotal the checkout handed it.
+  const coupons = {
+    preview: jest.fn().mockImplementation((code: string, subtotalPaise: number) =>
+      Promise.resolve({
+        code: code.toUpperCase(),
+        applied: true,
+        description: '10% off',
+        discountPaise: Math.floor(subtotalPaise / 10),
+        message: null,
+      }),
+    ),
+  } as unknown as CouponsService;
+
+  return new CheckoutService(prisma, shipping, reservations, coupons);
 }
 
 describe('CheckoutService', () => {
@@ -279,6 +295,35 @@ describe('CheckoutService', () => {
       const quote = await service.quote([{ variantId: 'variant-1', quantity: 1 }]);
 
       expect(quote.lines[0]!.imageUrl).toBe('/uploads/black.webp');
+    });
+  });
+  describe('coupons', () => {
+    it('discounts the catalogue subtotal, not anything the client sent', async () => {
+      const service = buildService();
+
+      const quote = await service.quote(
+        [{ variantId: 'variant-1', quantity: 1, displayedUnitPricePaise: 1 }],
+        { couponCode: 'welcome10' },
+      );
+
+      // 10% of the catalogue's ₹2,990, not of the ₹0.01 the client claimed.
+      expect(quote.coupon).toMatchObject({
+        code: 'WELCOME10',
+        applied: true,
+        discountPaise: 29900,
+      });
+      expect(quote.totals.discountPaise).toBe(29900);
+      expect(quote.totals.totalPaise).toBe(299000 - 29900 + quote.totals.shippingPaise);
+    });
+
+    it('quotes no coupon when none was sent, or only spaces', async () => {
+      const service = buildService();
+
+      expect((await service.quote([{ variantId: 'variant-1', quantity: 1 }])).coupon).toBeNull();
+      expect(
+        (await service.quote([{ variantId: 'variant-1', quantity: 1 }], { couponCode: '   ' }))
+          .coupon,
+      ).toBeNull();
     });
   });
 });

@@ -486,6 +486,21 @@ longest matching prefix, so a city zone beats a state one; one zone is the
 catch-all and cannot be deleted. **The seeded rates are placeholders** — confirm
 them against the courier agreement before taking real orders.
 
+### Coupons
+
+A customer types a code in the bag or at checkout; the server says what it is
+worth, against catalogue prices, and the browser only shows that answer. A
+coupon is a percentage (1–90%, optionally capped) or a fixed amount, with an
+optional minimum bag, start and end, total limit and per-customer limit (one
+by default, matched by email or account, so signing out does not get a second
+use). As the order is placed the coupon row is locked and every limit checked
+again, so two customers racing for the last use cannot both get it. A
+cancelled order gives its use back, and so does an online payment abandoned
+for more than 30 minutes. The order keeps the code it was placed with.
+
+`/admin/coupons` creates, edits and switches them off. A coupon any order has
+used cannot be renamed or deleted — removing it switches it off. See ADR 0013.
+
 ### Routes
 
 | Route                                   | Who                                     |
@@ -496,6 +511,7 @@ them against the courier agreement before taking real orders.
 | `/account/orders`, `/account/addresses` | the signed-in customer                  |
 | `/admin/orders`, `/admin/orders/[id]`   | staff and administrators                |
 | `/admin/shipping`                       | staff and administrators                |
+| `/admin/coupons`                        | staff and administrators                |
 
 ---
 
@@ -732,8 +748,6 @@ new database.
   needs test-mode keys. Check it in test mode before launch.
 - **Razorpay has never been contacted.** Everything around it is tested; the
   gateway itself needs test-mode keys.
-- **No coupons** — the PRD lists them for launch but no milestone assigned
-  them. The order carries a discount column and the totals already take one.
 - **Product photography** — the catalogue still renders drawn silhouettes where
   there are no uploaded photographs.
 

@@ -31,6 +31,8 @@ model User {
   heroAssets          HeroAsset[]
   addresses           Address[]
   orders              Order[]
+  couponsCreated      Coupon[]           @relation("CouponCreatedBy")
+  couponRedemptions   CouponRedemption[]
 
   @@index([role])
   @@index([createdAt])

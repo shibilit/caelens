@@ -10,6 +10,7 @@ import {
   RotateCcw,
   Shirt,
   Tags,
+  Ticket,
   Truck,
   Wallet,
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const NAV = [
   { href: '/admin/inventory', label: 'Inventory', icon: Boxes },
   { href: '/admin/catalogue', label: 'Categories & colours', icon: Tags },
   { href: '/admin/homepage', label: 'Homepage', icon: ImageIcon },
+  { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
   { href: '/admin/shipping', label: 'Delivery zones', icon: Truck },
 ];
 

@@ -218,7 +218,10 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
             <dl className="mt-3 space-y-2 text-sm">
               <Row label="Subtotal" value={formatPaise(order.subtotalPaise)} />
               {order.discountPaise > 0 && (
-                <Row label="Discount" value={`−${formatPaise(order.discountPaise)}`} />
+                <Row
+                  label={order.couponCode ? `Coupon ${order.couponCode}` : 'Discount'}
+                  value={`−${formatPaise(order.discountPaise)}`}
+                />
               )}
               <Row
                 label="Delivery"

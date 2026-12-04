@@ -4,9 +4,62 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import { formatPaise } from '@caelens/shared';
+import { useEffect, useRef, useState } from 'react';
 
 import { Button, ButtonLink } from '@/components/ui/button';
-import { countItems, subtotal, useCart, MAX_PER_LINE } from '@/features/cart/store';
+import { countItems, subtotal, useCart, MAX_PER_LINE, type CartLine } from '@/features/cart/store';
+import { quoteCheckout } from '@/features/checkout/client';
+import type { CouponQuote } from '@/features/checkout/types';
+import { CouponField } from './coupon-field';
+
+/**
+ * What the server makes of the bag's coupon, asked again whenever the bag or
+ * the code changes. The bag page knows no address, so this is the only
+ * thing it asks the server for.
+ */
+function useCouponQuote(lines: CartLine[], code: string | null, hydrated: boolean) {
+  const [result, setResult] = useState<CouponQuote | null>(null);
+  const [checking, setChecking] = useState(false);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const id = ++requestId.current;
+    let cancelled = false;
+
+    // Left to a microtask so the effect body itself sets no state.
+    void Promise.resolve().then(async () => {
+      if (cancelled) return;
+      if (!code || lines.length === 0) {
+        setResult(null);
+        setChecking(false);
+        return;
+      }
+
+      setChecking(true);
+      try {
+        const quote = await quoteCheckout({
+          items: lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+          couponCode: code,
+        });
+        if (id === requestId.current) setResult(quote.coupon);
+      } catch {
+        // Without an answer the code is shown as typed, discounting nothing;
+        // checkout asks again.
+        if (id === requestId.current) setResult(null);
+      } finally {
+        if (id === requestId.current) setChecking(false);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [lines, code, hydrated]);
+
+  // A stale answer about a code that has since been removed is not shown.
+  return { result: code ? result : null, checking };
+}
 
 /**
  * The full bag.
@@ -16,7 +69,8 @@ import { countItems, subtotal, useCart, MAX_PER_LINE } from '@/features/cart/sto
  * own rather than assume the drawer was just open.
  */
 export function CartPageContents() {
-  const { lines, hydrated, setQuantity, remove, clear } = useCart();
+  const { lines, hydrated, setQuantity, remove, clear, couponCode, setCoupon } = useCart();
+  const coupon = useCouponQuote(lines, couponCode, hydrated);
 
   // The bag lives in this browser, so the server cannot know it. Until it has
   // been read back, say nothing rather than claim it is empty.
@@ -35,6 +89,7 @@ export function CartPageContents() {
 
   const count = countItems(lines);
   const total = subtotal(lines);
+  const discount = coupon.result?.applied ? coupon.result.discountPaise : 0;
 
   return (
     <div className="grid gap-12 lg:grid-cols-[1fr_340px] lg:gap-16">
@@ -139,15 +194,33 @@ export function CartPageContents() {
             </dt>
             <dd className="text-white">{formatPaise(total)}</dd>
           </div>
+          {discount > 0 && (
+            <div className="flex items-center justify-between">
+              <dt className="text-caelens-cream/60">Coupon {coupon.result?.code}</dt>
+              <dd className="text-caelens-gold">−{formatPaise(discount)}</dd>
+            </div>
+          )}
           <div className="flex items-center justify-between">
             <dt className="text-caelens-cream/60">Delivery</dt>
             <dd className="text-caelens-cream/45">Calculated at checkout</dd>
           </div>
         </dl>
 
+        <CouponField
+          code={couponCode}
+          result={coupon.result}
+          checking={coupon.checking}
+          onApply={setCoupon}
+          onRemove={() => setCoupon(null)}
+        />
+
         <div className="flex items-center justify-between border-t border-white/8 pt-4">
-          <span className="text-caelens-cream/70 text-sm">Subtotal</span>
-          <span className="text-xl font-semibold text-white">{formatPaise(total)}</span>
+          <span className="text-caelens-cream/70 text-sm">
+            {discount > 0 ? 'Before delivery' : 'Subtotal'}
+          </span>
+          <span className="text-xl font-semibold text-white">
+            {formatPaise(Math.max(0, total - discount))}
+          </span>
         </div>
 
         <ButtonLink href="/checkout" className="w-full justify-center">

@@ -53,6 +53,8 @@ export interface AdminOrderDetail {
 
   subtotalPaise: number;
   discountPaise: number;
+  /** The coupon the discount came from, if any. */
+  couponCode: string | null;
   shippingPaise: number;
   codFeePaise: number;
   taxPaise: number;

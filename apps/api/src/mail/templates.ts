@@ -103,6 +103,8 @@ export interface MailOrder {
   shippingPaise: number;
   codFeePaise: number;
   discountPaise: number;
+  /** The coupon the discount came from, named beside it. */
+  couponCode?: string | null;
   totalPaise: number;
   shipTo: { fullName: string; line1: string; city: string; state: string; postalCode: string };
   estimatedMinDays: number | null;
@@ -133,7 +135,12 @@ function itemsTable(order: MailOrder): { text: string; html: string } {
       ? [['Cash handling', rupees(order.codFeePaise)] as [string, string]]
       : []),
     ...(order.discountPaise > 0
-      ? [['Discount', `−${rupees(order.discountPaise)}`] as [string, string]]
+      ? [
+          [
+            order.couponCode ? `Coupon ${order.couponCode}` : 'Discount',
+            `−${rupees(order.discountPaise)}`,
+          ] as [string, string],
+        ]
       : []),
   ];
 

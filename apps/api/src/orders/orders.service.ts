@@ -19,13 +19,14 @@ import { AddressesService } from '../addresses/addresses.service';
 import { ConfigService } from '@nestjs/config';
 
 import { AuditService } from '../audit/audit.service';
+import { CouponsService } from '../coupons/coupons.service';
 import { MailService } from '../mail/mail.service';
 import { orderPlacedMail, type MailOrder } from '../mail/templates';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShippingService } from '../shipping/shipping.service';
 import { CheckoutService } from './checkout.service';
 import type { OrderDto, OrderSummaryDto, PlaceOrderDto } from './dto/order.dto';
-import { calculateTotals, formatOrderNumber } from './pricing';
+import { calculateTotals, formatOrderNumber, subtotalOf } from './pricing';
 import { ReservationsService } from './reservations.service';
 import type { TxClient } from './tx';
 
@@ -75,6 +76,7 @@ export class OrdersService {
     private readonly audit: AuditService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
+    private readonly coupons: CouponsService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -173,6 +175,16 @@ export class OrdersService {
           });
         }
 
+        // The coupon is judged here, against the goods as just priced and
+        // with its row locked, and the customer is now known — so this is
+        // where the per-customer limit is enforced, and where two checkouts
+        // for the last use of a limited coupon are put in a queue.
+        const customer = { userId, email: dto.contactEmail.trim().toLowerCase() };
+        const couponCode = dto.couponCode?.trim();
+        const coupon = couponCode
+          ? await this.coupons.reserve(tx, couponCode, subtotalOf(priced.lines), customer)
+          : null;
+
         const totals = calculateTotals({
           lines: priced.lines,
           delivery: {
@@ -181,6 +193,7 @@ export class OrdersService {
             codFeePaise: delivery.codFeePaise,
           },
           isCashOnDelivery,
+          discountPaise: coupon?.discountPaise ?? 0,
         });
 
         const orderNumber = await nextOrderNumber(tx);
@@ -200,6 +213,7 @@ export class OrdersService {
 
             subtotalPaise: totals.subtotalPaise,
             discountPaise: totals.discountPaise,
+            couponCode: totals.discountPaise > 0 ? (coupon?.code ?? null) : null,
             shippingPaise: totals.shippingPaise,
             codFeePaise: totals.codFeePaise,
             taxPaise: totals.taxPaise,
@@ -244,6 +258,15 @@ export class OrdersService {
           },
         });
 
+        if (coupon && totals.discountPaise > 0) {
+          await this.coupons.recordRedemption(
+            tx,
+            { ...coupon, discountPaise: totals.discountPaise },
+            created.id,
+            customer,
+          );
+        }
+
         await this.reservations.hold(
           tx,
           created.id,
@@ -287,6 +310,7 @@ export class OrdersService {
         totalPaise: order.totalPaise,
         paymentMethod: order.paymentMethod,
         isGuest: userId === null,
+        couponCode: order.couponCode,
       },
       ipAddress: context.ipAddress,
     });
@@ -664,6 +688,7 @@ export class OrdersService {
       shippingPaise: order.shippingPaise,
       codFeePaise: order.codFeePaise,
       discountPaise: order.discountPaise,
+      couponCode: order.couponCode,
       totalPaise: order.totalPaise,
       shipTo: {
         fullName: order.shipFullName,
@@ -780,6 +805,7 @@ function toOrderDto(order: OrderWithDetail): OrderDto {
     paymentMethod: order.paymentMethod,
     contactEmail: order.contactEmail,
     contactPhone: order.contactPhone,
+    couponCode: order.couponCode,
     totals: {
       subtotalPaise: order.subtotalPaise,
       discountPaise: order.discountPaise,

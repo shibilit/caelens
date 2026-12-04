@@ -7,6 +7,7 @@ import type { ReservationsService } from './reservations.service';
 import type { AddressesService } from '../addresses/addresses.service';
 import type { ConfigService } from '@nestjs/config';
 
+import type { CouponsService } from '../coupons/coupons.service';
 import type { AuditService } from '../audit/audit.service';
 import type { MailService } from '../mail/mail.service';
 import type { PrismaService } from '../prisma/prisma.service';
@@ -105,6 +106,7 @@ function buildService(current: ReturnType<typeof order> | null) {
     { record: jest.fn() } as unknown as AuditService,
     { send: jest.fn().mockResolvedValue(true) } as unknown as MailService,
     { get: jest.fn((_key: string, fallback?: unknown) => fallback) } as unknown as ConfigService,
+    {} as CouponsService,
   );
 
   return { service, commit, release, events, updates };

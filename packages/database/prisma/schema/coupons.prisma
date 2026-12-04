@@ -1,0 +1,97 @@
+// -----------------------------------------------------------------------------
+// Coupons (PRD §4.5, §8)
+// -----------------------------------------------------------------------------
+
+enum CouponKind {
+  /// A percentage of the goods, optionally capped in rupees.
+  PERCENT
+  /// A fixed amount off the goods.
+  FIXED
+
+  @@map("coupon_kind")
+}
+
+/// A code a customer types at the bag or checkout.
+///
+/// A coupon only ever discounts the goods. Delivery and the cash-on-delivery
+/// fee are untouched, and the free-delivery threshold is judged before the
+/// discount, so a coupon can never quietly take free delivery away.
+model Coupon {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  /// What the customer types. Stored upper-case and matched upper-case, so
+  /// "welcome10" and "WELCOME10" are the same coupon.
+  code String @unique @db.VarChar(32)
+
+  /// Shown to the customer when it applies: "10% off your first order".
+  description String @db.VarChar(160)
+
+  kind CouponKind
+
+  /// PERCENT only: 1 to 90.
+  percentOff       Int? @map("percent_off")
+  /// FIXED only: paise off.
+  amountOffPaise   Int? @map("amount_off_paise")
+  /// PERCENT only, optional: the most it can take off, in paise.
+  maxDiscountPaise Int? @map("max_discount_paise")
+
+  /// The goods must come to at least this, in paise, before the discount.
+  minSubtotalPaise Int @default(0) @map("min_subtotal_paise")
+
+  /// Open-ended at either end when null.
+  startsAt DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt   DateTime? @map("ends_at") @db.Timestamptz(3)
+
+  /// How many orders may use it in total. Null for no limit.
+  usageLimit       Int? @map("usage_limit")
+  /// How many orders one customer may use it on. Null for no limit.
+  /// Customers are matched by account and by email, so checking out as a
+  /// guest does not reset the count.
+  perCustomerLimit Int? @default(1) @map("per_customer_limit")
+
+  /// Switched off by staff. Kept rather than deleted once used, because
+  /// orders point at it.
+  isActive Boolean @default(true) @map("is_active")
+
+  createdById String?  @map("created_by_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  createdBy   User?              @relation("CouponCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  redemptions CouponRedemption[]
+
+  @@index([isActive])
+  @@map("coupons")
+}
+
+/// One order's use of a coupon.
+///
+/// Written in the same transaction as the order, with the coupon row locked,
+/// so two checkouts cannot both take the last use. A redemption stops
+/// counting towards the limits by itself when its order is cancelled, or is
+/// a prepaid order whose payment never arrived inside the hold window — the
+/// same rule the stock holds follow, with no sweep that has to be running.
+model CouponRedemption {
+  id       String @id @default(uuid(7)) @db.Uuid
+  couponId String @map("coupon_id") @db.Uuid
+  /// One coupon per order.
+  orderId  String @unique @map("order_id") @db.Uuid
+
+  /// Who used it: the account when signed in, and always the order's email.
+  userId String? @map("user_id") @db.Uuid
+  email  String  @db.VarChar(320)
+
+  /// Paise, as taken off this order.
+  discountPaise Int @map("discount_paise")
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  coupon Coupon @relation(fields: [couponId], references: [id], onDelete: Restrict)
+  order  Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  user   User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([couponId])
+  @@index([couponId, userId])
+  @@index([couponId, email])
+  @@map("coupon_redemptions")
+}

@@ -11,6 +11,7 @@ import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
+import { CouponField } from '@/features/cart/components/coupon-field';
 import { useCart, type CartLine } from '@/features/cart/store';
 import {
   CheckoutError,
@@ -52,7 +53,7 @@ interface Props {
  */
 export function CheckoutForm({ user, savedAddresses }: Props) {
   const router = useRouter();
-  const { lines, hydrated, setQuantity, remove, clear } = useCart();
+  const { lines, hydrated, setQuantity, remove, clear, couponCode, setCoupon } = useCart();
 
   const [addressId, setAddressId] = useState<string>(
     () => savedAddresses.find((entry) => entry.isDefault)?.id ?? savedAddresses[0]?.id ?? '',
@@ -112,6 +113,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
         items: payload,
         postalCode: /^[1-9][0-9]{5}$/.test(postalCode) ? postalCode : undefined,
         paymentMethod: effectiveMethod,
+        couponCode: couponCode ?? undefined,
       });
 
       if (id !== requestId.current) return;
@@ -132,7 +134,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
     } finally {
       if (id === requestId.current) setQuoting(false);
     }
-  }, [payload, postalCode, effectiveMethod, setQuantity, remove]);
+  }, [payload, postalCode, effectiveMethod, couponCode, setQuantity, remove]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -191,6 +193,11 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
         contactPhone: contactPhone.trim(),
         customerNote: customerNote.trim() || undefined,
         saveAddress: useNewAddress && Boolean(user) && saveAddress,
+        // Only a code the last quote accepted. One it refused stays in the
+        // bag, with its reason showing, in case the bag grows to fit it; it
+        // is not sent to fail the order. The server checks this one again —
+        // including whether this email has used it before.
+        couponCode: quote?.coupon?.applied ? quote.coupon.code : undefined,
         idempotencyKey,
       });
 
@@ -439,6 +446,14 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           ))}
         </ul>
 
+        <CouponField
+          code={couponCode}
+          result={quote?.coupon ?? null}
+          checking={quoting}
+          onApply={setCoupon}
+          onRemove={() => setCoupon(null)}
+        />
+
         <dl className="space-y-2 border-t border-white/8 pt-4 text-sm">
           <Row label="Subtotal" value={formatPaise(totals?.subtotalPaise ?? 0)} />
 
@@ -458,7 +473,10 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           )}
 
           {Boolean(totals?.discountPaise) && (
-            <Row label="Discount" value={`−${formatPaise(totals!.discountPaise)}`} />
+            <Row
+              label={quote?.coupon?.applied ? `Coupon ${quote.coupon.code}` : 'Discount'}
+              value={`−${formatPaise(totals!.discountPaise)}`}
+            />
           )}
         </dl>
 
