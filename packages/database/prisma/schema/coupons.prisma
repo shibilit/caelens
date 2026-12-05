@@ -53,6 +53,11 @@ model Coupon {
   /// orders point at it.
   isActive Boolean @default(true) @map("is_active")
 
+  /// Advertised in the homepage's promotional banner while it is live. At
+  /// most one coupon at a time — enforced by a partial unique index in the
+  /// migration, so promoting one is a swap, never two banners.
+  featuredOnHomepage Boolean @default(false) @map("featured_on_homepage")
+
   createdById String?  @map("created_by_id") @db.Uuid
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)

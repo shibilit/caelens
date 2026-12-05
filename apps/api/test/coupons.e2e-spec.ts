@@ -46,6 +46,8 @@ describe('Coupons (e2e)', () => {
 
   let shopper = '';
   let admin = '';
+  /** The dev database's own homepage coupon, if any, to restore afterwards. */
+  let featuredBefore: string | null = null;
 
   const created = {
     categoryId: '',
@@ -132,6 +134,8 @@ describe('Coupons (e2e)', () => {
     }
 
     shopper = await registerAndSignIn(email('shopper'));
+    featuredBefore =
+      (await prisma.coupon.findFirst({ where: { featuredOnHomepage: true } }))?.id ?? null;
 
     await registerAndSignIn(email('admin'));
     await prisma.user.update({ where: { email: email('admin') }, data: { role: UserRole.ADMIN } });
@@ -139,6 +143,18 @@ describe('Coupons (e2e)', () => {
   });
 
   afterAll(async () => {
+    // Give the homepage banner back to whichever coupon had it before.
+    if (featuredBefore) {
+      await prisma.coupon.updateMany({
+        where: { featuredOnHomepage: true, id: { not: featuredBefore } },
+        data: { featuredOnHomepage: false },
+      });
+      await prisma.coupon.update({
+        where: { id: featuredBefore },
+        data: { featuredOnHomepage: true },
+      });
+    }
+
     // Orders first (their redemptions go with them), then the coupons they used.
     await prisma.order.deleteMany({
       where: { contactEmail: { endsWith: `-${RUN}@example.test` } },
@@ -449,6 +465,76 @@ describe('Coupons (e2e)', () => {
         .set('Cookie', admin)
         .expect(200);
       expect(removed.body).toEqual({ deleted: false });
+    });
+  });
+
+  describe('the homepage banner shows one live coupon', () => {
+    const featured = async () =>
+      bodyOf<{ coupon: Record<string, unknown> | null }>(
+        await request(app.getHttpServer()).get('/api/v1/coupons/featured').expect(200),
+      ).coupon;
+
+    const save = (id: string | null, name: string, extra: object = {}) => {
+      const body = {
+        code: code(name),
+        description: `${name} on the homepage`,
+        kind: 'PERCENT',
+        percentOff: 15,
+        minSubtotalPaise: 200000,
+        featuredOnHomepage: true,
+        ...extra,
+      };
+      const call = id
+        ? request(app.getHttpServer()).put(`/api/v1/admin/coupons/${id}`)
+        : request(app.getHttpServer()).post('/api/v1/admin/coupons');
+      return call.set('Cookie', admin).send(body);
+    };
+
+    it('moves the banner to the coupon just chosen, and shows only what a shopper needs', async () => {
+      const first = bodyOf<{ id: string }>(await save(null, 'bannerone').expect(201));
+      const second = bodyOf<{ id: string }>(await save(null, 'bannertwo').expect(201));
+
+      const flags = await prisma.coupon.findMany({
+        where: { id: { in: [first.id, second.id] } },
+        select: { id: true, featuredOnHomepage: true },
+      });
+      expect(flags.find((row) => row.id === first.id)?.featuredOnHomepage).toBe(false);
+      expect(flags.find((row) => row.id === second.id)?.featuredOnHomepage).toBe(true);
+
+      // Public, and nothing about limits or usage.
+      expect(await featured()).toEqual({
+        code: code('bannertwo'),
+        description: 'bannertwo on the homepage',
+        endsAt: null,
+        minSubtotalPaise: 200000,
+      });
+
+      // Editing the first back onto the homepage takes it from the second.
+      await save(first.id, 'bannerone').expect(200);
+      expect((await featured())?.code).toBe(code('bannerone'));
+    });
+
+    it('hides the banner while the chosen coupon is not live', async () => {
+      const { id } = bodyOf<{ id: string }>(await save(null, 'bannerlater').expect(201));
+
+      await save(id, 'bannerlater', { isActive: false }).expect(200);
+      expect(await featured()).toBeNull();
+
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString();
+      await save(id, 'bannerlater', { startsAt: tomorrow }).expect(200);
+      expect(await featured()).toBeNull();
+
+      await save(id, 'bannerlater').expect(200);
+      expect((await featured())?.code).toBe(code('bannerlater'));
+    });
+
+    it('is refused by the database if two are ever marked at once', async () => {
+      await save(null, 'bannerdb').expect(201);
+      const other = await coupon('bannerdbtwo');
+
+      await expect(
+        prisma.coupon.update({ where: { code: other }, data: { featuredOnHomepage: true } }),
+      ).rejects.toThrow();
     });
   });
 });

@@ -18,7 +18,13 @@ import { AuditService } from '../audit/audit.service';
 import type { TxClient } from '../orders/tx';
 import { PrismaService } from '../prisma/prisma.service';
 import { evaluateCoupon, normaliseCode, type CouponTerms } from './coupon-rules';
-import type { CouponDto, CouponQuoteDto, CouponState, UpsertCouponDto } from './dto/coupon.dto';
+import type {
+  CouponDto,
+  CouponQuoteDto,
+  CouponState,
+  FeaturedCouponDto,
+  UpsertCouponDto,
+} from './dto/coupon.dto';
 
 interface ActorContext {
   actorId: string;
@@ -187,6 +193,30 @@ export class CouponsService {
   }
 
   // -------------------------------------------------------------------------
+  // The homepage
+  // -------------------------------------------------------------------------
+
+  /**
+   * The coupon chosen for the homepage banner, if it would be accepted at
+   * checkout right now: switched on, started, not ended and not used up. A
+   * banner for a code the bag then refuses would be worse than no banner.
+   */
+  async featured(now = new Date()): Promise<FeaturedCouponDto | null> {
+    const coupon = await this.prisma.coupon.findFirst({ where: { featuredOnHomepage: true } });
+    if (!coupon) return null;
+
+    const timesUsed = await this.countUses(this.prisma, coupon.id, now);
+    if (stateOf(coupon, timesUsed, now) !== 'LIVE') return null;
+
+    return {
+      code: coupon.code,
+      description: coupon.description,
+      endsAt: coupon.endsAt?.toISOString() ?? null,
+      minSubtotalPaise: coupon.minSubtotalPaise,
+    };
+  }
+
+  // -------------------------------------------------------------------------
   // The dashboard
   // -------------------------------------------------------------------------
 
@@ -223,8 +253,11 @@ export class CouponsService {
   async create(dto: UpsertCouponDto, actor: ActorContext): Promise<CouponDto> {
     const data = this.validated(dto);
 
-    const coupon = await this.prisma.coupon
-      .create({ data: { ...data, createdById: actor.actorId } })
+    const coupon = await this.prisma
+      .$transaction(async (tx) => {
+        if (data.featuredOnHomepage) await this.unfeatureOthers(tx);
+        return tx.coupon.create({ data: { ...data, createdById: actor.actorId } });
+      })
       .catch((error: unknown) => this.rethrowDuplicate(error, data.code));
 
     await this.audit.record({
@@ -261,8 +294,11 @@ export class CouponsService {
       );
     }
 
-    const coupon = await this.prisma.coupon
-      .update({ where: { id }, data })
+    const coupon = await this.prisma
+      .$transaction(async (tx) => {
+        if (data.featuredOnHomepage) await this.unfeatureOthers(tx, id);
+        return tx.coupon.update({ where: { id }, data });
+      })
       .catch((error: unknown) => this.rethrowDuplicate(error, data.code));
 
     await this.audit.record({
@@ -354,11 +390,31 @@ export class CouponsService {
       usageLimit: dto.usageLimit ?? null,
       perCustomerLimit: dto.perCustomerLimit ?? null,
       isActive: dto.isActive ?? true,
+      featuredOnHomepage: dto.featuredOnHomepage ?? false,
     };
+  }
+
+  /**
+   * Takes the homepage banner away from whichever coupon has it, so the one
+   * being saved can. In the same transaction as that save: the banner is
+   * never empty in between, and the partial unique index stops two at once.
+   */
+  private async unfeatureOthers(tx: TxClient, keepId?: string): Promise<void> {
+    await tx.coupon.updateMany({
+      where: { featuredOnHomepage: true, ...(keepId ? { id: { not: keepId } } : {}) },
+      data: { featuredOnHomepage: false },
+    });
   }
 
   private rethrowDuplicate(error: unknown, code: string): never {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      // Two coupons promoted at the same moment: the second waits on the
+      // first's index entry and then collides with it.
+      if (JSON.stringify(error.meta ?? {}).includes('on_homepage')) {
+        throw new ConflictException(
+          'Another coupon was put on the homepage at the same moment. Refresh and try again.',
+        );
+      }
       throw new ConflictException(`There is already a coupon called ${code}.`);
     }
     throw error;
@@ -413,6 +469,7 @@ function toCouponDto(
     usageLimit: coupon.usageLimit,
     perCustomerLimit: coupon.perCustomerLimit,
     isActive: coupon.isActive,
+    featuredOnHomepage: coupon.featuredOnHomepage,
     state: stateOf(coupon, timesUsed, now),
     timesUsed,
     totalDiscountPaise,
@@ -430,5 +487,6 @@ function auditSummary(coupon: Coupon) {
     amountOffPaise: coupon.amountOffPaise,
     usageLimit: coupon.usageLimit,
     isActive: coupon.isActive,
+    featuredOnHomepage: coupon.featuredOnHomepage,
   };
 }

@@ -4,6 +4,7 @@ import { getServerApiUrl } from '@/lib/env';
 import type {
   CategorySummary,
   ColorSummary,
+  FeaturedCoupon,
   FilterOptions,
   Paginated,
   ProductCard,
@@ -99,6 +100,20 @@ export async function fetchRelated(slug: string): Promise<ProductCard[]> {
 /** Published products that have sold most lately; empty until something has. */
 export async function fetchBestSellers(): Promise<ProductCard[]> {
   return get<ProductCard[]>('/products/best-sellers', [], 'products');
+}
+
+/**
+ * The coupon chosen for the homepage banner, or null when there is none or it
+ * is not live. Cached like the catalogue, so a coupon that ends can show for
+ * up to a minute after; the bag checks it afresh, so nobody is charged wrong.
+ */
+export async function fetchFeaturedCoupon(): Promise<FeaturedCoupon | null> {
+  const body = await get<{ coupon: FeaturedCoupon | null }>(
+    '/coupons/featured',
+    { coupon: null },
+    'coupons',
+  );
+  return body.coupon;
 }
 
 export async function fetchCategories(): Promise<CategorySummary[]> {

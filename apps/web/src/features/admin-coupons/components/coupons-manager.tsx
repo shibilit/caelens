@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Plus, Power, Trash2 } from 'lucide-react';
+import { Megaphone, Plus, Power, Trash2 } from 'lucide-react';
 import { formatPaise } from '@caelens/shared';
 import { useState } from 'react';
 
@@ -26,6 +26,7 @@ interface Draft {
   usageLimit: string;
   perCustomerLimit: string;
   isActive: boolean;
+  featuredOnHomepage: boolean;
 }
 
 const EMPTY: Draft = {
@@ -41,6 +42,7 @@ const EMPTY: Draft = {
   usageLimit: '',
   perCustomerLimit: '1',
   isActive: true,
+  featuredOnHomepage: false,
 };
 
 /** An ISO time as a `datetime-local` value, in the browser's own time zone. */
@@ -67,6 +69,7 @@ function draftFrom(coupon: AdminCoupon): Draft {
     usageLimit: coupon.usageLimit === null ? '' : String(coupon.usageLimit),
     perCustomerLimit: coupon.perCustomerLimit === null ? '' : String(coupon.perCustomerLimit),
     isActive: coupon.isActive,
+    featuredOnHomepage: coupon.featuredOnHomepage,
   };
 }
 
@@ -111,6 +114,7 @@ function toPayload(draft: Draft) {
     usageLimit: intOrNull(draft.usageLimit),
     perCustomerLimit: intOrNull(draft.perCustomerLimit),
     isActive: draft.isActive,
+    featuredOnHomepage: draft.featuredOnHomepage,
   };
 }
 
@@ -372,6 +376,22 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
             </span>
           </span>
         </label>
+
+        <label className="text-caelens-cream/70 flex items-start gap-3 text-sm sm:col-span-2">
+          <input
+            type="checkbox"
+            className="accent-caelens-gold mt-0.5 size-4"
+            checked={draft.featuredOnHomepage}
+            onChange={(event) => set('featuredOnHomepage', event.target.checked)}
+          />
+          <span>
+            Show on the homepage
+            <span className="text-caelens-cream/40 block text-xs">
+              Advertised in the homepage banner, code and all, while it is live. Only one coupon at
+              a time: choosing this one takes the banner from any other.
+            </span>
+          </span>
+        </label>
       </div>
 
       <div className="flex gap-3 border-t border-white/8 pt-5">
@@ -437,6 +457,12 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
                     >
                       {STATE[coupon.state].label}
                     </span>
+                    {coupon.featuredOnHomepage && (
+                      <span className="text-caelens-gold inline-flex items-center gap-1 text-[11px]">
+                        <Megaphone className="size-3" aria-hidden />
+                        {coupon.state === 'LIVE' ? 'On the homepage' : 'Homepage, once live'}
+                      </span>
+                    )}
                   </p>
 
                   <p className="text-caelens-cream/60 mt-1 text-sm">{coupon.description}</p>

@@ -112,6 +112,15 @@ export class UpsertCouponDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Advertise it in the homepage banner while it is live. Turning this on for one coupon turns it off for any other.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  featuredOnHomepage?: boolean;
 }
 
 /** Where a coupon stands, for the dashboard list. */
@@ -131,6 +140,7 @@ export class CouponDto {
   @ApiProperty({ nullable: true }) usageLimit!: number | null;
   @ApiProperty({ nullable: true }) perCustomerLimit!: number | null;
   @ApiProperty() isActive!: boolean;
+  @ApiProperty() featuredOnHomepage!: boolean;
 
   @ApiProperty({ enum: ['LIVE', 'SCHEDULED', 'EXPIRED', 'USED_UP', 'OFF'] })
   state!: CouponState;
@@ -146,6 +156,28 @@ export class CouponDto {
 
   @ApiProperty() createdAt!: string;
   @ApiProperty() updatedAt!: string;
+}
+
+/**
+ * The coupon the homepage advertises. Only what a shopper needs to use it:
+ * the limits and usage stay on the dashboard.
+ */
+export class FeaturedCouponDto {
+  @ApiProperty() code!: string;
+  @ApiProperty() description!: string;
+  @ApiProperty({ nullable: true, description: 'When the offer ends, if it does.' })
+  endsAt!: string | null;
+  @ApiProperty({ description: 'Paise. The goods must come to at least this.' })
+  minSubtotalPaise!: number;
+}
+
+export class FeaturedCouponResponseDto {
+  @ApiProperty({
+    type: FeaturedCouponDto,
+    nullable: true,
+    description: 'Null when no coupon is chosen, or the chosen one is not live.',
+  })
+  coupon!: FeaturedCouponDto | null;
 }
 
 /** A coupon as the bag and checkout see it. */

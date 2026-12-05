@@ -289,6 +289,11 @@ paging; `/products/[slug]` carries the gallery, size and colour selection, a siz
 guide for the kind of garment, quantity, Add to Bag and Buy now, and related pieces. Filters live in the URL so a filtered grid can be shared and bookmarked, and
 paging is plain links so it works before JavaScript loads.
 
+The homepage runs, in order: the campaign hero, categories, New Arrivals, Best
+Sellers, the first four collections (in the dashboard's category order), the
+offer banner and the brand story. A row with nothing to show is left out
+rather than drawn empty.
+
 Stock reaches the storefront as a boolean. How many are left is the business's
 information, not the shopper's — but an out-of-stock size is shown struck through
 rather than hidden, so a customer can see the piece exists in their size.
@@ -507,6 +512,15 @@ for more than 30 minutes. The order keeps the code it was placed with.
 
 `/admin/coupons` creates, edits and switches them off. A coupon any order has
 used cannot be renamed or deleted — removing it switches it off. See ADR 0013.
+
+**Homepage offer.** Ticking _Show on the homepage_ on a coupon puts it in the
+homepage banner — description, code, minimum and end date — with a button that
+puts the code in the shopper's bag. One coupon at a time: choosing one takes the
+banner from any other in the same transaction, and a partial unique index
+refuses two. The banner shows only while that coupon is live (switched on,
+started, not ended, not used up) and is hidden otherwise. It reads
+`GET /api/v1/coupons/featured`, cached for 60 seconds like the catalogue; the
+bag checks the code afresh, so a stale banner never gives a wrong price.
 
 ### Routes
 
@@ -816,7 +830,6 @@ Each one is isolated so swapping it does not touch the layout:
 | Colourway swatches                | `apps/web/src/data/storefront-placeholders.ts` | Variant selection, when it moves into the hero          |
 | Product tiles (drawn silhouettes) | `components/home/garment-silhouette.tsx`       | Product photography on R2                               |
 | Collection-film thumbnail         | `components/home/hero.tsx`                     | Lookbook poster frame                                   |
-| `/lookbook`, `/collections` index | header and hero links                          | Real pages; they 404 today                              |
 | Business details on policy pages  | `apps/web/src/content/business.ts`             | Your legal name, address, grievance officer — see below |
 
 The hero's copy, artwork, button and featured product are live campaign data.

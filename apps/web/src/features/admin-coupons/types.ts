@@ -17,6 +17,8 @@ export interface AdminCoupon {
   usageLimit: number | null;
   perCustomerLimit: number | null;
   isActive: boolean;
+  /** Advertised in the homepage banner while it is live. One coupon at most. */
+  featuredOnHomepage: boolean;
   state: CouponState;
   /** Orders that count against its limits: not cancelled, not abandoned. */
   timesUsed: number;

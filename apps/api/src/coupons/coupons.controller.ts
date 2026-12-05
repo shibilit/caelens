@@ -14,10 +14,29 @@ import { UserRole } from '@caelens/database';
 import type { Request } from 'express';
 
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { Public } from '../common/decorators/public.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import { CouponsService } from './coupons.service';
-import { CouponDto, UpsertCouponDto } from './dto/coupon.dto';
+import { CouponDto, FeaturedCouponResponseDto, UpsertCouponDto } from './dto/coupon.dto';
+
+/**
+ * The one coupon the storefront may advertise. Every other code stays
+ * unlisted: a shopper learns it from wherever the shop chose to share it.
+ */
+@ApiTags('coupons')
+@Controller('coupons')
+@Public()
+export class CouponsController {
+  constructor(private readonly coupons: CouponsService) {}
+
+  @Get('featured')
+  @ApiOperation({ summary: 'The coupon on the homepage banner, while it is live' })
+  @ApiOkResponse({ type: FeaturedCouponResponseDto })
+  async featured(): Promise<FeaturedCouponResponseDto> {
+    return { coupon: await this.coupons.featured() };
+  }
+}
 
 /**
  * Coupons, for staff. Customers never reach these: they only ever send a

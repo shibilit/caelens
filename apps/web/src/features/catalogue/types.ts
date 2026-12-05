@@ -80,3 +80,13 @@ export interface Paginated<T> {
   items: T[];
   meta: PaginationMeta;
 }
+
+/** The coupon the homepage advertises, while it is live. */
+export interface FeaturedCoupon {
+  code: string;
+  description: string;
+  /** When the offer ends, if it does. */
+  endsAt: string | null;
+  /** Paise. The goods must come to at least this. */
+  minSubtotalPaise: number;
+}
