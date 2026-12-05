@@ -23,7 +23,7 @@ export default async function AccountPage() {
       <h1 className="mt-4 text-4xl font-semibold text-white">{name}</h1>
       <p className="text-caelens-cream/55 mt-2 text-sm">{user.email}</p>
 
-      <nav className="mt-10 grid gap-4 sm:grid-cols-2">
+      <nav className="mt-10 grid gap-4 sm:grid-cols-3">
         <Link
           href="/account/orders"
           className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6 transition-colors hover:border-white/25"
@@ -41,15 +41,15 @@ export default async function AccountPage() {
           <h2 className="text-base font-medium text-white">Addresses</h2>
           <p className="text-caelens-cream/55 mt-1 text-sm">Saved addresses, ready at checkout.</p>
         </Link>
-      </nav>
 
-      <div className="bg-caelens-surface/50 mt-6 rounded-2xl border border-white/10 p-6">
-        <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Coming next</h2>
-        <ul className="text-caelens-cream/60 mt-4 space-y-2 text-sm">
-          <li>Online payment — M7</li>
-          <li>Returns and exchanges — M7</li>
-        </ul>
-      </div>
+        <Link
+          href="/account/profile"
+          className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6 transition-colors hover:border-white/25"
+        >
+          <h2 className="text-base font-medium text-white">Your details</h2>
+          <p className="text-caelens-cream/55 mt-1 text-sm">Name, phone and password.</p>
+        </Link>
+      </nav>
 
       <div className="mt-8 flex flex-wrap items-center gap-3">
         {canUseAdmin(user.role) && (

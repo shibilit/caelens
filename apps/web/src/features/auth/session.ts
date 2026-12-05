@@ -12,6 +12,8 @@ export interface SessionUser {
   role: UserRole;
   firstName: string | null;
   lastName: string | null;
+  /** Ten digits, when the customer has given one. */
+  phone: string | null;
 }
 
 /**

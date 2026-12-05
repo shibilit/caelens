@@ -7,6 +7,7 @@ export class AuthUserDto {
   @ApiProperty({ enum: UserRole }) role!: UserRole;
   @ApiProperty({ nullable: true }) firstName!: string | null;
   @ApiProperty({ nullable: true }) lastName!: string | null;
+  @ApiProperty({ nullable: true, description: 'Ten digits.' }) phone!: string | null;
 }
 
 export class AuthSessionDto {

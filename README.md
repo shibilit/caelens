@@ -146,6 +146,7 @@ Sessions are cookie-based. The browser never holds a token in JavaScript.
 | Replay           | Presenting a spent refresh token revokes **every** session for that user                      |
 | Roles            | `CUSTOMER`, `STAFF`, `ADMIN`, enforced by a global guard                                      |
 | Reset tokens     | 256-bit, SHA-256 hashed at rest, single use, one hour, and they revoke all sessions when used |
+| Password change  | Needs the current password; revokes every session, then signs this device back in             |
 
 Authentication is **on by default**: a route is only reachable without a session
 if it is explicitly marked `@Public()`. Forgetting a guard cannot expose an endpoint.
@@ -160,7 +161,7 @@ recovery answers identically whether or not the address exists.
 | Route                                                        | Who                      |
 | ------------------------------------------------------------ | ------------------------ |
 | `/login`, `/register`, `/forgot-password`, `/reset-password` | Anyone                   |
-| `/account`                                                   | Any signed-in user       |
+| `/account`, `/account/profile`                               | Any signed-in user       |
 | `/admin/login`                                               | Anyone                   |
 | `/admin`, `/admin/homepage`                                  | `STAFF` and `ADMIN` only |
 
@@ -180,8 +181,23 @@ session. **Development only** — it refuses to run with `NODE_ENV=production`,
 where the password-reset flow is the way, because that proves the person asking
 can read the mailbox.
 
-Transactional email is not wired up yet. Until it is, the reset link is written to
+With `EMAIL_PROVIDER=log` (the development default) the reset link is written to
 the API log rather than sent, so recovery can be exercised end to end.
+
+### Your details
+
+`/account/profile` edits the first and last name and an optional mobile number
+(`PATCH /api/v1/auth/me`; stored as ten digits, like an address's). The email
+is shown but not editable: changing it needs proof the new address is the
+customer's, which is not built — until then they contact the shop.
+
+Changing the password (`POST /api/v1/auth/change-password`) needs the current
+one. It revokes every refresh session and any outstanding reset link, issues a
+fresh session for the device that made the change, and emails the owner that it
+happened, with a link to reset it if it was not them. Another device's access
+token, which is not checked against the session table, lapses within its
+15 minutes. The audit log records `auth.password_changed`, and for profile edits
+which fields changed — never their values.
 
 ### If `localhost` resolves to IPv6 first
 

@@ -1,4 +1,10 @@
-import { ConflictException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { Prisma, UserRole, type User } from '@caelens/database';
 
 import { AuditService } from '../audit/audit.service';
@@ -110,6 +116,102 @@ export class AuthService {
   }
 
   /**
+   * The customer's own name and phone. An empty value clears it. The audit
+   * log records which fields changed, never what to: it is not a second copy
+   * of personal data.
+   */
+  async updateProfile(
+    userId: string,
+    input: { firstName?: string; lastName?: string; phone?: string },
+    context: SessionContext,
+  ): Promise<AuthUserDto> {
+    const before = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+
+    const next = {
+      firstName: input.firstName === undefined ? before.firstName : input.firstName || null,
+      lastName: input.lastName === undefined ? before.lastName : input.lastName || null,
+      // Stored as the ten digits, like an address's, whatever was typed.
+      phone:
+        input.phone === undefined
+          ? before.phone
+          : input.phone.replace(/[^0-9]/g, '').slice(-10) || null,
+    };
+
+    const changed = (Object.keys(next) as Array<keyof typeof next>).filter(
+      (field) => next[field] !== before[field],
+    );
+    if (changed.length === 0) return toAuthUser(before);
+
+    const user = await this.prisma.user.update({ where: { id: userId }, data: next });
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'user.profile_updated',
+      entityType: 'user',
+      entityId: userId,
+      metadata: { fields: changed },
+      ipAddress: context.ipAddress,
+    });
+
+    return toAuthUser(user);
+  }
+
+  /**
+   * Changes the password of a signed-in user who knows the current one.
+   *
+   * Every session is revoked, as after a reset — the point of changing a
+   * password is often to shut someone else out — and a fresh one is issued
+   * for the device that made the change, so the person doing it stays in.
+   * Any reset link still outstanding is retired too.
+   */
+  async changePassword(
+    userId: string,
+    input: { currentPassword: string; newPassword: string },
+    context: SessionContext,
+  ): Promise<SignInResult> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+
+    if (!user.passwordHash) {
+      throw new BadRequestException('This account has no password yet. Use "Forgot password".');
+    }
+
+    if (!(await this.passwords.verify(user.passwordHash, input.currentPassword))) {
+      // 400, not 401: the session is fine, the field is wrong, and a 401
+      // would make the browser treat it as signed out.
+      throw new BadRequestException('Your current password is incorrect');
+    }
+
+    if (input.newPassword === input.currentPassword) {
+      throw new BadRequestException('Choose a new password, different from the current one');
+    }
+
+    const passwordHash = await this.passwords.hash(input.newPassword);
+    const now = new Date();
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({ where: { id: userId }, data: { passwordHash } }),
+      this.prisma.refreshSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: now },
+      }),
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: now },
+      }),
+    ]);
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'auth.password_changed',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: context.ipAddress,
+    });
+
+    return { user: toAuthUser(user), tokens: await this.tokens.issue(user, context) };
+  }
+
+  /**
    * Starts password recovery.
    *
    * Always resolves the same way, whether or not the address is registered —
@@ -202,6 +304,7 @@ function toAuthUser(user: User): AuthUserDto {
     role: user.role,
     firstName: user.firstName,
     lastName: user.lastName,
+    phone: user.phone,
   };
 }
 

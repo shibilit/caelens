@@ -23,9 +23,13 @@ export class AuthRequestError extends Error {
  * `credentials: 'include'` is essential: the session lives in httpOnly cookies
  * the API sets, which JavaScript cannot read and therefore cannot leak.
  */
-export async function authRequest<T>(path: string, body?: unknown): Promise<T> {
+export async function authRequest<T>(
+  path: string,
+  body?: unknown,
+  method: 'POST' | 'PATCH' = 'POST',
+): Promise<T> {
   const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
-    method: 'POST',
+    method,
     credentials: 'include',
     headers: {
       accept: 'application/json',

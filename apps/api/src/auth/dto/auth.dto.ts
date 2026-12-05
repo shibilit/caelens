@@ -1,6 +1,17 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, Length, MaxLength, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsOptional,
+  IsString,
+  Length,
+  Matches,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
+
+import { INDIAN_PHONE } from '../../addresses/dto/address.dto';
 
 /** Normalises an email for storage and comparison. */
 const normaliseEmail = ({ value }: { value: unknown }) =>
@@ -65,4 +76,50 @@ export class ResetPasswordDto {
   @IsString()
   @Length(10, 200, { message: 'Password must be between 10 and 200 characters' })
   password!: string;
+}
+
+const trimmed = ({ value }: { value: unknown }) =>
+  typeof value === 'string' ? value.trim() : value;
+
+/**
+ * The customer's own details, from /account/profile. Sent whole; an empty
+ * name or phone clears it. The email is not here: changing it needs proof the
+ * new address is theirs, which this form cannot give.
+ */
+export class UpdateProfileDto {
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(120)
+  firstName?: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  @MaxLength(120)
+  lastName?: string;
+
+  @ApiProperty({ required: false, description: 'A ten-digit Indian mobile. Empty clears it.' })
+  @IsOptional()
+  @Transform(trimmed)
+  @IsString()
+  // Empty is allowed and clears it; anything else must be a real mobile.
+  @ValidateIf((dto: UpdateProfileDto) => dto.phone !== '')
+  @Matches(INDIAN_PHONE, { message: 'Enter a ten-digit Indian mobile number' })
+  phone?: string;
+}
+
+export class ChangePasswordDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1, { message: 'Enter your current password' })
+  @MaxLength(200)
+  currentPassword!: string;
+
+  @ApiProperty({ minLength: 10 })
+  @IsString()
+  @Length(10, 200, { message: 'Password must be between 10 and 200 characters' })
+  newPassword!: string;
 }

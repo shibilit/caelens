@@ -211,4 +211,122 @@ describe('Auth (e2e)', () => {
         .expect(401);
     });
   });
+
+  describe('your own profile', () => {
+    const owner = `e2e-profile-${Date.now()}@example.test`;
+    let here: { access: string; refresh: string };
+    let elsewhere: { refresh: string };
+
+    const sessionFrom = (response: request.Response) => {
+      const setCookie = response.headers['set-cookie'] as unknown as string[];
+      return {
+        access: cookieValue(setCookie, 'caelens_access')!,
+        refresh: cookieValue(setCookie, 'caelens_refresh')!,
+      };
+    };
+
+    beforeAll(async () => {
+      // Two devices: this one registered, the other signed in.
+      here = sessionFrom(
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/register')
+          .send({ email: owner, password, firstName: 'Arjun' })
+          .expect(201),
+      );
+      elsewhere = sessionFrom(
+        await request(app.getHttpServer())
+          .post('/api/v1/auth/login')
+          .send({ email: owner, password })
+          .expect(200),
+      );
+    });
+
+    it('updates the name and phone, storing the phone as ten digits', async () => {
+      const response = await request(app.getHttpServer())
+        .patch('/api/v1/auth/me')
+        .set('Cookie', `caelens_access=${here.access}`)
+        .send({ firstName: '  Arjun ', lastName: 'Rao', phone: '+91 9876543210' })
+        .expect(200);
+
+      expect(response.body).toMatchObject({
+        email: owner,
+        firstName: 'Arjun',
+        lastName: 'Rao',
+        phone: '9876543210',
+      });
+
+      // Empty clears; an invalid number is refused; the email cannot change here.
+      const cleared = await request(app.getHttpServer())
+        .patch('/api/v1/auth/me')
+        .set('Cookie', `caelens_access=${here.access}`)
+        .send({ phone: '' })
+        .expect(200);
+      expect(cleared.body).toMatchObject({ phone: null, lastName: 'Rao' });
+
+      await request(app.getHttpServer())
+        .patch('/api/v1/auth/me')
+        .set('Cookie', `caelens_access=${here.access}`)
+        .send({ phone: '12345' })
+        .expect(400);
+      await request(app.getHttpServer())
+        .patch('/api/v1/auth/me')
+        .set('Cookie', `caelens_access=${here.access}`)
+        .send({ email: 'someone-else@example.test' })
+        .expect(400);
+    });
+
+    it('needs a session', async () => {
+      await request(app.getHttpServer()).patch('/api/v1/auth/me').send({}).expect(401);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/change-password')
+        .send({ currentPassword: password, newPassword: 'another-long-passphrase' })
+        .expect(401);
+    });
+
+    it('refuses a password change without the right current password', async () => {
+      const response = await request(app.getHttpServer())
+        .post('/api/v1/auth/change-password')
+        .set('Cookie', `caelens_access=${here.access}`)
+        .send({ currentPassword: 'not-the-password', newPassword: 'another-long-passphrase' })
+        .expect(400);
+      expect((response.body as { message: string }).message).toMatch(/current password/i);
+    });
+
+    it('changes it, keeps this device in and signs every other one out', async () => {
+      const next = 'another-long-passphrase';
+      const changed = await request(app.getHttpServer())
+        .post('/api/v1/auth/change-password')
+        .set('Cookie', `caelens_access=${here.access}`)
+        .send({ currentPassword: password, newPassword: next })
+        .expect(200);
+
+      // A new session for this device...
+      const fresh = sessionFrom(changed);
+      expect(fresh.refresh).toBeTruthy();
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .set('Cookie', `caelens_refresh=${fresh.refresh}`)
+        .expect(200);
+
+      // ...while the other device's refresh, and this one's old one, are dead.
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .set('Cookie', `caelens_refresh=${elsewhere.refresh}`)
+        .expect(401);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .set('Cookie', `caelens_refresh=${here.refresh}`)
+        .expect(401);
+
+      // The old password no longer works; the new one does.
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: owner, password })
+        .expect(401);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/login')
+        .send({ email: owner, password: next })
+        .expect(200);
+    });
+  });
 });

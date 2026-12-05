@@ -85,6 +85,26 @@ ${button(resetUrl, 'Choose a new password')}
   };
 }
 
+export function passwordChangedMail(input: { forgotUrl: string }): RenderedMail {
+  return {
+    subject: 'Your CAELENS password was changed',
+    text: [
+      'The password for this CAELENS account was just changed, and every other',
+      'device it was signed in on has been signed out.',
+      '',
+      'If that was you, there is nothing more to do.',
+      `If it was not, reset it now: ${input.forgotUrl}`,
+    ].join('\n'),
+    html: frame(
+      'Your password was changed',
+      `<p>The password for this CAELENS account was just changed, and every other device it was signed in on has been signed out.</p>
+<p>If that was you, there is nothing more to do.</p>
+<p style="color:#7a6e63">If it was not, reset it now:</p>
+${button(input.forgotUrl, 'Reset your password')}`,
+    ),
+  };
+}
+
 export interface MailOrderLine {
   productName: string;
   size: string;

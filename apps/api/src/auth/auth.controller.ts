@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -10,10 +10,17 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from '../common/guards/jwt-auth.guard';
 import { readCookie } from '../common/http/cookies';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import { MailService } from '../mail/mail.service';
-import { passwordResetMail } from '../mail/templates';
+import { passwordChangedMail, passwordResetMail } from '../mail/templates';
 import { AuthService, RESET_TOKEN_TTL_MS } from './auth.service';
 import { AuthSessionDto, AuthUserDto } from './dto/auth-response.dto';
-import { ForgotPasswordDto, LoginDto, RegisterDto, ResetPasswordDto } from './dto/auth.dto';
+import {
+  ChangePasswordDto,
+  ForgotPasswordDto,
+  LoginDto,
+  RegisterDto,
+  ResetPasswordDto,
+  UpdateProfileDto,
+} from './dto/auth.dto';
 import { parseDuration, type IssuedTokens, type SessionContext } from './token.service';
 
 @ApiTags('auth')
@@ -89,6 +96,42 @@ export class AuthController {
   @ApiOkResponse({ type: AuthUserDto })
   async me(@CurrentUser() user: AuthenticatedUser): Promise<AuthUserDto> {
     return this.auth.currentUser(user.id);
+  }
+
+  @Patch('me')
+  @ApiOperation({ summary: 'Update your own name and phone' })
+  @ApiOkResponse({ type: AuthUserDto })
+  async updateProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateProfileDto,
+    @Req() request: Request,
+  ): Promise<AuthUserDto> {
+    return this.auth.updateProfile(user.id, dto, sessionContext(request));
+  }
+
+  @Post('change-password')
+  @HttpCode(HttpStatus.OK)
+  // A stolen session must not become a way to guess the password.
+  @Throttle({ default: { ttl: 900_000, limit: 10 } })
+  @ApiOperation({ summary: 'Change your password; signs out every other device' })
+  @ApiOkResponse({ type: AuthSessionDto })
+  async changePassword(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangePasswordDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthSessionDto> {
+    const result = await this.auth.changePassword(user.id, dto, sessionContext(request));
+    this.setAuthCookies(response, result.tokens);
+
+    // Tells the owner, in case it was not them.
+    const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
+    await this.mail.send({
+      to: result.user.email,
+      ...passwordChangedMail({ forgotUrl: `${siteUrl}/forgot-password` }),
+    });
+
+    return { user: result.user, accessToken: result.tokens.accessToken };
   }
 
   @Public()
