@@ -1,5 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, ProductStatus } from '@caelens/database';
+import {
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
+  Prisma,
+  ProductStatus,
+} from '@caelens/database';
 import type { PaginatedResult } from '@caelens/shared';
 
 import { AuditService } from '../audit/audit.service';
@@ -160,6 +166,77 @@ export class ProductsService {
     if (!product) throw new NotFoundException('Product not found');
 
     return toDetail(product);
+  }
+
+  /**
+   * Units sold per product, most first, over the last `days` (all time when
+   * null).
+   *
+   * A sale is an order that was not cancelled and is either cash on delivery
+   * or actually paid: an online order nobody paid for, or one refunded in
+   * full, sold nothing. The storefront and the dashboard both rank from here,
+   * so they never disagree about what is selling.
+   */
+  async unitsSold(
+    options: { days?: number | null; limit?: number } = {},
+  ): Promise<Array<{ productId: string; units: number; revenuePaise: number }>> {
+    const since =
+      options.days != null ? new Date(Date.now() - options.days * 24 * 60 * 60 * 1000) : null;
+
+    const rows = await this.prisma.orderItem.groupBy({
+      by: ['productId'],
+      where: {
+        productId: { not: null },
+        order: {
+          status: { not: OrderStatus.CANCELLED },
+          OR: [
+            { paymentMethod: PaymentMethod.COD },
+            { paymentStatus: { in: [PaymentStatus.PAID, PaymentStatus.PARTIALLY_REFUNDED] } },
+          ],
+          ...(since ? { placedAt: { gte: since } } : {}),
+        },
+      },
+      _sum: { quantity: true, lineTotalPaise: true },
+      orderBy: [{ _sum: { quantity: 'desc' } }, { productId: 'asc' }],
+      ...(options.limit ? { take: options.limit } : {}),
+    });
+
+    return rows.map((row) => ({
+      productId: row.productId!,
+      units: row._sum.quantity ?? 0,
+      revenuePaise: row._sum.lineTotalPaise ?? 0,
+    }));
+  }
+
+  /**
+   * The best-selling published products, for the storefront.
+   *
+   * Only products that have actually sold are returned — at launch that is
+   * none, and the homepage hides the row rather than call the newest
+   * products best sellers.
+   */
+  async bestSellers(limit = 4, days = 90): Promise<ProductCard[]> {
+    // Ranked over more than are needed: a top seller may since have been
+    // archived or emptied of sizes, and is skipped.
+    const ranked = await this.unitsSold({ days, limit: limit * 3 });
+    if (ranked.length === 0) return [];
+
+    const products = await this.prisma.product.findMany({
+      where: {
+        id: { in: ranked.map((row) => row.productId) },
+        status: ProductStatus.PUBLISHED,
+        variants: { some: { isActive: true } },
+      },
+      include: PRODUCT_INCLUDE,
+    });
+
+    const byId = new Map(products.map((product) => [product.id, product]));
+
+    return ranked
+      .map((row) => byId.get(row.productId))
+      .filter((product): product is NonNullable<typeof product> => product !== undefined)
+      .slice(0, limit)
+      .map((product) => toCard(product));
   }
 
   /** Other published products from the same category. */

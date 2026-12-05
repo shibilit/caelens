@@ -270,10 +270,17 @@ deleted — order history in M6 will point at both.
 
 | Page                   | What it does                                           |
 | ---------------------- | ------------------------------------------------------ |
+| `/admin`               | Overview: sales, orders, what is waiting, best sellers |
 | `/admin/products`      | Search by name, slug or SKU; filter by status          |
 | `/admin/products/[id]` | Details, publish/archive, sizes and stock, photography |
 | `/admin/inventory`     | Everything at or below its low-stock threshold         |
 | `/admin/catalogue`     | Categories and colours                                 |
+
+The overview counts a **sale** as an order that was not cancelled and is cash on
+delivery or paid — an online order nobody paid for sold nothing. "Today" and
+"this month" are in India time. Best sellers rank units over the last 30 days
+there, and over 90 days on the storefront's Best Sellers row, which stays
+hidden until something has sold.
 
 ### Storefront
 

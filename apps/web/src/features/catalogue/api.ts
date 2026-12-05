@@ -96,6 +96,11 @@ export async function fetchRelated(slug: string): Promise<ProductCard[]> {
   return get<ProductCard[]>(`/products/${encodeURIComponent(slug)}/related`, [], 'products');
 }
 
+/** Published products that have sold most lately; empty until something has. */
+export async function fetchBestSellers(): Promise<ProductCard[]> {
+  return get<ProductCard[]>('/products/best-sellers', [], 'products');
+}
+
 export async function fetchCategories(): Promise<CategorySummary[]> {
   return get<CategorySummary[]>('/categories', [], 'categories');
 }

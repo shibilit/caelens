@@ -9,6 +9,7 @@ import { AuthModule } from './auth/auth.module';
 import { CatalogueModule } from './catalogue/catalogue.module';
 import { ConfigModule } from './config/config.module';
 import { CouponsModule } from './coupons/coupons.module';
+import { ReportsModule } from './reports/reports.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { FulfilmentModule } from './fulfilment/fulfilment.module';
@@ -40,6 +41,7 @@ import { UploadsModule } from './uploads/uploads.module';
     AddressesModule,
     ShippingModule,
     CouponsModule,
+    ReportsModule,
     OrdersModule,
     PaymentsModule,
     FulfilmentModule,

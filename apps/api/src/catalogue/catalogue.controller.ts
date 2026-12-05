@@ -48,6 +48,16 @@ export class CatalogueController {
    * order they are declared, so a dynamic segment would otherwise swallow
    * "filters" and look for a product with that slug.
    */
+  /**
+   * Declared before `products/:slug`, which would otherwise take
+   * "best-sellers" for a product's slug.
+   */
+  @Get('products/best-sellers')
+  @ApiOperation({ summary: 'Published products that have sold most over the last 90 days' })
+  async bestSellers(): Promise<ProductCard[]> {
+    return this.products.bestSellers(4, 90);
+  }
+
   @Get('products/filters')
   @ApiOperation({ summary: 'Sizes, colours and the price range available to filter by' })
   async filters(@Query('category') category?: string) {
