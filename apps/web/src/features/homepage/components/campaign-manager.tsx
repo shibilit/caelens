@@ -20,6 +20,7 @@ import type {
 import { CampaignForm, type ProductOption } from '@/features/homepage/components/campaign-form';
 import type { HeroAsset } from '@/features/homepage/types';
 import { cn } from '@/lib/utils';
+import { formatDateTime, formatDayMonthTime } from '@/lib/format';
 
 const STATUS_STYLES: Record<CampaignStatus, string> = {
   DRAFT: 'border-white/20 bg-white/5 text-caelens-cream/70',
@@ -39,16 +40,7 @@ function defaultExpiry(): string {
 }
 
 function formatRange(startAt: string, endAt: string): string {
-  const options: Intl.DateTimeFormatOptions = {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  };
-
-  return `${new Date(startAt).toLocaleString(undefined, options)} → ${new Date(
-    endAt,
-  ).toLocaleString(undefined, options)}`;
+  return `${formatDayMonthTime(startAt)} → ${formatDayMonthTime(endAt)}`;
 }
 
 /**
@@ -143,8 +135,8 @@ export function CampaignManager({
       {override && (
         <Alert tone="info">
           <strong className="text-white">{override.campaign.name}</strong> is pinned to the homepage
-          until {new Date(override.expiresAt).toLocaleString()}. Rotation and schedules are ignored
-          while it is.
+          until {formatDateTime(override.expiresAt)}. Rotation and schedules are ignored while it
+          is.
           {override.note ? <span className="block text-xs">“{override.note}”</span> : null}
           <button
             type="button"
@@ -248,7 +240,9 @@ export function CampaignManager({
                     <Detail label="Rotation">
                       {campaign.isEligibleForRotation ? `weight ${campaign.rotationWeight}` : 'off'}
                     </Detail>
-                    <Detail label="Shown">{campaign._count.history} times</Detail>
+                    <Detail label="Shown">
+                      {campaign._count.history} {campaign._count.history === 1 ? 'time' : 'times'}
+                    </Detail>
                     {campaign.product && <Detail label="Product">{campaign.product.name}</Detail>}
                     {campaign.theme && <Detail label="Theme">{campaign.theme.name}</Detail>}
                   </dl>

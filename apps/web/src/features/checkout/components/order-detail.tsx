@@ -20,6 +20,7 @@ import {
   type OrderStatus,
 } from '@/features/checkout/types';
 import { cn } from '@/lib/utils';
+import { formatDate, formatDateTime } from '@/lib/format';
 
 const STATUS_TONE: Record<OrderStatus, string> = {
   PENDING: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
@@ -104,14 +105,7 @@ export function OrderDetail({
         <div>
           <p className="text-caelens-cream/45 font-mono text-xs">{order.orderNumber}</p>
           <h1 className="mt-2 text-3xl font-semibold text-white">{STATUS_LABELS[order.status]}</h1>
-          <p className="text-caelens-cream/50 mt-1 text-sm">
-            Placed{' '}
-            {new Date(order.placedAt).toLocaleDateString(undefined, {
-              day: 'numeric',
-              month: 'long',
-              year: 'numeric',
-            })}
-          </p>
+          <p className="text-caelens-cream/50 mt-1 text-sm">Placed {formatDate(order.placedAt)}</p>
         </div>
 
         <div className="flex flex-col items-end gap-2">
@@ -191,7 +185,7 @@ export function OrderDetail({
                     <div>
                       <p className="text-caelens-cream/80">{event.message}</p>
                       <p className="text-caelens-cream/35 text-xs">
-                        {new Date(event.createdAt).toLocaleString()}
+                        {formatDateTime(event.createdAt)}
                       </p>
                     </div>
                   </li>

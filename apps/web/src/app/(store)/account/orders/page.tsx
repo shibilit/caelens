@@ -9,6 +9,7 @@ import { ButtonLink } from '@/components/ui/button';
 import { getSessionUser } from '@/features/auth/session';
 import { getMyOrders } from '@/features/checkout/server';
 import { STATUS_LABELS } from '@/features/checkout/types';
+import { formatDate } from '@/lib/format';
 
 export const metadata: Metadata = {
   title: 'Your orders',
@@ -65,11 +66,7 @@ export default async function AccountOrdersPage() {
                     {order.itemCount > 1 ? ` and ${order.itemCount - 1} more` : ''}
                   </p>
                   <p className="text-caelens-cream/45 mt-1 text-xs">
-                    {new Date(order.placedAt).toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'short',
-                      year: 'numeric',
-                    })}
+                    {formatDate(order.placedAt)}
                     {' · '}
                     {STATUS_LABELS[order.status]}
                   </p>

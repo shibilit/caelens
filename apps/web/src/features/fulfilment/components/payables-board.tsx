@@ -18,6 +18,7 @@ import {
   type Settlement,
 } from '@/features/fulfilment/types';
 import { cn } from '@/lib/utils';
+import { formatDate } from '@/lib/format';
 
 const TONE: Record<PayableStatus, string> = {
   PENDING: 'border-white/15 bg-white/5 text-caelens-cream/55',
@@ -239,8 +240,7 @@ export function PayablesBoard({
 
                     {row.settlement && (
                       <p className="text-caelens-cream/30 mt-1 text-xs">
-                        Paid {new Date(row.settlement.paidAt).toLocaleDateString()} ·{' '}
-                        {row.settlement.reference}
+                        Paid {formatDate(row.settlement.paidAt)} · {row.settlement.reference}
                       </p>
                     )}
                   </div>
@@ -335,8 +335,7 @@ export function PayablesBoard({
                   <p className="text-sm text-white">{settlement.reference}</p>
                   <p className="text-caelens-cream/40 mt-0.5 text-xs">
                     {settlement.supplier.name} · {settlement._count.payables} order
-                    {settlement._count.payables === 1 ? '' : 's'} ·{' '}
-                    {new Date(settlement.paidAt).toLocaleDateString()}
+                    {settlement._count.payables === 1 ? '' : 's'} · {formatDate(settlement.paidAt)}
                     {settlement.method ? ` · ${settlement.method}` : ''}
                   </p>
                 </div>

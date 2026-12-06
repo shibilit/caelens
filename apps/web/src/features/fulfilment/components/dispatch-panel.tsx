@@ -19,6 +19,7 @@ import {
   type Supplier,
 } from '@/features/fulfilment/types';
 import { cn } from '@/lib/utils';
+import { formatDateTime } from '@/lib/format';
 
 /** Tracking updates staff record by hand, in the order they usually happen. */
 const TRACKING_STEPS: Array<{ status: ShipmentStatus; label: string; description: string }> = [
@@ -412,7 +413,7 @@ export function DispatchPanel({
                   <div>
                     {event.description}
                     <span className="text-caelens-cream/30 block">
-                      {new Date(event.occurredAt).toLocaleString()}
+                      {formatDateTime(event.occurredAt)}
                       {event.location ? ` · ${event.location}` : ''}
                     </span>
                   </div>

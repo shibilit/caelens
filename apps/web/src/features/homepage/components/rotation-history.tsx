@@ -1,4 +1,5 @@
 import type { RotationHistoryRow, SelectionMode } from '@/features/homepage/campaign-admin-types';
+import { formatDateTime } from '@/lib/format';
 
 const MODE_LABELS: Record<SelectionMode, string> = {
   OVERRIDE: 'Pinned',
@@ -51,7 +52,7 @@ export function RotationHistory({ rows }: { rows: RotationHistoryRow[] }) {
                     {MODE_LABELS[row.mode]}
                   </td>
                   <td className="text-caelens-cream/45 px-5 py-3 text-xs">
-                    {new Date(row.selectedAt).toLocaleString()}
+                    {formatDateTime(row.selectedAt)}
                   </td>
                 </tr>
               ))}

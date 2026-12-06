@@ -12,6 +12,7 @@ import { Spinner } from '@/components/ui/spinner';
 import { adminFetch } from '@/features/admin-catalogue/client';
 import type { AdminCoupon, CouponKind, CouponState } from '@/features/admin-coupons/types';
 import { cn } from '@/lib/utils';
+import { formatDateTime } from '@/lib/format';
 
 interface Draft {
   code: string;
@@ -139,13 +140,7 @@ const STATE: Record<CouponState, { label: string; className: string }> = {
 };
 
 function when(iso: string): string {
-  return new Date(iso).toLocaleString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
+  return formatDateTime(iso);
 }
 
 /**

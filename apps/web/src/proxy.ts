@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
 import { buildCsp } from '@/lib/csp';
+import { devApiUrl } from '@/lib/env';
 
 const ACCESS_COOKIE = 'caelens_access';
 
@@ -28,11 +29,15 @@ export function proxy(request: NextRequest) {
   if (redirect) return redirect;
 
   const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
+  const isDev = process.env.NODE_ENV === 'development';
   const csp = buildCsp({
     nonce,
-    apiUrl: process.env.NEXT_PUBLIC_API_URL,
+    // With no API configured, development calls the API on the host the page
+    // was opened at (see devApiUrl), so the policy must allow that address.
+    apiUrl:
+      process.env.NEXT_PUBLIC_API_URL ?? (isDev ? devApiUrl(requestHostname(request)) : undefined),
     mediaUrl: process.env.NEXT_PUBLIC_MEDIA_BASE_URL,
-    isDev: process.env.NODE_ENV === 'development',
+    isDev,
     isProduction: process.env.NEXT_PUBLIC_APP_ENV === 'production',
   });
 
@@ -43,6 +48,12 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set('Content-Security-Policy', csp);
   return response;
+}
+
+/** The host the visitor typed, without the port. `nextUrl` reports the server's own. */
+function requestHostname(request: NextRequest): string {
+  const host = request.headers.get('host') ?? request.nextUrl.host;
+  return host.replace(/:\d+$/, '');
 }
 
 function signInRedirect(request: NextRequest): NextResponse | null {

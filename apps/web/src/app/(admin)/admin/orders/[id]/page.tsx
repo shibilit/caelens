@@ -10,6 +10,7 @@ import { DispatchPanel } from '@/features/fulfilment/components/dispatch-panel';
 import { getSuppliers, getUnpricedItems } from '@/features/fulfilment/server';
 import { PAYMENT_STATUS_LABELS, STATUS_LABELS } from '@/features/checkout/types';
 import { cn } from '@/lib/utils';
+import { formatDateTime } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Order' };
 export const dynamic = 'force-dynamic';
@@ -51,7 +52,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           <div>
             <h1 className="font-mono text-2xl font-semibold text-white">{order.orderNumber}</h1>
             <p className="text-caelens-cream/50 mt-1 text-sm">
-              Placed {new Date(order.placedAt).toLocaleString()}
+              Placed {formatDateTime(order.placedAt)}
             </p>
           </div>
 
@@ -159,7 +160,7 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                   <div>
                     <p className="text-caelens-cream/80">{event.message}</p>
                     <p className="text-caelens-cream/30 text-xs">
-                      {new Date(event.createdAt).toLocaleString()}
+                      {formatDateTime(event.createdAt)}
                       {event.isCustomerVisible ? '' : ' · staff only'}
                     </p>
                   </div>

@@ -12,6 +12,7 @@ import {
   type PaymentStatus,
 } from '@/features/checkout/types';
 import { cn } from '@/lib/utils';
+import { formatDayMonth } from '@/lib/format';
 
 export const metadata: Metadata = { title: 'Orders' };
 export const dynamic = 'force-dynamic';
@@ -180,10 +181,7 @@ export default async function AdminOrdersPage({
                     {order.paymentMethod === 'COD' ? ' · COD' : ''}
                   </p>
                   <p className="text-caelens-cream/30 mt-0.5 text-xs">
-                    {new Date(order.placedAt).toLocaleDateString(undefined, {
-                      day: 'numeric',
-                      month: 'short',
-                    })}
+                    {formatDayMonth(order.placedAt)}
                   </p>
                 </div>
               </Link>
