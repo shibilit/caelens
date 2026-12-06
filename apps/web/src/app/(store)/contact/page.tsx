@@ -43,7 +43,18 @@ export default function ContactPage() {
           </div>
           <div>
             <dt className="text-caelens-cream/45 text-xs">Phone</dt>
-            <dd className="text-white">{orPending(BUSINESS.supportPhone, 'support phone')}</dd>
+            <dd className="text-white">
+              {BUSINESS.supportPhone ? (
+                <a
+                  href={`tel:${BUSINESS.supportPhone.replace(/[^\d+]/g, '')}`}
+                  className="underline"
+                >
+                  {BUSINESS.supportPhone}
+                </a>
+              ) : (
+                orPending(null, 'support phone')
+              )}
+            </dd>
           </div>
           <div>
             <dt className="text-caelens-cream/45 text-xs">Hours</dt>

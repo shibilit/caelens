@@ -17,6 +17,18 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <InfoPage eyebrow="About" title="Premium everyday wear for modern men">
+      <InfoSection title="The name">
+        <p>
+          CAELENS comes from the Latin <em>caelum</em>, the sky or limitless horizon, and{' '}
+          <em>lens</em>, perspective and focus. Together they mean framing your own identity without
+          limits: clarity in style, with the noise stripped away so your presence stands out.
+        </p>
+        <p>
+          What you wear should reflect how you see the world. We craft clean, everyday essentials
+          with quiet confidence — pieces made to move with you, and designed for your story.
+        </p>
+      </InfoSection>
+
       <InfoSection title="What we make">
         <p>
           CAELENS makes the pieces a man actually wears: shirts, overshirts, t-shirts, hoodies and

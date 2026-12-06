@@ -29,6 +29,15 @@ export function BrandStory() {
 
         <div className="space-y-8">
           <div>
+            <h3 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">The name</h3>
+            <p className="text-caelens-cream/75 mt-3 text-lg leading-relaxed">
+              From the Latin <em>caelum</em>, the sky or limitless horizon, and <em>lens</em>,
+              perspective and focus. CAELENS is about framing your identity without limits — clarity
+              in style, with the noise stripped away so your presence stands out.
+            </p>
+          </div>
+
+          <div>
             <h3 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">What we make</h3>
             <p className="text-caelens-cream/75 mt-3 text-lg leading-relaxed">
               The pieces a man actually wears — shirts, overshirts, t-shirts, hoodies and trousers —

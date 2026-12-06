@@ -39,6 +39,11 @@ const media = mediaPattern();
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // `localhost:3000` is often taken by another project's dev server, so the
+  // shop is opened at 127.0.0.1. Next blocks dev-only resources (hot reload,
+  // and with it hydration) from an origin not listed here, which leaves the
+  // page as static HTML: no scroll handlers, no cart, no menus.
+  allowedDevOrigins: ['127.0.0.1'],
   // Workspace packages ship TypeScript-friendly CommonJS; Next compiles them
   // with the app so they share the same React and build settings.
   transpilePackages: ['@caelens/shared'],
