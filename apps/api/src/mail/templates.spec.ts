@@ -1,5 +1,11 @@
 import { MailService, redact } from './mail.service';
-import { dispatchedMail, orderPlacedMail, passwordResetMail, type MailOrder } from './templates';
+import {
+  dispatchedMail,
+  newsletterConfirmMail,
+  orderPlacedMail,
+  passwordResetMail,
+  type MailOrder,
+} from './templates';
 import type { ConfigService } from '@nestjs/config';
 
 const ORDER: MailOrder = {
@@ -71,6 +77,22 @@ describe('email templates', () => {
     expect(mail.text).toContain('https://caelens.com/reset-password?token=abc');
     expect(mail.html).toContain('https://caelens.com/reset-password?token=abc');
     expect(mail.text).toContain('60 minutes');
+  });
+
+  it('asks a newsletter sign-up to confirm, and says why they are being emailed', () => {
+    const mail = newsletterConfirmMail({
+      confirmUrl: 'https://caelens.com/newsletter/confirm?token=a%2Bb&x=1',
+      expiresInHours: 48,
+    });
+
+    expect(mail.text).toContain('https://caelens.com/newsletter/confirm?token=a%2Bb&x=1');
+    // In the HTML the `&` is escaped, as it must be inside an attribute.
+    expect(mail.html).toContain('token=a%2Bb&amp;x=1');
+    expect(mail.text).toContain('48 hours');
+    // Not the order-and-account footer: this person has no account.
+    expect(mail.html).toContain('entered on the CAELENS website');
+    expect(mail.html).not.toContain('because of an order or account');
+    expect(mail.text).toMatch(/nothing will be sent/i);
   });
 
   it('includes tracking when there is some, and does not invent it when there is not', () => {

@@ -4,6 +4,7 @@ import { CategoryBar } from '@/components/home/category-bar';
 import { FeaturedCollections } from '@/components/home/featured-collections';
 import { Hero } from '@/components/home/hero';
 import { NewArrivals } from '@/components/home/new-arrivals';
+import { NewsletterSection } from '@/components/home/newsletter-section';
 import { PromoBanner } from '@/components/home/promo-banner';
 import {
   fetchBestSellers,
@@ -43,6 +44,7 @@ export default async function HomePage() {
       <FeaturedCollections collections={collections} />
       <PromoBanner coupon={offer} />
       <BrandStory />
+      <NewsletterSection />
     </>
   );
 }

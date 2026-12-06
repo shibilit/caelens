@@ -1,0 +1,55 @@
+// -----------------------------------------------------------------------------
+// Newsletter (PRD §4.1)
+// -----------------------------------------------------------------------------
+
+enum NewsletterStatus {
+  /// Asked to subscribe; has not yet followed the link we emailed.
+  PENDING
+  /// Followed the link: consent is on record.
+  CONFIRMED
+  /// Withdrew consent. Kept (not deleted) so it is never mailed again and so
+  /// signing up again has to be confirmed afresh.
+  UNSUBSCRIBED
+
+  @@map("newsletter_status")
+}
+
+/// Someone who asked for the newsletter.
+///
+/// Double opt-in: typing an address into the form proves nothing about who
+/// owns it, so nothing is sent to it until its owner follows the emailed
+/// link. Only CONFIRMED addresses are ever mailed.
+model NewsletterSubscriber {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  /// Case-insensitive, so "A@x.com" and "a@x.com" are one subscriber.
+  email String @unique @db.Citext
+
+  status NewsletterStatus @default(PENDING)
+
+  /// SHA-256 of the emailed confirmation token. The token itself is never
+  /// stored, so a database leak cannot be used to confirm anyone.
+  confirmTokenHash      String?   @unique @map("confirm_token_hash") @db.Char(64)
+  confirmTokenExpiresAt DateTime? @map("confirm_token_expires_at") @db.Timestamptz(3)
+  /// When the last confirmation email went out. Limits how often one address
+  /// can be mailed, whoever types it in.
+  confirmationSentAt    DateTime? @map("confirmation_sent_at") @db.Timestamptz(3)
+
+  /// What the unsubscribe link in every email carries. Random and per
+  /// subscriber, and stored as is: all it can do is unsubscribe, and it must
+  /// keep working in mail sent long ago, so it cannot hang off a secret that
+  /// might be rotated.
+  unsubscribeToken String @unique @map("unsubscribe_token") @db.VarChar(64)
+
+  /// Where the sign-up came from, e.g. "homepage".
+  source String @default("homepage") @db.VarChar(40)
+
+  confirmedAt    DateTime? @map("confirmed_at") @db.Timestamptz(3)
+  unsubscribedAt DateTime? @map("unsubscribed_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([status, createdAt])
+  @@map("newsletter_subscribers")
+}

@@ -6,6 +6,7 @@ import {
   Boxes,
   Image as ImageIcon,
   LayoutDashboard,
+  Mail,
   Receipt,
   RotateCcw,
   Shirt,
@@ -27,6 +28,7 @@ const NAV = [
   { href: '/admin/catalogue', label: 'Categories & colours', icon: Tags },
   { href: '/admin/homepage', label: 'Homepage', icon: ImageIcon },
   { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
+  { href: '/admin/subscribers', label: 'Newsletter', icon: Mail },
   { href: '/admin/shipping', label: 'Delivery zones', icon: Truck },
 ];
 

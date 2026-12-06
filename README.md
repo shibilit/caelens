@@ -307,8 +307,23 @@ paging is plain links so it works before JavaScript loads.
 
 The homepage runs, in order: the campaign hero, categories, New Arrivals, Best
 Sellers, the first four collections (in the dashboard's category order), the
-offer banner and the brand story. A row with nothing to show is left out
-rather than drawn empty.
+offer banner, the brand story and the newsletter sign-up. A row with nothing
+to show is left out rather than drawn empty.
+
+### Newsletter
+
+The homepage's last section asks for an email address and mails a link; the
+address is on the list only once its owner follows it (double opt-in), and
+only confirmed addresses may be mailed. Opening the emailed link shows a page
+with one button, and the button does the work, so a mail scanner that fetches
+the link confirms nobody. Every subscriber has their own unsubscribe link,
+one click and no account. The form answers the same whoever is on the list, and
+mails an address at most once in ten minutes. See ADR 0014.
+
+`/admin/subscribers` shows who has signed up, confirmed and left, searches by
+address, erases a subscriber for good, and exports the confirmed ones as CSV —
+each with that person's unsubscribe link — for whatever tool the shop sends
+campaigns from. **Nothing here sends campaigns yet.**
 
 Stock reaches the storefront as a boolean. How many are left is the business's
 information, not the shopper's — but an out-of-stock size is shown struck through
@@ -549,6 +564,8 @@ bag checks the code afresh, so a stale banner never gives a wrong price.
 | `/admin/orders`, `/admin/orders/[id]`   | staff and administrators                |
 | `/admin/shipping`                       | staff and administrators                |
 | `/admin/coupons`                        | staff and administrators                |
+| `/admin/subscribers`                    | staff and administrators                |
+| `/newsletter/confirm`, `…/unsubscribe`  | anyone, with the token from an email    |
 
 ---
 

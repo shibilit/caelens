@@ -85,6 +85,35 @@ ${button(resetUrl, 'Choose a new password')}
   };
 }
 
+export function newsletterConfirmMail(input: {
+  confirmUrl: string;
+  expiresInHours: number;
+}): RenderedMail {
+  const { confirmUrl, expiresInHours } = input;
+  const footer =
+    'You are receiving this because this address was entered on the CAELENS website. If it was not you, ignore this email and nothing will be sent.';
+
+  return {
+    subject: 'Confirm your CAELENS newsletter subscription',
+    text: [
+      'Someone asked for the CAELENS newsletter to be sent to this address.',
+      '',
+      `To confirm it was you: ${confirmUrl}`,
+      '',
+      `The link works once and expires in ${expiresInHours} hours.`,
+      'If it was not you, ignore this email. Nothing will be sent, and you will not hear from us.',
+    ].join('\n'),
+    html: frame(
+      'Confirm your subscription',
+      `<p>Someone asked for the CAELENS newsletter to be sent to this address.</p>
+${button(confirmUrl, 'Yes, subscribe me')}
+<p>The link works once and expires in ${expiresInHours} hours.</p>
+<p style="color:#7a6e63">If it was not you, ignore this email. Nothing will be sent, and you will not hear from us.</p>`,
+      footer,
+    ),
+  };
+}
+
 export function passwordChangedMail(input: { forgotUrl: string }): RenderedMail {
   return {
     subject: 'Your CAELENS password was changed',

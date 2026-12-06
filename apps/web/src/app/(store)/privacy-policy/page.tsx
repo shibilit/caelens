@@ -37,6 +37,11 @@ export default function PrivacyPolicyPage() {
             a password. We store only a one-way hash of the password; nobody at CAELENS can read it.
           </li>
           <li>
+            <strong className="text-white">If you sign up for the newsletter:</strong> your email
+            address, and when you confirmed it. We email a link first and add you only once you
+            follow it.
+          </li>
+          <li>
             <strong className="text-white">About your orders:</strong> what you bought, what you
             paid, and where it was sent.
           </li>
@@ -64,7 +69,7 @@ export default function PrivacyPolicyPage() {
         <ul className="list-disc space-y-2 pl-5">
           <li>Our fulfilment partner and courier — your name, address and phone number.</li>
           <li>Razorpay — to take payment, if you pay online.</li>
-          <li>Our email provider — to send order and account emails.</li>
+          <li>Our email provider — to send order, account and newsletter emails.</li>
           <li>The companies that host our website, database and images.</li>
         </ul>
         <p>We do not sell your information, and we do not share it for marketing.</p>
@@ -75,6 +80,11 @@ export default function PrivacyPolicyPage() {
           Order records are kept for as long as tax and accounting law requires. Account details are
           kept while you have an account. If you ask us to delete your account, we remove what we
           can and keep only what the law obliges us to.
+        </p>
+        <p>
+          Newsletter addresses are kept until you unsubscribe. After that we keep the address,
+          marked as unsubscribed, so we never email you again by mistake. Ask us and we will erase
+          it entirely.
         </p>
       </InfoSection>
 

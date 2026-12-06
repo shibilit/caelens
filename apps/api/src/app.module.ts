@@ -16,6 +16,7 @@ import { FulfilmentModule } from './fulfilment/fulfilment.module';
 import { HealthModule } from './health/health.module';
 import { HomepageModule } from './homepage/homepage.module';
 import { MailModule } from './mail/mail.module';
+import { NewsletterModule } from './newsletter/newsletter.module';
 import { OrdersModule } from './orders/orders.module';
 import { PaymentsModule } from './payments/payments.module';
 import { PrismaModule } from './prisma/prisma.module';
@@ -42,6 +43,7 @@ import { UploadsModule } from './uploads/uploads.module';
     ShippingModule,
     CouponsModule,
     ReportsModule,
+    NewsletterModule,
     OrdersModule,
     PaymentsModule,
     FulfilmentModule,
