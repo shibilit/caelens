@@ -30,7 +30,7 @@ export interface BusinessDetails {
 export const BUSINESS: BusinessDetails = {
   legalName: null,
   address: null,
-  supportEmail: null,
+  supportEmail: 'caelenswear@gmail.com',
   supportPhone: null,
   supportHours: null,
   gstin: null,
