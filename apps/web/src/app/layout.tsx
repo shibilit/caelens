@@ -48,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection();
 
   return (
-    <html lang="en" className={inter.variable}>
+    <html lang="en" className={inter.variable} data-scroll-behavior="smooth">
       <body className="bg-caelens-bg text-caelens-cream min-h-dvh font-sans antialiased">
         {children}
       </body>
