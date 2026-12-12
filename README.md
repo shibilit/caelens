@@ -752,17 +752,12 @@ lines in `render.yaml` to `plan: starter`** and set `NEXT_PUBLIC_APP_ENV` to
 
 Render and Cloudflare issue SSL once DNS resolves.
 
-**3. The administrator** — a free service has no shell, so run the seed from
-your own computer against the Neon database. Choose a password here: without
-one, a `SEED_ADMIN_PASSWORD` in your local `.env` would be used.
+**3. The administrator** — a free service has no shell, so run this from your
+own computer. It asks for the Neon connection string and a new password with
+hidden input, and creates only the administrator:
 
 ```powershell
-$env:DATABASE_URL = '<the Neon connection string>'
-$env:SEED_ADMIN_EMAIL = '<your email>'
-$env:SEED_ADMIN_PASSWORD = '<a long password of your own>'
-$env:SEED_DEMO_CATALOGUE = 'false'
-pnpm db:seed
-Remove-Item Env:DATABASE_URL, Env:SEED_ADMIN_EMAIL, Env:SEED_ADMIN_PASSWORD, Env:SEED_DEMO_CATALOGUE
+powershell -ExecutionPolicy Bypass -File infrastructure/scripts/create-admin.ps1
 ```
 
 Then add your delivery zones, categories and colours in the dashboard.
@@ -786,6 +781,10 @@ offline** — a backup you cannot decrypt is not a backup) and the four
 policy pages show a visible **Draft** notice until you do. Have the shipping,
 return, privacy and terms pages read by someone qualified: they were written
 from what the code does, not by a lawyer.
+
+**Coming soon** — while `COMING_SOON` is `true` (in `render.yaml`), visitors see
+only the brand name and "Coming soon"; the dashboard still works. Set it to
+`false` when the shop is ready to open.
 
 **6. Real-order test** — before announcing anything:
 

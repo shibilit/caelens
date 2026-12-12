@@ -5,12 +5,17 @@ import { devApiUrl } from '@/lib/env';
 
 const ACCESS_COOKIE = 'caelens_access';
 
+const COMING_SOON_PATH = '/coming-soon';
+
+/** What still works before the shop opens: the dashboard, and getting back into it. */
+const OPEN_BEFORE_LAUNCH = ['/admin', '/forgot-password', '/reset-password'];
+
 /**
  * Runs before every page.
  *
  * Next 16 renamed this file convention from `middleware` to `proxy`.
  *
- * Two jobs:
+ * Three jobs:
  *
  * 1. The Content-Security-Policy. A fresh nonce per request goes into the
  *    policy, and Next.js reads it back from the request header to stamp its
@@ -23,8 +28,22 @@ const ACCESS_COOKIE = 'caelens_access';
  *    the secret, and should not try. Every protected page re-checks with the
  *    API and is the real boundary; this exists so a signed-out visitor lands
  *    on the sign-in page instead of watching a page render and then bounce.
+ *
+ * 3. The coming-soon page. While COMING_SOON is `true` it is all a visitor can
+ *    see: `/` shows it and every other storefront address leads to `/`. It is
+ *    read per request, so changing it needs a restart, not a rebuild.
  */
 export function proxy(request: NextRequest) {
+  const comingSoon = process.env.COMING_SOON === 'true';
+  const { pathname } = request.nextUrl;
+
+  // The page's own address is never shown, and neither is a storefront one
+  // before launch.
+  const elsewhere =
+    pathname === COMING_SOON_PATH ||
+    (comingSoon && pathname !== '/' && !openBeforeLaunch(pathname));
+  if (elsewhere) return NextResponse.redirect(new URL('/', publicOrigin(request)));
+
   const redirect = signInRedirect(request);
   if (redirect) return redirect;
 
@@ -45,9 +64,28 @@ export function proxy(request: NextRequest) {
   requestHeaders.set('x-nonce', nonce);
   requestHeaders.set('Content-Security-Policy', csp);
 
-  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  const init = { request: { headers: requestHeaders } };
+  const response =
+    comingSoon && pathname === '/'
+      ? NextResponse.rewrite(new URL(COMING_SOON_PATH, request.url), init)
+      : NextResponse.next(init);
   response.headers.set('Content-Security-Policy', csp);
   return response;
+}
+
+function openBeforeLaunch(pathname: string): boolean {
+  return OPEN_BEFORE_LAUNCH.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
+
+/**
+ * The address the visitor used. Behind a host's load balancer `request.url`
+ * names the server itself, which is no place to redirect a browser to.
+ */
+function publicOrigin(request: NextRequest): string {
+  const host = request.headers.get('host') ?? request.nextUrl.host;
+  const protocol =
+    request.headers.get('x-forwarded-proto') ?? request.nextUrl.protocol.replace(':', '');
+  return `${protocol}://${host}`;
 }
 
 /** The host the visitor typed, without the port. `nextUrl` reports the server's own. */

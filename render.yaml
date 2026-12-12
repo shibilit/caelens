@@ -146,5 +146,9 @@ services:
         value: https://media.caelens.com
       # Keeps search engines out while the shop is being filled. Change to
       # `production` when you start selling.
+      # `true` shows only the coming-soon page to visitors; /admin still works.
+      # Set to `false` to open the shop.
+      - key: COMING_SOON
+        value: 'true'
       - key: NEXT_PUBLIC_APP_ENV
         value: preview
