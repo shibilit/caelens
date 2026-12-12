@@ -42,12 +42,12 @@ jobs:
           echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
           echo "Deploying $BRANCH"
 
-      - name: Deploy storefront (Vercel deploy hook)
+      - name: Deploy storefront (Render deploy hook)
         env:
-          HOOK: ${{ steps.target.outputs.env_name == 'production' && secrets.VERCEL_DEPLOY_HOOK_PRODUCTION || secrets.VERCEL_DEPLOY_HOOK_STAGING }}
+          HOOK: ${{ steps.target.outputs.env_name == 'production' && secrets.RENDER_WEB_DEPLOY_HOOK_PRODUCTION || secrets.RENDER_WEB_DEPLOY_HOOK_STAGING }}
         run: |
           if [ -z "$HOOK" ]; then
-            echo "::notice::No Vercel deploy hook configured for ${{ steps.target.outputs.env_name }} — skipping."
+            echo "::notice::No storefront deploy hook configured for ${{ steps.target.outputs.env_name }} — skipping."
             exit 0
           fi
           curl --fail --silent --show-error -X POST "$HOOK"

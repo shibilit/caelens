@@ -1,50 +1,45 @@
-# Render Blueprint for the CAELENS API and its database.
+# Render Blueprint for CAELENS: the API and the storefront, both on the free
+# plan. The database is a free Neon project, outside this file.
 #
 # Render → New → Blueprint → pick this repository. Render reads this file,
-# creates the database and the API service, and asks for every value marked
-# `sync: false` — those are the ones that must come from you, never from git.
+# creates both services, and asks for every value marked `sync: false` — those
+# are the ones that must come from you, never from git.
 #
-# The storefront is not here: it goes on Vercel (see "Going live" in the
-# README). Plan names and regions change; check them against Render's current
-# pricing before applying.
-
-databases:
-  - name: caelens-db
-    databaseName: caelens
-    user: caelens
-    # Singapore is Render's closest region to India.
-    region: singapore
-    plan: basic-256mb
-    postgresMajorVersion: '17'
-    # Only the API should reach the database.
-    ipAllowList: []
+# Free services sleep after 15 minutes without visitors and take about a minute
+# to wake, and Render does not recommend them for a live business. Before
+# taking real orders, change both `plan: free` lines to `plan: starter`.
 
 services:
   - type: web
     name: caelens-api
     runtime: node
+    # Singapore is Render's closest region to India. Create the Neon database
+    # there too.
     region: singapore
-    plan: starter
+    plan: free
 
     # Deploys are triggered by the CD workflow once CI has passed on main,
     # never by a bare push — so nothing untested reaches production.
     autoDeploy: false
 
+    # Migrations run at the end of the build, because a free service has no
+    # pre-deploy step. If one fails, the deploy stops and the old version keeps
+    # serving.
     buildCommand: >-
       corepack enable &&
       pnpm install --frozen-lockfile &&
       pnpm --filter "./packages/*" build &&
-      pnpm --filter @caelens/api build
-
-    # Migrations run before the new version takes traffic. If one fails, the
-    # deploy stops and the old version keeps serving.
-    preDeployCommand: pnpm --filter @caelens/database migrate:deploy
+      pnpm --filter @caelens/api build &&
+      pnpm --filter @caelens/database migrate:deploy
 
     startCommand: node apps/api/dist/main.js
 
     # The readiness probe checks the database, not just the process, so a
     # version that cannot reach PostgreSQL is never switched in.
     healthCheckPath: /api/v1/health
+
+    domains:
+      - api.caelens.com
 
     envVars:
       - key: NODE_VERSION
@@ -54,10 +49,10 @@ services:
       - key: TRUST_PROXY_HOPS
         value: '1'
 
+      # From Neon, with connection pooling switched off (migrations need a
+      # direct connection).
       - key: DATABASE_URL
-        fromDatabase:
-          name: caelens-db
-          property: connectionString
+        sync: false
 
       # Generated once by Render, never seen by anyone.
       - key: JWT_ACCESS_SECRET
@@ -69,7 +64,7 @@ services:
         value: https://caelens.com
       # This service's own public address, for one-click newsletter unsubscribe.
       - key: API_PUBLIC_URL
-        sync: false
+        value: https://api.caelens.com
       - key: CORS_ORIGINS
         value: https://caelens.com,https://www.caelens.com
       - key: COOKIE_DOMAIN
@@ -108,3 +103,44 @@ services:
       # Optional: a Slack or Discord webhook for 5xx alerts.
       - key: ALERT_WEBHOOK_URL
         sync: false
+
+  - type: web
+    name: caelens-web
+    runtime: node
+    region: singapore
+    plan: free
+    autoDeploy: false
+
+    # Only what the storefront needs: installing everything would also set up
+    # the database client, which wants a DATABASE_URL this service never has.
+    buildCommand: >-
+      corepack enable &&
+      pnpm install --frozen-lockfile --filter "@caelens/web..." &&
+      pnpm --filter @caelens/shared build &&
+      pnpm --filter @caelens/web build
+
+    startCommand: pnpm --filter @caelens/web start
+
+    # Render adds www.caelens.com itself and redirects it here.
+    domains:
+      - caelens.com
+
+    envVars:
+      - key: NODE_VERSION
+        value: '24'
+      - key: NODE_ENV
+        value: production
+
+      # Read when the site is built, so a change needs a new deploy.
+      - key: NEXT_PUBLIC_API_URL
+        value: https://api.caelens.com/api/v1
+      - key: API_INTERNAL_URL
+        value: https://api.caelens.com/api/v1
+      - key: NEXT_PUBLIC_SITE_URL
+        value: https://caelens.com
+      - key: NEXT_PUBLIC_MEDIA_BASE_URL
+        value: https://media.caelens.com
+      # Keeps search engines out while the shop is being filled. Change to
+      # `production` when you start selling.
+      - key: NEXT_PUBLIC_APP_ENV
+        value: preview

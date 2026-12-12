@@ -718,45 +718,61 @@ and passes its health check.
 
 ### Checklist
 
-**1. Accounts** (all have free or low tiers that cover a launch)
+The site and API run on Render's free plan and the database on Neon's, so
+nothing here has a monthly cost. Free services sleep after 15 minutes without
+visitors and take about a minute to wake, and Render does not recommend them
+for a live business: **before taking real orders, change both `plan: free`
+lines in `render.yaml` to `plan: starter`** and set `NEXT_PUBLIC_APP_ENV` to
+`production`.
 
-- [ ] **Render** — API and PostgreSQL. New → Blueprint → this repository; it
-      reads `render.yaml`.
-- [ ] **Vercel** — the storefront. Import the repository, set the root
-      directory to `apps/web`.
-- [ ] **Cloudflare** — DNS, plus two R2 buckets: one public for media, one
-      **private** for backups. Never the same bucket.
+**1. Accounts**
+
+- [ ] **Cloudflare** — DNS for `caelens.com` (domain stays at Hostinger; point
+      its nameservers at Cloudflare), plus an R2 bucket for images. R2 may ask
+      for a card.
+- [ ] **Neon** — PostgreSQL 17 in Singapore. Copy the connection string with
+      **connection pooling off**.
 - [ ] **Resend** — email. Verify `caelens.com` as a sending domain (it gives
       you the DNS records).
-- [ ] **Razorpay** — start in test mode. Leave the keys out entirely for a
+- [ ] **Render** — New → Blueprint → this repository. It reads `render.yaml`,
+      creates both services and prompts for every `sync: false` value.
+- [ ] **Razorpay** — optional. Start in test mode, or leave the keys empty for a
       cash-on-delivery-only launch.
 
-**2. DNS** (domain stays at Hostinger; point its nameservers at Cloudflare)
+**2. DNS** (in Cloudflare; delete the parking records first)
 
-- [ ] `caelens.com` and `www` → Vercel
-- [ ] `api.caelens.com` → Render, **DNS only** (grey cloud). If you proxy it
-      through Cloudflare instead, set `TRUST_PROXY_HOPS=2`, or rate limits
-      will key on Cloudflare's address rather than the customer's.
-- [ ] `media.caelens.com` → the public R2 bucket
+- [ ] `caelens.com` → CNAME to the `caelens-web` `onrender.com` address, **DNS
+      only** (grey cloud)
+- [ ] `www` → the same, DNS only
+- [ ] `api` → CNAME to the `caelens-api` `onrender.com` address, DNS only. If you
+      proxy it through Cloudflare instead, set `TRUST_PROXY_HOPS=2`, or rate
+      limits will key on Cloudflare's address rather than the customer's.
+- [ ] `media.caelens.com` → the R2 bucket (bucket → Settings → Custom Domains)
 - [ ] Resend's records for email
 
-SSL is issued automatically by Vercel, Render and Cloudflare once DNS resolves.
+Render and Cloudflare issue SSL once DNS resolves.
 
-**3. Secrets** — Render prompts for every `sync: false` value in
-`render.yaml`. On Vercel set:
+**3. The administrator** — a free service has no shell, so run the seed from
+your own computer against the Neon database. Choose a password here: without
+one, a `SEED_ADMIN_PASSWORD` in your local `.env` would be used.
 
-| Variable                                   | Value                                             |
-| ------------------------------------------ | ------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL` / `API_INTERNAL_URL` | `https://api.caelens.com/api/v1`                  |
-| `NEXT_PUBLIC_SITE_URL`                     | `https://caelens.com`                             |
-| `NEXT_PUBLIC_APP_ENV`                      | `production` — turns on HSTS and lets crawlers in |
-| `NEXT_PUBLIC_MEDIA_BASE_URL`               | `https://media.caelens.com`                       |
+```powershell
+$env:DATABASE_URL = '<the Neon connection string>'
+$env:SEED_ADMIN_EMAIL = '<your email>'
+$env:SEED_ADMIN_PASSWORD = '<a long password of your own>'
+$env:SEED_DEMO_CATALOGUE = 'false'
+pnpm db:seed
+Remove-Item Env:DATABASE_URL, Env:SEED_ADMIN_EMAIL, Env:SEED_ADMIN_PASSWORD, Env:SEED_DEMO_CATALOGUE
+```
 
-Then in GitHub (**Settings → Secrets and variables → Actions**) add the four
-deploy hooks from "Deploy secrets" above, and for backups:
+Then add your delivery zones, categories and colours in the dashboard.
+
+**Deploy hooks** — so that later changes go live once CI passes, copy each
+service's deploy hook from Render into GitHub (**Settings → Secrets and
+variables → Actions**); see "Deploy secrets" below. For nightly backups add
 `PRODUCTION_DATABASE_URL`, `BACKUP_PASSPHRASE` (long, random, **also stored
 offline** — a backup you cannot decrypt is not a backup) and the four
-`BACKUP_R2_*` values for the private bucket.
+`BACKUP_R2_*` values for a second, **private** bucket.
 
 **4. Razorpay**
 
@@ -852,12 +868,12 @@ CD steps **skip** (they do not fail) while their secret is missing, so the
 pipeline is already wired and begins deploying the moment you add these in
 **Settings → Secrets and variables → Actions**:
 
-| Secret                          | Used for              |
-| ------------------------------- | --------------------- |
-| `VERCEL_DEPLOY_HOOK_PRODUCTION` | Storefront, `main`    |
-| `VERCEL_DEPLOY_HOOK_STAGING`    | Storefront, `develop` |
-| `RENDER_DEPLOY_HOOK_PRODUCTION` | API, `main`           |
-| `RENDER_DEPLOY_HOOK_STAGING`    | API, `develop`        |
+| Secret                              | Used for              |
+| ----------------------------------- | --------------------- |
+| `RENDER_WEB_DEPLOY_HOOK_PRODUCTION` | Storefront, `main`    |
+| `RENDER_WEB_DEPLOY_HOOK_STAGING`    | Storefront, `develop` |
+| `RENDER_DEPLOY_HOOK_PRODUCTION`     | API, `main`           |
+| `RENDER_DEPLOY_HOOK_STAGING`        | API, `develop`        |
 
 ### Visual Studio
 
