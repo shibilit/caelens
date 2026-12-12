@@ -22,15 +22,18 @@ services:
     # never by a bare push — so nothing untested reaches production.
     autoDeploy: false
 
+    # pnpm is run through npx, at the version in package.json's
+    # `packageManager`: `corepack enable` fails on Render, which keeps
+    # /usr/bin read-only.
+    #
     # Migrations run at the end of the build, because a free service has no
     # pre-deploy step. If one fails, the deploy stops and the old version keeps
     # serving.
     buildCommand: >-
-      corepack enable &&
-      pnpm install --frozen-lockfile &&
-      pnpm --filter "./packages/*" build &&
-      pnpm --filter @caelens/api build &&
-      pnpm --filter @caelens/database migrate:deploy
+      npx --yes pnpm@12.23.0 install --frozen-lockfile &&
+      npx --yes pnpm@12.23.0 --filter "./packages/*" build &&
+      npx --yes pnpm@12.23.0 --filter @caelens/api build &&
+      npx --yes pnpm@12.23.0 --filter @caelens/database migrate:deploy
 
     startCommand: node apps/api/dist/main.js
 
@@ -114,12 +117,13 @@ services:
     # Only what the storefront needs: installing everything would also set up
     # the database client, which wants a DATABASE_URL this service never has.
     buildCommand: >-
-      corepack enable &&
-      pnpm install --frozen-lockfile --filter "@caelens/web..." &&
-      pnpm --filter @caelens/shared build &&
-      pnpm --filter @caelens/web build
+      npx --yes pnpm@12.23.0 install --frozen-lockfile --filter "@caelens/web..." &&
+      npx --yes pnpm@12.23.0 --filter @caelens/shared build &&
+      npx --yes pnpm@12.23.0 --filter @caelens/web build
 
-    startCommand: pnpm --filter @caelens/web start
+    # Next itself, with no package manager in between: a sleeping service
+    # starts this on every wake.
+    startCommand: cd apps/web && ./node_modules/.bin/next start
 
     # Render adds www.caelens.com itself and redirects it here.
     domains:
