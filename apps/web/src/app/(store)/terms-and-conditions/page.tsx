@@ -18,7 +18,7 @@ export const metadata: Metadata = {
  */
 export default function TermsPage() {
   return (
-    <InfoPage eyebrow="Legal" title="Terms and conditions" lastUpdated="2026-12-03" isPolicy>
+    <InfoPage eyebrow="Legal" title="Terms and conditions" lastUpdated="2026-12-12" isPolicy>
       <InfoSection title="Who you are buying from">
         <p>
           {orPending(BUSINESS.legalName, 'legal name')}

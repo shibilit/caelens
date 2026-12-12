@@ -28,14 +28,15 @@ export interface BusinessDetails {
 }
 
 export const BUSINESS: BusinessDetails = {
-  legalName: null,
-  address: null,
+  legalName: 'Muhammed Shibili',
+  // TODO: the full street address and PIN code are still needed.
+  address: ['Bangalore, India'],
   supportEmail: 'caelenswear@gmail.com',
   supportPhone: '+91 98478 56903',
   supportHours: '24×7, every day',
   gstin: null,
-  grievanceOfficer: null,
-  jurisdiction: null,
+  grievanceOfficer: { name: 'Muhammed Shibili', email: 'caelenswear@gmail.com' },
+  jurisdiction: 'Kochi',
 };
 
 /** The fields a policy cannot be published without. */

@@ -18,7 +18,7 @@ export default function PrivacyPolicyPage() {
   const officer = BUSINESS.grievanceOfficer;
 
   return (
-    <InfoPage eyebrow="Legal" title="Privacy policy" lastUpdated="2026-12-03" isPolicy>
+    <InfoPage eyebrow="Legal" title="Privacy policy" lastUpdated="2026-12-12" isPolicy>
       <InfoSection title="Who we are">
         <p>
           This shop is run by {orPending(BUSINESS.legalName, 'legal name')}. Questions about your
