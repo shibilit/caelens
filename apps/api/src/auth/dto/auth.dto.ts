@@ -111,6 +111,27 @@ export class UpdateProfileDto {
   phone?: string;
 }
 
+export class ChangeEmailDto {
+  @ApiProperty({ example: 'new-address@example.com' })
+  @Transform(normaliseEmail)
+  @IsEmail({}, { message: 'Enter a valid email address' })
+  @MaxLength(320)
+  newEmail!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1, { message: 'Enter your current password' })
+  @MaxLength(200)
+  currentPassword!: string;
+}
+
+export class ConfirmEmailDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(400)
+  token!: string;
+}
+
 export class ChangePasswordDto {
   @ApiProperty()
   @IsString()

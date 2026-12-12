@@ -58,6 +58,12 @@ export const envSchema = z
      */
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
+    /**
+     * The API's public address, e.g. https://api.caelens.com. Optional: with
+     * it, newsletters carry a one-click unsubscribe for mail programs.
+     */
+    API_PUBLIC_URL: optionalUrl,
+
     /** Where the storefront lives. Links in emails point here. */
     SITE_URL: z.string().url().default('http://localhost:3000'),
 

@@ -187,9 +187,14 @@ the API log rather than sent, so recovery can be exercised end to end.
 ### Your details
 
 `/account/profile` edits the first and last name and an optional mobile number
-(`PATCH /api/v1/auth/me`; stored as ten digits, like an address's). The email
-is shown but not editable: changing it needs proof the new address is the
-customer's, which is not built — until then they contact the shop.
+(`PATCH /api/v1/auth/me`; stored as ten digits, like an address's).
+
+Changing the email (`POST /api/v1/auth/change-email`) needs the password, and
+changes nothing by itself. A link goes to the new address and a warning to the
+old one; pressing the button on the linked page (`/confirm-email`) moves the
+account, signs out every device and retires any reset link. The link lasts an
+hour and only the newest one works. Changing or resetting the password
+withdraws it. See ADR 0015.
 
 Changing the password (`POST /api/v1/auth/change-password`) needs the current
 one. It revokes every refresh session and any outstanding reset link, issues a
@@ -322,8 +327,15 @@ mails an address at most once in ten minutes. See ADR 0014.
 
 `/admin/subscribers` shows who has signed up, confirmed and left, searches by
 address, erases a subscriber for good, and exports the confirmed ones as CSV —
-each with that person's unsubscribe link — for whatever tool the shop sends
-campaigns from. **Nothing here sends campaigns yet.**
+each with that person's unsubscribe link, for anyone who sends from another tool.
+
+`/admin/campaigns` writes and sends them: plain text, blank lines between
+paragraphs, web addresses turned into links. Staff can write drafts and email
+themselves a test; only an administrator can send. Sending runs after the
+request, records every recipient, skips anyone who has unsubscribed by their
+turn, and carries on after a restart. Failures can be retried. Set
+`API_PUBLIC_URL` to the API's public `https://` address to give mail programs a
+one-click unsubscribe button. See ADR 0015.
 
 Stock reaches the storefront as a boolean. How many are left is the business's
 information, not the shopper's — but an out-of-stock size is shown struck through
@@ -565,6 +577,8 @@ bag checks the code afresh, so a stale banner never gives a wrong price.
 | `/admin/shipping`                       | staff and administrators                |
 | `/admin/coupons`                        | staff and administrators                |
 | `/admin/subscribers`                    | staff and administrators                |
+| `/admin/campaigns`                      | staff; sending is for administrators    |
+| `/confirm-email`                        | anyone, with the token from an email    |
 | `/newsletter/confirm`, `…/unsubscribe`  | anyone, with the token from an email    |
 
 ---

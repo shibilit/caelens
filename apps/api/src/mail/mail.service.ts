@@ -13,6 +13,8 @@ export interface OutgoingMail {
    * reach the customer twice.
    */
   idempotencyKey?: string;
+  /** Extra message headers, e.g. List-Unsubscribe on a newsletter. */
+  headers?: Record<string, string>;
 }
 
 /**
@@ -84,6 +86,7 @@ export class MailService {
           subject: mail.subject,
           text: mail.text,
           html: mail.html,
+          ...(mail.headers ? { headers: mail.headers } : {}),
         }),
         signal: AbortSignal.timeout(10_000),
       });

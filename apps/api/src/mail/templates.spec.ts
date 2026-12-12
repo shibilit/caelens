@@ -1,6 +1,7 @@
 import { MailService, redact } from './mail.service';
 import {
   dispatchedMail,
+  newsletterCampaignMail,
   newsletterConfirmMail,
   orderPlacedMail,
   passwordResetMail,
@@ -37,6 +38,29 @@ const ORDER: MailOrder = {
   estimatedMinDays: 2,
   estimatedMaxDays: 4,
 };
+
+describe('newsletterCampaignMail', () => {
+  const unsubscribeUrl = 'https://caelens.com/newsletter/unsubscribe?token=abc';
+  const mail = newsletterCampaignMail({
+    subject: 'New in',
+    body: 'First <b>line</b>\nsecond line.\n\nShop at https://caelens.com/shop?a=1&b=2, today.',
+    unsubscribeUrl,
+  });
+
+  it('keeps paragraphs and line breaks, and never treats the text as markup', () => {
+    expect(mail.html).toContain('<p>First &lt;b&gt;line&lt;/b&gt;<br>second line.</p>');
+  });
+
+  it('links web addresses without swallowing the punctuation after them', () => {
+    expect(mail.html).toContain('<a href="https://caelens.com/shop?a=1&amp;b=2"');
+    expect(mail.html).toContain('</a>, today.');
+  });
+
+  it('always carries the way out', () => {
+    expect(mail.text).toContain(`Unsubscribe: ${unsubscribeUrl}`);
+    expect(mail.html).toContain(`href="${unsubscribeUrl}"`);
+  });
+});
 
 describe('email templates', () => {
   it('escapes customer-controlled text in the HTML', () => {

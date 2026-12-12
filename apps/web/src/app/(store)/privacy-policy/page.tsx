@@ -38,8 +38,8 @@ export default function PrivacyPolicyPage() {
           </li>
           <li>
             <strong className="text-white">If you sign up for the newsletter:</strong> your email
-            address, and when you confirmed it. We email a link first and add you only once you
-            follow it.
+            address, when you confirmed it, and which newsletters we sent you. We email a link first
+            and add you only once you follow it.
           </li>
           <li>
             <strong className="text-white">About your orders:</strong> what you bought, what you

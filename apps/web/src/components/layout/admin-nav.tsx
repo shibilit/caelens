@@ -9,6 +9,7 @@ import {
   Mail,
   Receipt,
   RotateCcw,
+  Send,
   Shirt,
   Tags,
   Ticket,
@@ -29,6 +30,7 @@ const NAV = [
   { href: '/admin/homepage', label: 'Homepage', icon: ImageIcon },
   { href: '/admin/coupons', label: 'Coupons', icon: Ticket },
   { href: '/admin/subscribers', label: 'Newsletter', icon: Mail },
+  { href: '/admin/campaigns', label: 'Campaigns', icon: Send },
   { href: '/admin/shipping', label: 'Delivery zones', icon: Truck },
 ];
 

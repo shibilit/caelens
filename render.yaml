@@ -67,6 +67,9 @@ services:
 
       - key: SITE_URL
         value: https://caelens.com
+      # This service's own public address, for one-click newsletter unsubscribe.
+      - key: API_PUBLIC_URL
+        sync: false
       - key: CORS_ORIGINS
         value: https://caelens.com,https://www.caelens.com
       - key: COOKIE_DOMAIN

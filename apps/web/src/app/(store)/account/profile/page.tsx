@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
+import { ChangeEmailForm } from '@/features/account/components/change-email-form';
 import { ChangePasswordForm } from '@/features/account/components/change-password-form';
 import { ProfileForm } from '@/features/account/components/profile-form';
 import { getSessionUser } from '@/features/auth/session';
@@ -35,6 +36,19 @@ export default async function AccountProfilePage() {
           Name and contact
         </h2>
         <ProfileForm user={user} />
+      </section>
+
+      <section
+        aria-labelledby="email-heading"
+        className="bg-caelens-surface/50 mt-6 rounded-2xl border border-white/10 p-6 sm:p-8"
+      >
+        <h2 id="email-heading" className="text-base font-medium text-white">
+          Email
+        </h2>
+        <p className="text-caelens-cream/55 mt-1 mb-6 text-sm">
+          We send a link to the new address. Nothing changes until it is followed.
+        </p>
+        <ChangeEmailForm currentEmail={user.email} />
       </section>
 
       <section

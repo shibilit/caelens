@@ -1,4 +1,15 @@
-import { Body, Controller, Get, HttpCode, HttpStatus, Patch, Post, Req, Res } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Patch,
+  Post,
+  Req,
+  Res,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
@@ -9,12 +20,20 @@ import { Public } from '../common/decorators/public.decorator';
 import { ACCESS_COOKIE, REFRESH_COOKIE } from '../common/guards/jwt-auth.guard';
 import { readCookie } from '../common/http/cookies';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
-import { MailService } from '../mail/mail.service';
-import { passwordChangedMail, passwordResetMail } from '../mail/templates';
-import { AuthService, RESET_TOKEN_TTL_MS } from './auth.service';
+import { MailService, redact } from '../mail/mail.service';
+import {
+  emailChangeConfirmMail,
+  emailChangedMail,
+  emailChangeRequestedMail,
+  passwordChangedMail,
+  passwordResetMail,
+} from '../mail/templates';
+import { AuthService, EMAIL_CHANGE_TTL_MS, RESET_TOKEN_TTL_MS } from './auth.service';
 import { AuthSessionDto, AuthUserDto } from './dto/auth-response.dto';
 import {
+  ChangeEmailDto,
   ChangePasswordDto,
+  ConfirmEmailDto,
   ForgotPasswordDto,
   LoginDto,
   RegisterDto,
@@ -134,6 +153,67 @@ export class AuthController {
     return { user: result.user, accessToken: result.tokens.accessToken };
   }
 
+  @Post('change-email')
+  @HttpCode(HttpStatus.ACCEPTED)
+  // Each call sends mail to an address of the caller's choosing.
+  @Throttle({ default: { ttl: 3_600_000, limit: 5 } })
+  @ApiOperation({ summary: 'Ask to change your email; a link is sent to the new address' })
+  async changeEmail(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: ChangeEmailDto,
+    @Req() request: Request,
+  ): Promise<{ message: string }> {
+    const issued = await this.auth.requestEmailChange(user.id, dto, sessionContext(request));
+    const siteUrl = this.siteUrl();
+
+    const delivered = await this.mail.send({
+      to: dto.newEmail,
+      ...emailChangeConfirmMail({
+        confirmUrl: `${siteUrl}/confirm-email?token=${encodeURIComponent(issued.token)}`,
+        expiresInMinutes: Math.round(EMAIL_CHANGE_TTL_MS / 60_000),
+      }),
+    });
+    if (!delivered) {
+      throw new ServiceUnavailableException(
+        'We could not send the confirmation email. Please try again shortly.',
+      );
+    }
+
+    // The current address hears of it too, while it still can.
+    await this.mail.send({
+      to: issued.currentEmail,
+      ...emailChangeRequestedMail({
+        newEmail: redact(dto.newEmail),
+        forgotUrl: `${siteUrl}/forgot-password`,
+      }),
+    });
+
+    return {
+      message: `Check ${dto.newEmail} for a link to confirm. Your email stays the same until you do.`,
+    };
+  }
+
+  @Public()
+  @Post('confirm-email')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 3_600_000, limit: 10 } })
+  @ApiOperation({ summary: 'Complete an email change using the emailed token' })
+  async confirmEmail(
+    @Body() dto: ConfirmEmailDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ message: string }> {
+    const changed = await this.auth.confirmEmailChange(dto.token, sessionContext(request));
+    this.clearAuthCookies(response);
+
+    await this.mail.send({
+      to: changed.oldEmail,
+      ...emailChangedMail({ newEmail: redact(changed.newEmail) }),
+    });
+
+    return { message: 'Your email has been changed. Please sign in with the new address.' };
+  }
+
   @Public()
   @Post('forgot-password')
   @HttpCode(HttpStatus.ACCEPTED)
@@ -182,6 +262,10 @@ export class AuthController {
     await this.auth.resetPassword(dto.token, dto.password, sessionContext(request));
     this.clearAuthCookies(response);
     return { message: 'Your password has been changed. Please sign in.' };
+  }
+
+  private siteUrl(): string {
+    return this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
   }
 
   private setAuthCookies(response: Response, tokens: IssuedTokens): void {

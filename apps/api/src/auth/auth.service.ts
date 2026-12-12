@@ -16,6 +16,9 @@ import { TokenService, type IssuedTokens, type SessionContext } from './token.se
 /** How long a password-reset link stays usable. */
 export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
+/** How long the link that moves an account to a new email stays usable. */
+export const EMAIL_CHANGE_TTL_MS = 60 * 60 * 1000;
+
 export interface SignInResult {
   user: AuthUserDto;
   tokens: IssuedTokens;
@@ -198,6 +201,12 @@ export class AuthService {
         where: { userId, usedAt: null },
         data: { usedAt: now },
       }),
+      // A pending email change too: whoever asked for it may be who this
+      // password change is meant to shut out.
+      this.prisma.emailChangeToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: now },
+      }),
     ]);
 
     await this.audit.record({
@@ -209,6 +218,127 @@ export class AuthService {
     });
 
     return { user: toAuthUser(user), tokens: await this.tokens.issue(user, context) };
+  }
+
+  /**
+   * Starts a change of sign-in email. Nothing about the account changes yet:
+   * the new address has to follow the link first, so a typo cannot hand the
+   * account to a stranger or lock its owner out.
+   *
+   * Needs the password, so a session left open on someone else's screen
+   * cannot be used to take the account over.
+   */
+  async requestEmailChange(
+    userId: string,
+    input: { newEmail: string; currentPassword: string },
+    context: SessionContext,
+  ): Promise<{ token: string; currentEmail: string }> {
+    const user = await this.prisma.user.findUniqueOrThrow({ where: { id: userId } });
+
+    if (!user.passwordHash) {
+      throw new BadRequestException('This account has no password yet. Use "Forgot password".');
+    }
+    if (!(await this.passwords.verify(user.passwordHash, input.currentPassword))) {
+      throw new BadRequestException('Your current password is incorrect');
+    }
+    if (input.newEmail === user.email.toLowerCase()) {
+      throw new BadRequestException('That is already your email address');
+    }
+
+    // Registration says the same, so this reveals nothing new.
+    const taken = await this.prisma.user.findUnique({ where: { email: input.newEmail } });
+    if (taken) throw new ConflictException('An account with this email already exists');
+
+    const { token, tokenHash } = this.passwords.createOpaqueToken();
+    const now = new Date();
+
+    // One live link at a time: asking again retires the old one.
+    await this.prisma.$transaction([
+      this.prisma.emailChangeToken.updateMany({
+        where: { userId, usedAt: null },
+        data: { usedAt: now },
+      }),
+      this.prisma.emailChangeToken.create({
+        data: {
+          userId,
+          newEmail: input.newEmail,
+          tokenHash,
+          expiresAt: new Date(now.getTime() + EMAIL_CHANGE_TTL_MS),
+        },
+      }),
+    ]);
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'auth.email_change_requested',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: context.ipAddress,
+    });
+
+    return { token, currentEmail: user.email };
+  }
+
+  /**
+   * Moves the account to the address that followed the link. Every session
+   * and outstanding reset link goes with the old address.
+   */
+  async confirmEmailChange(
+    token: string,
+    context: SessionContext,
+  ): Promise<{ oldEmail: string; newEmail: string }> {
+    const invalid = () =>
+      new BadRequestException('This link has already been used or has expired.');
+
+    const record = await this.prisma.emailChangeToken.findUnique({
+      where: { tokenHash: this.passwords.hashToken(token) },
+      include: { user: true },
+    });
+    const now = new Date();
+
+    if (!record || record.usedAt || record.expiresAt <= now || !record.user.isActive) {
+      throw invalid();
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        // Claimed first, so two presses of the button cannot both apply it.
+        const claimed = await tx.emailChangeToken.updateMany({
+          where: { id: record.id, usedAt: null },
+          data: { usedAt: now },
+        });
+        if (claimed.count === 0) throw invalid();
+
+        await tx.user.update({
+          where: { id: record.userId },
+          data: { email: record.newEmail, emailVerifiedAt: now },
+        });
+        await tx.refreshSession.updateMany({
+          where: { userId: record.userId, revokedAt: null },
+          data: { revokedAt: now },
+        });
+        await tx.passwordResetToken.updateMany({
+          where: { userId: record.userId, usedAt: null },
+          data: { usedAt: now },
+        });
+      });
+    } catch (error) {
+      // Somebody else registered the address while the link sat in the inbox.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException('An account with this email already exists');
+      }
+      throw error;
+    }
+
+    await this.audit.record({
+      actorId: record.userId,
+      action: 'auth.email_changed',
+      entityType: 'user',
+      entityId: record.userId,
+      ipAddress: context.ipAddress,
+    });
+
+    return { oldEmail: record.user.email, newEmail: record.newEmail };
   }
 
   /**
@@ -284,6 +414,10 @@ export class AuthService {
       this.prisma.refreshSession.updateMany({
         where: { userId: record.userId, revokedAt: null },
         data: { revokedAt: new Date() },
+      }),
+      this.prisma.emailChangeToken.updateMany({
+        where: { userId: record.userId, usedAt: null },
+        data: { usedAt: new Date() },
       }),
     ]);
 

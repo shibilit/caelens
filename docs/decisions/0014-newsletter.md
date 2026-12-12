@@ -1,7 +1,7 @@
 # ADR 0014 — Newsletter
 
 **Date:** 2026-12-06
-**Status:** Accepted
+**Status:** Accepted; sending was added later by ADR 0015
 **Follows:** ADR 0004 (authentication), whose one-time-token pattern it reuses
 
 ## Context

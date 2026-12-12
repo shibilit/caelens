@@ -27,6 +27,8 @@ model User {
 
   refreshSessions     RefreshSession[]
   passwordResetTokens PasswordResetToken[]
+  emailChangeTokens   EmailChangeToken[]
+  newsletterCampaigns NewsletterCampaign[]
   auditLogs           AuditLog[]
   heroAssets          HeroAsset[]
   addresses           Address[]
@@ -78,6 +80,25 @@ model PasswordResetToken {
   @@index([userId])
   @@index([expiresAt])
   @@map("password_reset_tokens")
+}
+
+/// A requested change of sign-in email, waiting for the new address to prove
+/// itself. Hashed, short-lived and single use. Nothing about the account
+/// changes until the link is followed.
+model EmailChangeToken {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  newEmail  String    @map("new_email") @db.Citext
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("email_change_tokens")
 }
 
 /// Record of an administrative action. Append-only: never updated or deleted.

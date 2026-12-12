@@ -15,7 +15,7 @@ const FIELDS = ['firstName', 'lastName', 'phone'] as const;
 /** The API's rule for a mobile number: ten digits from 6–9, optionally +91. */
 const INDIAN_MOBILE = /^(?:\+?91[- ]?)?[6-9][0-9]{9}$/;
 
-/** Name and phone. The email is shown, not edited: see the note beside it. */
+/** Name and phone. The email is shown here; changing it has its own form. */
 export function ProfileForm({ user }: { user: SessionUser }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -121,10 +121,7 @@ export function ProfileForm({ user }: { user: SessionUser }) {
         )}
       </Field>
 
-      <Field
-        label="Email"
-        hint="Your sign-in and where order emails go. To change it, contact us from this address."
-      >
+      <Field label="Email" hint="Your sign-in and where order emails go. Change it below.">
         {({ inputId, describedBy }) => (
           <Input
             id={inputId}

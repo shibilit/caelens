@@ -50,6 +50,72 @@ model NewsletterSubscriber {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  deliveries NewsletterDelivery[]
+
   @@index([status, createdAt])
   @@map("newsletter_subscribers")
+}
+
+enum NewsletterCampaignStatus {
+  /// Being written. Nothing has been mailed.
+  DRAFT
+  /// Recipients are fixed and mail is going out.
+  SENDING
+  /// Every recipient has been tried.
+  SENT
+
+  @@map("newsletter_campaign_status")
+}
+
+enum NewsletterDeliveryStatus {
+  PENDING
+  SENT
+  FAILED
+  /// Unsubscribed between the campaign being sent and their turn coming.
+  SKIPPED
+
+  @@map("newsletter_delivery_status")
+}
+
+/// One newsletter: what it says, and whether it has gone.
+model NewsletterCampaign {
+  id      String                   @id @default(uuid(7)) @db.Uuid
+  subject String                   @db.VarChar(150)
+  /// Plain text. Blank lines separate paragraphs; web addresses become links.
+  body    String                   @db.Text
+  status  NewsletterCampaignStatus @default(DRAFT)
+
+  createdById String? @map("created_by_id") @db.Uuid
+  createdBy   User?   @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  queuedAt DateTime? @map("queued_at") @db.Timestamptz(3)
+  sentAt   DateTime? @map("sent_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  deliveries NewsletterDelivery[]
+
+  @@index([createdAt])
+  @@index([status])
+  @@map("newsletter_campaigns")
+}
+
+/// One campaign to one subscriber. Written for everyone before the first mail
+/// goes out, so a send that is interrupted knows who is left and never starts
+/// over.
+model NewsletterDelivery {
+  id           String                   @id @default(uuid(7)) @db.Uuid
+  campaignId   String                   @map("campaign_id") @db.Uuid
+  subscriberId String                   @map("subscriber_id") @db.Uuid
+  status       NewsletterDeliveryStatus @default(PENDING)
+  sentAt       DateTime?                @map("sent_at") @db.Timestamptz(3)
+
+  campaign   NewsletterCampaign   @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  subscriber NewsletterSubscriber @relation(fields: [subscriberId], references: [id], onDelete: Cascade)
+
+  @@unique([campaignId, subscriberId])
+  @@index([campaignId, status])
+  @@index([subscriberId])
+  @@map("newsletter_deliveries")
 }

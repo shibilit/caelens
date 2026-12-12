@@ -50,8 +50,12 @@ export default async function AdminSubscribersPage({
         <h1 className="text-3xl font-semibold text-white">Newsletter</h1>
         <p className="text-caelens-cream/55 mt-2 max-w-2xl text-sm">
           People who asked for it from the homepage. Each is emailed a link and counts as subscribed
-          only once they follow it; only those may be mailed. The export carries each person&rsquo;s
-          own unsubscribe link, for the tool you send campaigns with to put in every message.
+          only once they follow it; only those may be mailed. Write and send to them under{' '}
+          <Link href="/admin/campaigns" className="underline">
+            Campaigns
+          </Link>
+          . The export carries each person&rsquo;s own unsubscribe link, should you use another
+          tool.
         </p>
       </div>
 

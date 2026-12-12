@@ -114,6 +114,110 @@ ${button(confirmUrl, 'Yes, subscribe me')}
   };
 }
 
+export function emailChangeConfirmMail(input: {
+  confirmUrl: string;
+  expiresInMinutes: number;
+}): RenderedMail {
+  const { confirmUrl, expiresInMinutes } = input;
+
+  return {
+    subject: 'Confirm your new email address',
+    text: [
+      'A CAELENS account asked to use this address to sign in.',
+      '',
+      `Confirm it here: ${confirmUrl}`,
+      '',
+      `The link works once and expires in ${expiresInMinutes} minutes.`,
+      'If you did not ask for this, ignore this email and nothing will change.',
+    ].join('\n'),
+    html: frame(
+      'Confirm your new email address',
+      `<p>A CAELENS account asked to use this address to sign in.</p>
+${button(confirmUrl, 'Confirm this address')}
+<p style="color:#7a6e63;font-size:13px">The link works once and expires in ${expiresInMinutes} minutes. If you did not ask for this, ignore this email and nothing will change.</p>`,
+    ),
+  };
+}
+
+export function emailChangeRequestedMail(input: {
+  newEmail: string;
+  forgotUrl: string;
+}): RenderedMail {
+  const { newEmail, forgotUrl } = input;
+
+  return {
+    subject: 'A change to your CAELENS email was requested',
+    text: [
+      `Someone signed in to your account asked to change its email to ${newEmail}.`,
+      'Nothing changes unless that address confirms it.',
+      '',
+      `If it was not you, reset your password now, which cancels the request: ${forgotUrl}`,
+    ].join('\n'),
+    html: frame(
+      'Email change requested',
+      `<p>Someone signed in to your account asked to change its email to ${escapeHtml(newEmail)}. Nothing changes unless that address confirms it.</p>
+<p>If it was not you, reset your password now, which cancels the request.</p>
+${button(forgotUrl, 'Reset your password')}`,
+    ),
+  };
+}
+
+export function emailChangedMail(input: { newEmail: string }): RenderedMail {
+  const { newEmail } = input;
+
+  return {
+    subject: 'Your CAELENS email was changed',
+    text: [
+      `Your account now signs in with ${newEmail}, and every device has been signed out.`,
+      '',
+      'If you did not do this, contact our support straight away.',
+    ].join('\n'),
+    html: frame(
+      'Your email was changed',
+      `<p>Your account now signs in with ${escapeHtml(newEmail)}, and every device has been signed out.</p>
+<p>If you did not do this, contact our support straight away.</p>`,
+    ),
+  };
+}
+
+/**
+ * A campaign, as written in the dashboard: paragraphs split by blank lines,
+ * with web addresses made into links. Everything is escaped first, so the
+ * text can never become markup.
+ */
+export function newsletterCampaignMail(input: {
+  subject: string;
+  body: string;
+  unsubscribeUrl: string;
+}): RenderedMail {
+  const { subject, body, unsubscribeUrl } = input;
+
+  const paragraphs = body
+    .replace(/\r\n/g, '\n')
+    .split(/\n{2,}/)
+    .map((paragraph) => `<p>${linkify(escapeHtml(paragraph)).replace(/\n/g, '<br>')}</p>`)
+    .join('\n');
+
+  return {
+    subject,
+    text: [body, '', '--', `Unsubscribe: ${unsubscribeUrl}`].join('\n'),
+    html: frame(
+      subject.replace(/^\[Test\] /, ''),
+      paragraphs,
+      `You are receiving this because you subscribed to CAELENS news. <a href="${escapeHtml(unsubscribeUrl)}" style="color:#7a6e63">Unsubscribe</a>`,
+    ),
+  };
+}
+
+/** Turns web addresses in already-escaped text into links. */
+function linkify(escaped: string): string {
+  // Punctuation after an address belongs to the sentence, not the link.
+  return escaped.replace(
+    /https?:\/\/[^\s<]*[^\s<.,;:!?)\]]/g,
+    (url) => `<a href="${url}" style="color:#8a5d2e">${url}</a>`,
+  );
+}
+
 export function passwordChangedMail(input: { forgotUrl: string }): RenderedMail {
   return {
     subject: 'Your CAELENS password was changed',

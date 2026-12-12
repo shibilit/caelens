@@ -76,6 +76,18 @@ export class NewsletterController {
     await this.newsletter.unsubscribe(dto.token, { ipAddress: request.ip ?? null });
     return { message: 'You are unsubscribed.' };
   }
+
+  /**
+   * What a mail program's own "unsubscribe" button posts to (RFC 8058). The
+   * token is in the address; the body it sends says nothing we need.
+   */
+  @Post('one-click')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 3_600_000, limit: 300 } })
+  @ApiOperation({ summary: 'One-click unsubscribe, for mail programs' })
+  async oneClick(@Query('token') token: string, @Req() request: Request): Promise<void> {
+    await this.newsletter.unsubscribe(String(token ?? ''), { ipAddress: request.ip ?? null });
+  }
 }
 
 /** The mailing list, for staff. */
