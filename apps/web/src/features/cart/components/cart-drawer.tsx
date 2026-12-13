@@ -9,6 +9,8 @@ import { formatPaise } from '@caelens/shared';
 
 import { ButtonLink } from '@/components/ui/button';
 import { countItems, subtotal, useCart, MAX_PER_LINE } from '@/features/cart/store';
+import { demoPhoto } from '@/lib/demo-photos';
+import { EmptyState } from '@/components/content/empty-state';
 
 /**
  * The bag, as a panel over the page.
@@ -84,11 +86,12 @@ export function CartDrawer() {
             </header>
 
             {lines.length === 0 ? (
-              <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-                <p className="text-caelens-muted text-sm">Your bag is empty.</p>
-                <ButtonLink href="/shop" variant="outline" onClick={close}>
-                  Start shopping
-                </ButtonLink>
+              <div className="flex flex-1 flex-col justify-center overflow-y-auto px-6 py-6">
+                <EmptyState image="hoodie-1" message="Your bag is empty.">
+                  <ButtonLink href="/shop" variant="outline" onClick={close}>
+                    Start shopping
+                  </ButtonLink>
+                </EmptyState>
               </div>
             ) : (
               <>
@@ -96,21 +99,13 @@ export function CartDrawer() {
                   {lines.map((line) => (
                     <li key={line.variantId} className="flex gap-4 py-5">
                       <div className="bg-caelens-surface relative h-28 w-21 shrink-0 overflow-hidden">
-                        {line.imageUrl ? (
-                          <Image
-                            src={line.imageUrl}
-                            alt={line.productName}
-                            fill
-                            sizes="80px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <span
-                            aria-hidden
-                            className="absolute inset-0 m-auto size-8 rounded-full"
-                            style={{ backgroundColor: line.colorHex }}
-                          />
-                        )}
+                        <Image
+                          src={line.imageUrl ?? demoPhoto(line.productName)}
+                          alt={line.productName}
+                          fill
+                          sizes="80px"
+                          className="object-cover"
+                        />
                       </div>
 
                       <div className="min-w-0 flex-1">

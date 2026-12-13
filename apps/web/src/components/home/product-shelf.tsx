@@ -17,7 +17,7 @@ export function ProductShelf({
 }: {
   id: string;
   title: string;
-  subtitle: string;
+  subtitle?: string;
   href: string;
   products: ProductCardData[];
   /** Shown when there are no products. */
@@ -32,27 +32,30 @@ export function ProductShelf({
     >
       <div className="mx-auto w-full max-w-[1600px] px-3 lg:px-12">
         <Reveal>
-          <header className="mb-10 flex items-end justify-between gap-6 px-2 lg:mb-14 lg:px-0">
+          <header className="mb-8 flex items-end justify-between gap-6 px-1 lg:mb-10 lg:px-0">
             <div>
-              <h2 id={`${id}-heading`} className="text-3xl lg:text-5xl">
+              <h2
+                id={`${id}-heading`}
+                className="caps text-2xl tracking-tight uppercase lg:text-[34px]"
+              >
                 {title}
               </h2>
-              <p className="text-caelens-muted mt-3 text-sm">{subtitle}</p>
+              {subtitle && <p className="text-caelens-muted mt-2 text-sm">{subtitle}</p>}
             </div>
-            <Link href={href} className="eyebrow link-rule shrink-0">
-              View All
+            <Link href={href} className="link-line shrink-0 text-sm">
+              View all
             </Link>
           </header>
         </Reveal>
 
         {products.length === 0 ? (
-          <p className="text-caelens-muted px-2 text-sm">{empty}</p>
+          <p className="text-caelens-muted px-1 text-sm">{empty}</p>
         ) : (
           <Reveal variant="stagger">
-            <ul className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
               {products.map((product) => (
                 <li key={product.id}>
-                  <ProductCard product={product} />
+                  <ProductCard product={product} quiet />
                 </li>
               ))}
             </ul>

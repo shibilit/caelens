@@ -59,8 +59,8 @@
 
 /* Headlines: the display face, light, in sentence case. Unlayered, so it wins
    over the weight utilities written on individual headings. */
-h1:not(.eyebrow),
-h2:not(.eyebrow) {
+h1:not(.eyebrow):not(.caps),
+h2:not(.eyebrow):not(.caps) {
   font-family: var(--font-display);
   font-weight: 300;
   letter-spacing: -0.005em;

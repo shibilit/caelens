@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Package } from 'lucide-react';
 import { redirect } from 'next/navigation';
 import { formatPaise } from '@caelens/shared';
 
@@ -10,6 +9,8 @@ import { getSessionUser } from '@/features/auth/session';
 import { getMyOrders } from '@/features/checkout/server';
 import { STATUS_LABELS } from '@/features/checkout/types';
 import { formatDate } from '@/lib/format';
+import { demoPhoto } from '@/lib/demo-photos';
+import { EmptyState } from '@/components/content/empty-state';
 
 export const metadata: Metadata = {
   title: 'Your orders',
@@ -30,9 +31,10 @@ export default async function AccountOrdersPage() {
       <h1 className="mt-4 text-4xl text-white lg:text-5xl">Orders</h1>
 
       {orders.length === 0 ? (
-        <div className="mt-12 space-y-6">
-          <p className="text-caelens-muted text-sm">You have not ordered anything yet.</p>
-          <ButtonLink href="/shop">Start shopping</ButtonLink>
+        <div className="mt-12">
+          <EmptyState image="shirt-1" message="You have not ordered anything yet.">
+            <ButtonLink href="/shop">Start shopping</ButtonLink>
+          </EmptyState>
         </div>
       ) : (
         <ul className="border-caelens-line mt-12 border-t">
@@ -43,20 +45,13 @@ export default async function AccountOrdersPage() {
                 className="border-caelens-line hover:bg-caelens-surface flex items-center gap-5 border-b py-5 transition-colors"
               >
                 <div className="bg-caelens-surface relative h-20 w-16 shrink-0 overflow-hidden">
-                  {order.firstItemImageUrl ? (
-                    <Image
-                      src={order.firstItemImageUrl}
-                      alt=""
-                      fill
-                      sizes="64px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <Package
-                      className="text-caelens-cream/20 absolute inset-0 m-auto size-6"
-                      aria-hidden
-                    />
-                  )}
+                  <Image
+                    src={order.firstItemImageUrl ?? demoPhoto(order.firstItemName)}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
                 </div>
 
                 <div className="min-w-0 flex-1">

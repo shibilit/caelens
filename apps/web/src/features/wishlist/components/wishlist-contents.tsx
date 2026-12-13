@@ -4,9 +4,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { formatPaise } from '@caelens/shared';
 
-import { GarmentSilhouette, shapeForCategory } from '@/components/home/garment-silhouette';
 import { ButtonLink } from '@/components/ui/button';
 import { useWishlist } from '@/features/wishlist/store';
+import { demoPhoto } from '@/lib/demo-photos';
 
 export function WishlistContents() {
   const items = useWishlist((state) => state.items);
@@ -17,7 +17,16 @@ export function WishlistContents() {
 
   if (items.length === 0) {
     return (
-      <div className="space-y-8 py-10 text-center">
+      <div className="space-y-8 py-4 text-center">
+        <div className="bg-caelens-surface relative mx-auto aspect-[4/5] w-full max-w-xs">
+          <Image
+            src="/images/demo/editorial-1.jpg"
+            alt=""
+            fill
+            sizes="320px"
+            className="object-cover"
+          />
+        </div>
         <p className="text-caelens-muted text-sm">
           Nothing saved yet. Tap the heart on a piece to keep it here.
         </p>
@@ -32,21 +41,13 @@ export function WishlistContents() {
         <li key={item.productId}>
           <Link href={`/products/${item.slug}`} className="group block">
             <div className="bg-caelens-surface relative aspect-[3/4] overflow-hidden">
-              {item.imageUrl ? (
-                <Image
-                  src={item.imageUrl}
-                  alt=""
-                  fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                />
-              ) : (
-                <GarmentSilhouette
-                  shape={shapeForCategory(item.categorySlug)}
-                  color={item.colorHex}
-                  className="absolute inset-0 size-full p-6"
-                />
-              )}
+              <Image
+                src={item.imageUrl ?? demoPhoto(item.name, item.categorySlug)}
+                alt=""
+                fill
+                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+              />
             </div>
             <p className="mt-4 text-sm">{item.name}</p>
             <p className="text-caelens-muted mt-1 text-sm">{formatPaise(item.price)}</p>

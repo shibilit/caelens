@@ -27,6 +27,8 @@ import type {
   QuoteAdjustment,
 } from '@/features/checkout/types';
 import { cn } from '@/lib/utils';
+import { demoPhoto } from '@/lib/demo-photos';
+import { EmptyState } from '@/components/content/empty-state';
 
 /** Turns the local bag into the only thing the server accepts from it. */
 function toPayload(lines: CartLine[]) {
@@ -160,12 +162,9 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
   if (lines.length === 0) {
     return (
-      <div className="space-y-6">
-        <p className="text-caelens-muted text-sm">
-          There is nothing to check out. Your bag is empty.
-        </p>
+      <EmptyState image="hoodie-1" message="There is nothing to check out. Your bag is empty.">
         <ButtonLink href="/shop">Start shopping</ButtonLink>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -434,9 +433,13 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           {(quote?.lines ?? []).map((line) => (
             <li key={line.variantId} className="flex gap-3 py-3">
               <div className="bg-caelens-bg relative h-16 w-13 shrink-0 overflow-hidden">
-                {line.imageUrl && (
-                  <Image src={line.imageUrl} alt="" fill sizes="56px" className="object-cover" />
-                )}
+                <Image
+                  src={line.imageUrl ?? demoPhoto(line.productName)}
+                  alt=""
+                  fill
+                  sizes="56px"
+                  className="object-cover"
+                />
               </div>
 
               <div className="min-w-0 flex-1 text-xs">

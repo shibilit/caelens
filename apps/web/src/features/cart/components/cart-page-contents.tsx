@@ -11,6 +11,8 @@ import { countItems, subtotal, useCart, MAX_PER_LINE, type CartLine } from '@/fe
 import { quoteCheckout } from '@/features/checkout/client';
 import type { CouponQuote } from '@/features/checkout/types';
 import { CouponField } from './coupon-field';
+import { demoPhoto } from '@/lib/demo-photos';
+import { EmptyState } from '@/components/content/empty-state';
 
 /**
  * What the server makes of the bag's coupon, asked again whenever the bag or
@@ -82,10 +84,9 @@ export function CartPageContents() {
 
   if (lines.length === 0) {
     return (
-      <div className="space-y-6">
-        <p className="text-caelens-muted text-sm">Your bag is empty.</p>
+      <EmptyState image="hoodie-1" message="Your bag is empty.">
         <ButtonLink href="/shop">Start shopping</ButtonLink>
-      </div>
+      </EmptyState>
     );
   }
 
@@ -100,21 +101,13 @@ export function CartPageContents() {
           {lines.map((line) => (
             <li key={line.variantId} className="flex gap-5 py-6">
               <div className="bg-caelens-surface relative aspect-[3/4] w-24 shrink-0 self-start overflow-hidden sm:w-28">
-                {line.imageUrl ? (
-                  <Image
-                    src={line.imageUrl}
-                    alt={line.productName}
-                    fill
-                    sizes="112px"
-                    className="object-cover"
-                  />
-                ) : (
-                  <span
-                    aria-hidden
-                    className="absolute inset-0 m-auto size-10 rounded-full"
-                    style={{ backgroundColor: line.colorHex }}
-                  />
-                )}
+                <Image
+                  src={line.imageUrl ?? demoPhoto(line.productName)}
+                  alt={line.productName}
+                  fill
+                  sizes="112px"
+                  className="object-cover"
+                />
               </div>
 
               <div className="min-w-0 flex-1">

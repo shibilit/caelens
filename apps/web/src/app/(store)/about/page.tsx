@@ -16,7 +16,11 @@ export const metadata: Metadata = {
  */
 export default function AboutPage() {
   return (
-    <InfoPage eyebrow="About" title="Premium everyday wear for modern men">
+    <InfoPage
+      image="/images/demo/editorial-3.jpg"
+      eyebrow="About"
+      title="Premium everyday wear for modern men"
+    >
       <InfoSection title="The name">
         <p>
           CAELENS comes from the Latin <em>caelum</em>, the sky or limitless horizon, and{' '}

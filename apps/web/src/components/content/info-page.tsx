@@ -1,3 +1,4 @@
+import Image from 'next/image';
 import type { ReactNode } from 'react';
 
 import { missingBusinessDetails } from '@/content/business';
@@ -15,8 +16,11 @@ export function InfoPage({
   title,
   lastUpdated,
   isPolicy = false,
+  image,
   children,
 }: {
+  /** A decorative photograph above the text. */
+  image?: string;
   eyebrow: string;
   title: string;
   /** ISO date. Shown on policies, which customers are entitled to date. */
@@ -50,6 +54,19 @@ export function InfoPage({
           <strong className="block">Draft.</strong>
           This page describes how the shop works, but is not final until the business details it
           depends on are confirmed: {missing.join(', ')}.
+        </div>
+      )}
+
+      {image && (
+        <div className="bg-caelens-surface relative mt-10 aspect-[4/3] overflow-hidden">
+          <Image
+            src={image}
+            alt=""
+            fill
+            priority
+            sizes="(max-width: 768px) 100vw, 768px"
+            className="object-cover object-[50%_20%]"
+          />
         </div>
       )}
 

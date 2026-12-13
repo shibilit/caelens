@@ -6,18 +6,11 @@ import { notFound } from 'next/navigation';
 import { ProductCard } from '@/components/catalogue/product-card';
 import { ProductGallery } from '@/components/catalogue/product-gallery';
 import { VariantPicker } from '@/components/catalogue/variant-picker';
-import { GarmentSilhouette, type GarmentShape } from '@/components/home/garment-silhouette';
 import { Reveal } from '@/components/motion/reveal';
 import { fetchProduct, fetchProducts, fetchRelated } from '@/features/catalogue/api';
 import { JsonLd, productJsonLd } from '@/features/catalogue/structured-data';
+import { demoPhotos } from '@/lib/demo-photos';
 import { siteUrl } from '@/lib/env';
-
-const SHAPE_BY_CATEGORY: Record<string, GarmentShape> = {
-  shirts: 'shirt',
-  't-shirts': 'crew',
-  hoodies: 'hoodie',
-  trousers: 'pants',
-};
 
 export async function generateMetadata({
   params,
@@ -56,7 +49,6 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!product) notFound();
 
   const related = await fetchRelated(slug);
-  const shape = SHAPE_BY_CATEGORY[product.category.slug] ?? 'shirt';
 
   const base = siteUrl.replace(/\/$/, '');
 
@@ -84,23 +76,21 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </nav>
 
         <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16 xl:gap-24">
-          {product.images.length > 0 ? (
-            <ProductGallery
-              images={product.images.map((image) => ({
-                id: image.id,
-                url: image.url,
-                alt: image.altText || product.name,
-              }))}
-            />
-          ) : (
-            <div className="bg-caelens-surface relative aspect-[4/5]">
-              <GarmentSilhouette
-                shape={shape}
-                color={product.colors[0]?.hexCode ?? '#9b8d7c'}
-                className="absolute inset-0 size-full p-14"
-              />
-            </div>
-          )}
+          <ProductGallery
+            images={
+              product.images.length > 0
+                ? product.images.map((image) => ({
+                    id: image.id,
+                    url: image.url,
+                    alt: image.altText || product.name,
+                  }))
+                : demoPhotos(product.name, product.category.slug).map((url) => ({
+                    id: url,
+                    url,
+                    alt: product.name,
+                  }))
+            }
+          />
 
           {/* Detail. Stays in view while the photographs are looked at. */}
           <div className="px-5 lg:sticky lg:top-24 lg:px-0 lg:py-4">

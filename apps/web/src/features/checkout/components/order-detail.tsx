@@ -3,7 +3,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Package, Truck } from 'lucide-react';
+import { CheckCircle2, Truck } from 'lucide-react';
 import { formatPaise } from '@caelens/shared';
 import { useState } from 'react';
 
@@ -21,6 +21,7 @@ import {
 } from '@/features/checkout/types';
 import { cn } from '@/lib/utils';
 import { formatDate, formatDateTime } from '@/lib/format';
+import { demoPhoto } from '@/lib/demo-photos';
 
 const STATUS_TONE: Record<OrderStatus, string> = {
   PENDING: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
@@ -145,14 +146,13 @@ export function OrderDetail({
             {order.items.map((item) => (
               <li key={item.id} className="flex gap-4 py-4">
                 <div className="bg-caelens-surface relative size-16 shrink-0 overflow-hidden rounded-lg">
-                  {item.imageUrl ? (
-                    <Image src={item.imageUrl} alt="" fill sizes="64px" className="object-cover" />
-                  ) : (
-                    <Package
-                      className="text-caelens-cream/20 absolute inset-0 m-auto size-6"
-                      aria-hidden
-                    />
-                  )}
+                  <Image
+                    src={item.imageUrl ?? demoPhoto(item.productName)}
+                    alt=""
+                    fill
+                    sizes="64px"
+                    className="object-cover"
+                  />
                 </div>
 
                 <div className="min-w-0 flex-1">

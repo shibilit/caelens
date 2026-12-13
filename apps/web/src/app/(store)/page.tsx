@@ -6,6 +6,7 @@ import { Hero } from '@/components/home/hero';
 import { NewArrivals } from '@/components/home/new-arrivals';
 import { NewsletterSection } from '@/components/home/newsletter-section';
 import { PromoBanner } from '@/components/home/promo-banner';
+import { TrustStrip } from '@/components/home/trust-strip';
 import {
   fetchBestSellers,
   fetchCategories,
@@ -38,12 +39,13 @@ export default async function HomePage() {
   return (
     <>
       <Hero campaigns={campaigns} />
-      <CategoryBar categories={categories} />
       <NewArrivals products={newArrivals.items} />
+      <CategoryBar categories={categories} />
       <BestSellers products={bestSellers} />
       <FeaturedCollections collections={collections} />
       <PromoBanner coupon={offer} />
       <BrandStory />
+      <TrustStrip />
       <NewsletterSection />
     </>
   );
