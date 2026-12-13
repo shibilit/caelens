@@ -66,7 +66,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
 
       {moves.length > 0 && (
         <div className="space-y-3">
-          <h3 className="text-caelens-cream/70 text-xs tracking-wide">Move this order</h3>
+          <h3 className="text-caelens-muted text-xs tracking-wide">Move this order</h3>
 
           <div className="flex flex-wrap gap-2">
             {moves.map((status) => (
@@ -127,8 +127,8 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       )}
 
       {codOutstanding && (
-        <div className="space-y-3 border-t border-white/8 pt-5">
-          <h3 className="text-caelens-cream/70 text-xs tracking-wide">Cash collected</h3>
+        <div className="border-caelens-line space-y-3 border-t pt-5">
+          <h3 className="text-caelens-muted text-xs tracking-wide">Cash collected</h3>
 
           <div className="flex items-end gap-3">
             <Field label="Amount in rupees">
@@ -176,8 +176,8 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
         </Alert>
       )}
 
-      <div className="space-y-3 border-t border-white/8 pt-5">
-        <h3 className="text-caelens-cream/70 text-xs tracking-wide">Add a note</h3>
+      <div className="border-caelens-line space-y-3 border-t pt-5">
+        <h3 className="text-caelens-muted text-xs tracking-wide">Add a note</h3>
 
         <div className="flex items-end gap-3">
           <Field label="Staff note" hint="Only the dashboard sees this.">
@@ -215,9 +215,9 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
       </div>
 
       {canCancel && (
-        <div className="space-y-3 border-t border-white/8 pt-5">
-          <h3 className="text-caelens-cream/70 text-xs tracking-wide">Cancel</h3>
-          <p className="text-caelens-cream/45 text-xs">{CONSEQUENCES.CANCELLED}</p>
+        <div className="border-caelens-line space-y-3 border-t pt-5">
+          <h3 className="text-caelens-muted text-xs tracking-wide">Cancel</h3>
+          <p className="text-caelens-muted text-xs">{CONSEQUENCES.CANCELLED}</p>
 
           <div className="flex items-end gap-3">
             <Field label="Reason" hint="Shown to the customer.">

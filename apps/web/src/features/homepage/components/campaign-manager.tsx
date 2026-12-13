@@ -23,10 +23,10 @@ import { cn } from '@/lib/utils';
 import { formatDateTime, formatDayMonthTime } from '@/lib/format';
 
 const STATUS_STYLES: Record<CampaignStatus, string> = {
-  DRAFT: 'border-white/20 bg-white/5 text-caelens-cream/70',
+  DRAFT: 'border-white/20 bg-white/5 text-caelens-muted',
   PUBLISHED: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
   PAUSED: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
-  ARCHIVED: 'border-white/15 bg-white/5 text-caelens-cream/45',
+  ARCHIVED: 'border-caelens-line bg-white/5 text-caelens-muted',
 };
 
 /** Local midnight-safe default for a pin: a day from now, as a form value. */
@@ -107,7 +107,7 @@ export function CampaignManager({
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="text-xl font-semibold text-white">Campaigns</h2>
-          <p className="text-caelens-cream/55 mt-1 max-w-2xl text-sm">
+          <p className="text-caelens-muted mt-1 max-w-2xl text-sm">
             Each campaign is a complete hero: a garment, a backdrop, the words beside it and where
             the button goes. Publish as many as you like — the rail on the homepage shows the first
             four, and the rotation settings below decide which one leads.
@@ -168,7 +168,7 @@ export function CampaignManager({
       )}
 
       {campaigns.length === 0 && editing !== 'new' && canCreate && (
-        <p className="text-caelens-cream/45 rounded-2xl border border-dashed border-white/12 p-10 text-center text-sm">
+        <p className="text-caelens-muted border-caelens-line rounded-2xl border border-dashed p-10 text-center text-sm">
           No campaigns yet. The storefront is showing whichever hero images are live.
         </p>
       )}
@@ -196,11 +196,11 @@ export function CampaignManager({
               key={campaign.id}
               className={cn(
                 'bg-caelens-surface/40 rounded-2xl border p-5',
-                campaign.isLive ? 'border-caelens-gold/40' : 'border-white/10',
+                campaign.isLive ? 'border-caelens-gold/40' : 'border-caelens-line',
               )}
             >
               <div className="flex flex-wrap items-start gap-5">
-                <div className="bg-caelens-bg relative size-20 shrink-0 overflow-hidden rounded-xl border border-white/10">
+                <div className="bg-caelens-bg border-caelens-line relative size-20 shrink-0 overflow-hidden rounded-xl border">
                   <Image
                     src={campaign.garmentAsset.imageUrl}
                     alt=""
@@ -230,11 +230,11 @@ export function CampaignManager({
                     )}
                   </div>
 
-                  <p className="text-caelens-cream/70 mt-1 text-sm">
+                  <p className="text-caelens-muted mt-1 text-sm">
                     {campaign.headingTop} {campaign.headingBottom}
                   </p>
 
-                  <dl className="text-caelens-cream/45 mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                  <dl className="text-caelens-muted mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                     <Detail label="Button">{campaign.buttonUrl}</Detail>
                     <Detail label="Priority">{campaign.priority}</Detail>
                     <Detail label="Rotation">
@@ -252,7 +252,7 @@ export function CampaignManager({
                       {campaign.schedules.map((schedule) => (
                         <li
                           key={schedule.id}
-                          className="text-caelens-cream/60 flex items-center gap-2 text-xs"
+                          className="text-caelens-muted flex items-center gap-2 text-xs"
                         >
                           <span className="font-mono">
                             {formatRange(schedule.startAt, schedule.endAt)}
@@ -260,7 +260,7 @@ export function CampaignManager({
                           <button
                             type="button"
                             aria-label="Remove this window"
-                            className="text-caelens-cream/35 transition-colors hover:text-red-300 disabled:opacity-50"
+                            className="text-caelens-muted transition-colors hover:text-red-300 disabled:opacity-50"
                             disabled={busy === `schedule-${schedule.id}`}
                             onClick={() =>
                               run(
@@ -430,7 +430,7 @@ function ScheduleForm({
   const [endAt, setEndAt] = useState('');
 
   return (
-    <div className="mt-5 grid gap-4 border-t border-white/8 pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <div className="border-caelens-line mt-5 grid gap-4 border-t pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
       <Field label="Starts">
         {({ inputId }) => (
           <Input
@@ -489,7 +489,7 @@ function PinForm({
   const [note, setNote] = useState('');
 
   return (
-    <div className="mt-5 grid gap-4 border-t border-white/8 pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+    <div className="border-caelens-line mt-5 grid gap-4 border-t pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
       <Field label="Pin until" hint="Required. Rotation resumes on its own afterwards.">
         {({ inputId, describedBy }) => (
           <Input

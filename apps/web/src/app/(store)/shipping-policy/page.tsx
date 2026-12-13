@@ -62,10 +62,10 @@ export default async function ShippingPolicyPage() {
         {zones.length === 0 ? (
           <p>Delivery charges are shown at checkout once you enter your PIN code.</p>
         ) : (
-          <div className="overflow-x-auto rounded-xl border border-white/10">
+          <div className="border-caelens-line overflow-x-auto rounded-xl border">
             <table className="w-full min-w-[520px] text-sm">
               <thead>
-                <tr className="text-caelens-cream/45 border-b border-white/8 text-left text-xs">
+                <tr className="text-caelens-muted border-caelens-line border-b text-left text-xs">
                   <th className="px-4 py-3 font-normal">Region</th>
                   <th className="px-4 py-3 font-normal">Delivery</th>
                   <th className="px-4 py-3 font-normal">Free above</th>
@@ -75,7 +75,7 @@ export default async function ShippingPolicyPage() {
               </thead>
               <tbody>
                 {zones.map((zone) => (
-                  <tr key={zone.name} className="border-b border-white/5 last:border-0">
+                  <tr key={zone.name} className="border-caelens-line border-b last:border-0">
                     <td className="px-4 py-3 text-white">
                       {zone.isDefault ? 'Rest of India' : zone.name}
                     </td>

@@ -51,7 +51,7 @@ export function TrackOrderForm() {
       <div className="space-y-8">
         <button
           type="button"
-          className="text-caelens-cream/45 hover:text-caelens-cream text-xs transition-colors"
+          className="text-caelens-muted hover:text-caelens-cream text-xs transition-colors"
           onClick={() => setOrder(null)}
         >
           ← Look up another order
@@ -96,7 +96,7 @@ export function TrackOrderForm() {
         Find my order
       </Button>
 
-      <p className="text-caelens-cream/40 text-xs">
+      <p className="text-caelens-muted text-xs">
         Have an account?{' '}
         <Link href="/account/orders" className="underline">
           Your orders are all in one place

@@ -33,8 +33,8 @@ function StatusDot({ ok }: { ok: boolean }) {
 
 function Row({ label, value, ok }: { label: string; value: string; ok?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-6 border-b border-white/5 py-2.5 last:border-b-0">
-      <dt className="text-caelens-cream/60 text-sm">{label}</dt>
+    <div className="border-caelens-line flex items-center justify-between gap-6 border-b py-2.5 last:border-b-0">
+      <dt className="text-caelens-muted text-sm">{label}</dt>
       <dd className="text-caelens-cream flex items-center gap-2 font-mono text-sm">
         {ok !== undefined && <StatusDot ok={ok} />}
         {value}
@@ -53,7 +53,7 @@ export async function BackendStatus() {
   return (
     <section
       aria-labelledby="system-status-heading"
-      className="bg-caelens-surface/70 w-full max-w-xl rounded-2xl border border-white/10 p-6 backdrop-blur-sm sm:p-8"
+      className="bg-caelens-surface/70 border-caelens-line w-full max-w-xl rounded-2xl border p-6 backdrop-blur-sm sm:p-8"
     >
       <header className="mb-5 flex items-center justify-between gap-4">
         <h2
@@ -62,7 +62,7 @@ export async function BackendStatus() {
         >
           System status
         </h2>
-        <span className="rounded-pill text-caelens-cream/50 border border-white/10 px-3 py-1 text-[11px] tracking-wider uppercase">
+        <span className="rounded-pill text-caelens-muted border-caelens-line border px-3 py-1 text-[11px] tracking-wider uppercase">
           Milestone 1
         </span>
       </header>
@@ -89,8 +89,8 @@ export async function BackendStatus() {
             <StatusDot ok={false} />
             API unreachable
           </div>
-          <p className="text-caelens-cream/50 font-mono text-xs leading-relaxed">{probe.reason}</p>
-          <p className="text-caelens-cream/60 text-sm">
+          <p className="text-caelens-muted font-mono text-xs leading-relaxed">{probe.reason}</p>
+          <p className="text-caelens-muted text-sm">
             Start the database with <code className="text-caelens-gold">pnpm db:up</code>, then the
             API with <code className="text-caelens-gold">pnpm dev:api</code>.
           </p>

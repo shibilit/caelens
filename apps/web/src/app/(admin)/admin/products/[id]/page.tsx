@@ -41,7 +41,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
       <div>
         <Link
           href="/admin/products"
-          className="text-caelens-cream/50 inline-flex items-center gap-2 text-sm transition-colors hover:text-white"
+          className="text-caelens-muted inline-flex items-center gap-2 text-sm transition-colors hover:text-white"
         >
           <ArrowLeft className="size-4" />
           Products
@@ -50,7 +50,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         <div className="mt-6 flex flex-wrap items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-semibold text-white">{product.name}</h1>
-            <p className="text-caelens-cream/35 mt-1 font-mono text-xs">{product.slug}</p>
+            <p className="text-caelens-muted mt-1 font-mono text-xs">{product.slug}</p>
           </div>
         </div>
 

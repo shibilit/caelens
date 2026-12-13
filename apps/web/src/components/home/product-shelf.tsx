@@ -38,7 +38,7 @@ export function ProductShelf({
           >
             {title}
           </h2>
-          <p className="text-caelens-ink/55 mt-3 text-sm">{subtitle}</p>
+          <p className="text-caelens-muted mt-3 text-sm">{subtitle}</p>
           <Link
             href={href}
             className="group text-caelens-ink mt-6 inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
@@ -49,7 +49,7 @@ export function ProductShelf({
         </header>
 
         {products.length === 0 ? (
-          <p className="text-caelens-ink/50 text-sm">{empty}</p>
+          <p className="text-caelens-muted text-sm">{empty}</p>
         ) : (
           <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
             {products.map((product) => (

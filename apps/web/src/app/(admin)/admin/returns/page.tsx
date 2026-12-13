@@ -13,7 +13,7 @@ export default async function AdminReturnsPage() {
     <div className="max-w-4xl space-y-10">
       <div>
         <h1 className="text-3xl font-semibold text-white">Returns</h1>
-        <p className="text-caelens-cream/55 mt-2 max-w-2xl text-sm">
+        <p className="text-caelens-muted mt-2 max-w-2xl text-sm">
           Agree the return, wait for it to arrive, record what state each item came back in, then
           close it. Only items marked good go back into stock, and the refund goes out last — after
           somebody has seen what actually arrived.

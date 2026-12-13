@@ -13,12 +13,12 @@ export default async function AdminCouponsPage() {
     <div className="max-w-4xl space-y-10">
       <div>
         <h1 className="text-3xl font-semibold text-white">Coupons</h1>
-        <p className="text-caelens-cream/55 mt-2 max-w-2xl text-sm">
+        <p className="text-caelens-muted mt-2 max-w-2xl text-sm">
           Codes a customer types in the bag or at checkout. The server works out every discount
           against catalogue prices, and checks the limits again as the order is placed, so two
           customers racing for the last use cannot both get it.
         </p>
-        <p className="text-caelens-cream/40 mt-3 max-w-2xl text-xs">
+        <p className="text-caelens-muted mt-3 max-w-2xl text-xs">
           A use counts once the order is placed. A cancelled order gives it back, and so does an
           online payment abandoned for more than 30 minutes.
         </p>

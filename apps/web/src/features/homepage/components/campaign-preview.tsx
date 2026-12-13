@@ -45,7 +45,7 @@ export function CampaignPreview({ input }: { input: PreviewInput }) {
 
   return (
     <div className="@container w-full">
-      <div className="relative aspect-[16/8] w-full overflow-hidden rounded-2xl border border-white/10">
+      <div className="border-caelens-line relative aspect-[16/8] w-full overflow-hidden rounded-2xl border">
         <Image
           src={backdropUrl}
           alt=""
@@ -82,7 +82,7 @@ export function CampaignPreview({ input }: { input: PreviewInput }) {
             {input.headingBottom || ' '}
           </p>
 
-          <p className="text-caelens-cream/65 mt-[1.4cqw] line-clamp-2 text-[1.35cqw] leading-relaxed">
+          <p className="text-caelens-muted mt-[1.4cqw] line-clamp-2 text-[1.35cqw] leading-relaxed">
             {input.subtitle}
           </p>
 

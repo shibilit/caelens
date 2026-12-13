@@ -115,7 +115,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
   }
 
   const form = (id: string | 'new') => (
-    <div className="bg-caelens-surface/40 space-y-6 rounded-2xl border border-white/10 p-6">
+    <div className="bg-caelens-surface/40 border-caelens-line space-y-6 rounded-2xl border p-6">
       <h3 className="text-base font-medium text-white">
         {id === 'new' ? 'New zone' : 'Edit zone'}
       </h3>
@@ -206,7 +206,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           )}
         </Field>
 
-        <label className="text-caelens-cream/70 flex items-start gap-3 text-sm">
+        <label className="text-caelens-muted flex items-start gap-3 text-sm">
           <input
             type="checkbox"
             className="accent-caelens-gold mt-0.5 size-4"
@@ -215,7 +215,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           />
           <span>
             Offer cash on delivery
-            <span className="text-caelens-cream/40 block text-xs">
+            <span className="text-caelens-muted block text-xs">
               Off hides the option at checkout for these PIN codes.
             </span>
           </span>
@@ -235,7 +235,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           )}
         </Field>
 
-        <label className="text-caelens-cream/70 flex items-start gap-3 text-sm sm:col-span-2">
+        <label className="text-caelens-muted flex items-start gap-3 text-sm sm:col-span-2">
           <input
             type="checkbox"
             className="accent-caelens-gold mt-0.5 size-4"
@@ -244,7 +244,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           />
           <span>
             Use for every other PIN code
-            <span className="text-caelens-cream/40 block text-xs">
+            <span className="text-caelens-muted block text-xs">
               Exactly one zone does this. Ticking it moves the role here from whichever zone has it
               now.
             </span>
@@ -252,7 +252,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
         </label>
       </div>
 
-      <div className="flex gap-3 border-t border-white/8 pt-5">
+      <div className="border-caelens-line flex gap-3 border-t pt-5">
         <Button
           disabled={busy !== null || !draft.name.trim()}
           onClick={() =>
@@ -296,7 +296,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
               key={zone.id}
               className={cn(
                 'bg-caelens-surface/40 rounded-2xl border p-5',
-                zone.isDefault ? 'border-caelens-gold/35' : 'border-white/10',
+                zone.isDefault ? 'border-caelens-gold/35' : 'border-caelens-line',
                 zone.isActive ? '' : 'opacity-55',
               )}
             >
@@ -310,19 +310,19 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
                       </span>
                     )}
                     {!zone.isActive && (
-                      <span className="text-caelens-cream/45 rounded-pill border border-white/15 px-2 py-0.5 text-[10px] tracking-wide uppercase">
+                      <span className="text-caelens-muted rounded-pill border-caelens-line border px-2 py-0.5 text-[10px] tracking-wide uppercase">
                         Retired
                       </span>
                     )}
                   </p>
 
-                  <p className="text-caelens-cream/50 mt-1 text-xs">
+                  <p className="text-caelens-muted mt-1 text-xs">
                     {zone.pincodePrefixes.length > 0
                       ? `PIN codes starting ${zone.pincodePrefixes.join(', ')}`
                       : 'Any PIN code no other zone claims'}
                   </p>
 
-                  <dl className="text-caelens-cream/45 mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                  <dl className="text-caelens-muted mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                     <Detail label="Delivery">{formatPaise(zone.feePaise)}</Detail>
                     <Detail label="Free above">
                       {zone.freeAbovePaise === null ? 'never' : formatPaise(zone.freeAbovePaise)}

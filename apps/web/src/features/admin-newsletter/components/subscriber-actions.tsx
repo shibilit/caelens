@@ -48,7 +48,7 @@ export function EraseSubscriber({ id, email }: { id: string; email: string }) {
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {error && <Alert tone="error">{error}</Alert>}
-      <span className="text-caelens-cream/55 text-xs">Erase for good?</span>
+      <span className="text-caelens-muted text-xs">Erase for good?</span>
       <Button size="sm" variant="outline" disabled={busy} onClick={() => void erase()}>
         {busy && <Spinner className="size-3.5" label="Erasing" />}
         Erase

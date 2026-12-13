@@ -13,7 +13,7 @@ const variants: Record<Variant, string> = {
   primary:
     'bg-caelens-cream text-caelens-bg hover:opacity-90 hover:shadow-lg hover:shadow-black/20',
   outline:
-    'border border-white/25 text-caelens-cream hover:border-caelens-gold/70 hover:bg-white/5 hover:text-white',
+    'border border-caelens-cream/35 text-caelens-cream hover:border-caelens-gold/70 hover:bg-white/5 hover:text-white',
   ghost: 'text-caelens-cream/80 hover:text-white',
 };
 

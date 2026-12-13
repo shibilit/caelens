@@ -15,7 +15,7 @@ export function FeaturedCollections({ collections }: { collections: CollectionPr
     <section
       id="collections"
       aria-labelledby="collections-heading"
-      className="bg-caelens-light text-caelens-ink border-caelens-ink/8 relative z-10 border-t pt-20 pb-24"
+      className="bg-caelens-light text-caelens-ink border-caelens-line relative z-10 border-t pt-20 pb-24"
     >
       <div className="mx-auto w-full max-w-[1600px] px-6 lg:px-20">
         <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
@@ -26,7 +26,7 @@ export function FeaturedCollections({ collections }: { collections: CollectionPr
             >
               Collections
             </h2>
-            <p className="text-caelens-ink/55 mt-3 text-sm">Every piece, by what it is.</p>
+            <p className="text-caelens-muted mt-3 text-sm">Every piece, by what it is.</p>
           </div>
 
           <div className="flex items-center gap-6 text-sm font-medium">

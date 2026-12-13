@@ -85,7 +85,7 @@ export function HeroBackdropStack({
       {/* Keeps the transparent header readable over a bright photograph. */}
       <div className="absolute inset-x-0 top-0 h-36 bg-gradient-to-b from-black/55 via-black/20 to-transparent" />
 
-      {/* Settles the floor and hands over to the cream section below. */}
+      {/* Settles the floor and hands over to the white section below. */}
       <div className="absolute inset-x-0 bottom-0 h-52 bg-gradient-to-t from-[#0e0b09] via-[#0e0b09]/55 to-transparent" />
     </div>
   );

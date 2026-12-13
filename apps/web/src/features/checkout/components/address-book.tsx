@@ -72,14 +72,14 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
   }
 
   const form = (id: string | 'new') => (
-    <div className="space-y-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+    <div className="border-caelens-line space-y-6 rounded-2xl border bg-white/[0.03] p-6">
       <h2 className="text-base font-medium text-white">
         {id === 'new' ? 'New address' : 'Edit address'}
       </h2>
 
       <AddressFields value={draft} onChange={setDraft} showLabel />
 
-      <div className="flex gap-3 border-t border-white/8 pt-5">
+      <div className="border-caelens-line flex gap-3 border-t pt-5">
         <Button
           disabled={busy !== null}
           onClick={() =>
@@ -122,7 +122,7 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
               key={address.id}
               className={cn(
                 'rounded-2xl border p-5',
-                address.isDefault ? 'border-caelens-gold/35' : 'border-white/10',
+                address.isDefault ? 'border-caelens-gold/35' : 'border-caelens-line',
               )}
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -130,7 +130,7 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
                   <p className="flex items-center gap-2 text-sm text-white">
                     {address.fullName}
                     {address.label && (
-                      <span className="text-caelens-cream/45 text-xs">{address.label}</span>
+                      <span className="text-caelens-muted text-xs">{address.label}</span>
                     )}
                     {address.isDefault && (
                       <span className="rounded-pill border-caelens-gold/40 text-caelens-gold border px-2 py-0.5 text-[10px] tracking-wide uppercase">
@@ -139,12 +139,12 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
                     )}
                   </p>
 
-                  <address className="text-caelens-cream/55 mt-2 text-sm not-italic">
+                  <address className="text-caelens-muted mt-2 text-sm not-italic">
                     {[address.line1, address.line2, address.landmark].filter(Boolean).join(', ')}
                     <br />
                     {address.city}, {address.state} {address.postalCode}
                     <br />
-                    <span className="text-caelens-cream/40">{address.phone}</span>
+                    <span className="text-caelens-muted">{address.phone}</span>
                   </address>
                 </div>
 

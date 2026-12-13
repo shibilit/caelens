@@ -88,7 +88,7 @@ export function DispatchPanel({
   const dispatchable = orderStatus === 'CONFIRMED' || orderStatus === 'PROCESSING';
 
   return (
-    <section className="bg-caelens-surface/40 space-y-5 rounded-2xl border border-white/10 p-5">
+    <section className="bg-caelens-surface/40 border-caelens-line space-y-5 rounded-2xl border p-5">
       <h2 className="text-caelens-gold flex items-center gap-2 text-xs tracking-[0.2em] uppercase">
         <Truck className="size-3.5" aria-hidden />
         Supplier
@@ -101,7 +101,7 @@ export function DispatchPanel({
       {!dispatch && (
         <>
           {!dispatchable ? (
-            <p className="text-caelens-cream/45 text-sm">
+            <p className="text-caelens-muted text-sm">
               {orderStatus === 'PENDING'
                 ? 'This order is still waiting for payment.'
                 : `An order that is ${orderStatus.toLowerCase()} cannot be dispatched.`}
@@ -171,7 +171,7 @@ export function DispatchPanel({
       {/* --- Dispatch in flight ----------------------------------------- */}
       {dispatch && (
         <div className="space-y-4">
-          <dl className="text-caelens-cream/55 space-y-1 text-xs">
+          <dl className="text-caelens-muted space-y-1 text-xs">
             <div className="flex justify-between">
               <dt>Status</dt>
               <dd className="text-white">{DISPATCH_LABELS[dispatch.status]}</dd>
@@ -185,7 +185,7 @@ export function DispatchPanel({
           </dl>
 
           {dispatch.supplierNote && (
-            <p className="text-caelens-cream/50 text-xs">Supplier said: {dispatch.supplierNote}</p>
+            <p className="text-caelens-muted text-xs">Supplier said: {dispatch.supplierNote}</p>
           )}
 
           {dispatch.rejectionReason && (
@@ -271,8 +271,8 @@ export function DispatchPanel({
           )}
 
           {dispatch.status === 'PACKED' && (
-            <div className="space-y-4 border-t border-white/8 pt-4">
-              <p className="text-caelens-cream/45 text-xs">
+            <div className="border-caelens-line space-y-4 border-t pt-4">
+              <p className="text-caelens-muted text-xs">
                 Handing it to the courier commits the stock and opens a payable.
               </p>
 
@@ -312,7 +312,7 @@ export function DispatchPanel({
                 </Field>
               </div>
 
-              <label className="text-caelens-cream/70 flex items-start gap-3 text-sm">
+              <label className="text-caelens-muted flex items-start gap-3 text-sm">
                 <input
                   type="checkbox"
                   className="accent-caelens-gold mt-0.5 size-4"
@@ -321,7 +321,7 @@ export function DispatchPanel({
                 />
                 <span>
                   The supplier bears the courier charge
-                  <span className="text-caelens-cream/40 block text-xs">
+                  <span className="text-caelens-muted block text-xs">
                     Unticking it adds the charge to what CAELENS owes them.
                   </span>
                 </span>
@@ -359,13 +359,13 @@ export function DispatchPanel({
 
       {/* --- Tracking ---------------------------------------------------- */}
       {shipment && (
-        <div className="space-y-4 border-t border-white/8 pt-4">
-          <h3 className="text-caelens-cream/70 text-xs tracking-wide">
+        <div className="border-caelens-line space-y-4 border-t pt-4">
+          <h3 className="text-caelens-muted text-xs tracking-wide">
             {SHIPMENT_LABELS[shipment.status]}
             {shipment.trackingNumber ? ` · ${shipment.trackingNumber}` : ''}
           </h3>
 
-          <dl className="text-caelens-cream/45 space-y-1 text-xs">
+          <dl className="text-caelens-muted space-y-1 text-xs">
             <div className="flex justify-between">
               <dt>Courier charged</dt>
               <dd>{formatPaise(shipment.shippingCostPaise)}</dd>
@@ -408,7 +408,7 @@ export function DispatchPanel({
           {shipment.events && shipment.events.length > 0 && (
             <ol className="space-y-2">
               {shipment.events.map((event) => (
-                <li key={event.id} className="text-caelens-cream/55 flex gap-2 text-xs">
+                <li key={event.id} className="text-caelens-muted flex gap-2 text-xs">
                   <span className="bg-caelens-gold/40 mt-1.5 size-1 shrink-0 rounded-full" />
                   <div>
                     {event.description}

@@ -122,7 +122,7 @@ export function ProductForm({ categories, product }: Props) {
             defaultValue={
               categories.find((category) => category.slug === product?.category.slug)?.id ?? ''
             }
-            className="text-caelens-cream focus:border-caelens-gold/60 w-full rounded-xl border border-white/12 bg-white/[0.04] px-4 py-3 text-sm focus:outline-none"
+            className="text-caelens-cream focus:border-caelens-gold/60 border-caelens-line w-full rounded-xl border bg-white/[0.04] px-4 py-3 text-sm focus:outline-none"
           >
             <option value="" disabled>
               Choose a category
@@ -222,7 +222,7 @@ export function ProductForm({ categories, product }: Props) {
         </Field>
       </div>
 
-      <label className="text-caelens-cream/70 flex items-center gap-3 text-sm">
+      <label className="text-caelens-muted flex items-center gap-3 text-sm">
         <input
           type="checkbox"
           name="isFeatured"

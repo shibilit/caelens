@@ -30,7 +30,7 @@ export default async function AccountProfilePage() {
 
       <section
         aria-labelledby="details-heading"
-        className="bg-caelens-surface/50 mt-12 rounded-2xl border border-white/10 p-6 sm:p-8"
+        className="bg-caelens-surface/50 border-caelens-line mt-12 rounded-2xl border p-6 sm:p-8"
       >
         <h2 id="details-heading" className="mb-6 text-base font-medium text-white">
           Name and contact
@@ -40,12 +40,12 @@ export default async function AccountProfilePage() {
 
       <section
         aria-labelledby="email-heading"
-        className="bg-caelens-surface/50 mt-6 rounded-2xl border border-white/10 p-6 sm:p-8"
+        className="bg-caelens-surface/50 border-caelens-line mt-6 rounded-2xl border p-6 sm:p-8"
       >
         <h2 id="email-heading" className="text-base font-medium text-white">
           Email
         </h2>
-        <p className="text-caelens-cream/55 mt-1 mb-6 text-sm">
+        <p className="text-caelens-muted mt-1 mb-6 text-sm">
           We send a link to the new address. Nothing changes until it is followed.
         </p>
         <ChangeEmailForm currentEmail={user.email} />
@@ -53,12 +53,12 @@ export default async function AccountProfilePage() {
 
       <section
         aria-labelledby="password-heading"
-        className="bg-caelens-surface/50 mt-6 rounded-2xl border border-white/10 p-6 sm:p-8"
+        className="bg-caelens-surface/50 border-caelens-line mt-6 rounded-2xl border p-6 sm:p-8"
       >
         <h2 id="password-heading" className="text-base font-medium text-white">
           Password
         </h2>
-        <p className="text-caelens-cream/55 mt-1 mb-6 text-sm">
+        <p className="text-caelens-muted mt-1 mb-6 text-sm">
           Changing it signs out every other device signed in to this account.
         </p>
         <ChangePasswordForm />

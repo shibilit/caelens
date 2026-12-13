@@ -83,7 +83,7 @@ export function FilterPanel({
       <div>
         <label
           htmlFor="product-sort"
-          className="text-caelens-ink/50 block text-xs tracking-[0.2em] uppercase"
+          className="text-caelens-muted block text-xs tracking-[0.2em] uppercase"
         >
           Sort
         </label>
@@ -91,7 +91,7 @@ export function FilterPanel({
           id="product-sort"
           value={activeSort}
           onChange={(event) => apply((params) => params.set('sort', event.target.value))}
-          className="border-caelens-ink/15 text-caelens-ink focus:border-caelens-ink/40 mt-3 w-full rounded-xl border bg-white/60 px-3 py-2.5 text-sm focus:outline-none"
+          className="border-caelens-line text-caelens-ink focus:border-caelens-ink/40 bg-caelens-bg mt-3 w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none"
         >
           {SORTS.map((sort) => (
             <option key={sort.value} value={sort.value}>
@@ -103,7 +103,7 @@ export function FilterPanel({
 
       {categories && !lockedCategory && (
         <fieldset>
-          <legend className="text-caelens-ink/50 text-xs tracking-[0.2em] uppercase">
+          <legend className="text-caelens-muted text-xs tracking-[0.2em] uppercase">
             Category
           </legend>
           <ul className="mt-3 space-y-1">
@@ -122,11 +122,11 @@ export function FilterPanel({
                     'flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left text-sm transition-colors',
                     activeCategory === category.slug
                       ? 'bg-caelens-ink/8 text-caelens-ink font-medium'
-                      : 'text-caelens-ink/65 hover:text-caelens-ink',
+                      : 'text-caelens-muted hover:text-caelens-ink',
                   )}
                 >
                   {category.name}
-                  <span className="text-caelens-ink/35 text-xs">{category.productCount}</span>
+                  <span className="text-caelens-muted text-xs">{category.productCount}</span>
                 </button>
               </li>
             ))}
@@ -136,7 +136,7 @@ export function FilterPanel({
 
       {options.colors.length > 0 && (
         <fieldset>
-          <legend className="text-caelens-ink/50 text-xs tracking-[0.2em] uppercase">Colour</legend>
+          <legend className="text-caelens-muted text-xs tracking-[0.2em] uppercase">Colour</legend>
           <ul className="mt-3 flex flex-wrap gap-2">
             {options.colors.map((color) => {
               const isOn = activeColors.includes(color.slug);
@@ -150,8 +150,8 @@ export function FilterPanel({
                     className={cn(
                       'rounded-pill flex items-center gap-2 border px-3 py-1.5 text-xs transition-colors',
                       isOn
-                        ? 'border-caelens-ink bg-caelens-ink text-caelens-cream'
-                        : 'border-caelens-ink/15 text-caelens-ink/70 hover:border-caelens-ink/40',
+                        ? 'border-caelens-ink bg-caelens-ink text-caelens-light'
+                        : 'border-caelens-line text-caelens-muted hover:border-caelens-ink/40',
                     )}
                   >
                     <span
@@ -170,7 +170,7 @@ export function FilterPanel({
 
       {options.sizes.length > 0 && (
         <fieldset>
-          <legend className="text-caelens-ink/50 text-xs tracking-[0.2em] uppercase">Size</legend>
+          <legend className="text-caelens-muted text-xs tracking-[0.2em] uppercase">Size</legend>
           <ul className="mt-3 flex flex-wrap gap-2">
             {options.sizes.map((size) => {
               const isOn = activeSizes.includes(size);
@@ -183,8 +183,8 @@ export function FilterPanel({
                     className={cn(
                       'min-w-11 rounded-lg border px-3 py-1.5 text-xs transition-colors',
                       isOn
-                        ? 'border-caelens-ink bg-caelens-ink text-caelens-cream'
-                        : 'border-caelens-ink/15 text-caelens-ink/70 hover:border-caelens-ink/40',
+                        ? 'border-caelens-ink bg-caelens-ink text-caelens-light'
+                        : 'border-caelens-line text-caelens-muted hover:border-caelens-ink/40',
                     )}
                   >
                     {size}
@@ -197,7 +197,7 @@ export function FilterPanel({
       )}
 
       {options.priceRange.max > 0 && (
-        <p className="text-caelens-ink/45 text-xs">
+        <p className="text-caelens-muted text-xs">
           Prices from {formatPaise(options.priceRange.min)} to {formatPaise(options.priceRange.max)}
           .
         </p>
@@ -213,7 +213,7 @@ export function FilterPanel({
               if (!lockedCategory) params.delete('category');
             })
           }
-          className="text-caelens-ink/60 hover:text-caelens-ink inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
+          className="text-caelens-muted hover:text-caelens-ink inline-flex items-center gap-1.5 text-sm underline-offset-4 hover:underline"
         >
           <X className="size-3.5" />
           Clear filters

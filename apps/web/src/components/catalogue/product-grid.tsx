@@ -18,7 +18,7 @@ export function ProductGrid({
       <p
         className={cn(
           'py-16 text-center text-sm',
-          theme === 'dark' ? 'text-caelens-cream/50' : 'text-caelens-ink/50',
+          theme === 'dark' ? 'text-caelens-muted' : 'text-caelens-muted',
         )}
       >
         {emptyMessage}
@@ -66,8 +66,8 @@ export function Pagination({
           className={cn(
             'rounded-pill border px-4 py-2 text-sm transition-colors',
             isDark
-              ? 'text-caelens-cream/70 border-white/15 hover:text-white'
-              : 'border-caelens-ink/15 text-caelens-ink/70 hover:text-caelens-ink',
+              ? 'text-caelens-muted border-caelens-line hover:text-white'
+              : 'border-caelens-line text-caelens-muted hover:text-caelens-ink',
           )}
         >
           Previous
@@ -84,10 +84,10 @@ export function Pagination({
             page === meta.page
               ? isDark
                 ? 'bg-caelens-cream text-caelens-bg font-medium'
-                : 'bg-caelens-ink text-caelens-cream font-medium'
+                : 'bg-caelens-ink text-caelens-light font-medium'
               : isDark
-                ? 'text-caelens-cream/60 hover:text-white'
-                : 'text-caelens-ink/60 hover:text-caelens-ink',
+                ? 'text-caelens-muted hover:text-white'
+                : 'text-caelens-muted hover:text-caelens-ink',
           )}
         >
           {page}
@@ -101,8 +101,8 @@ export function Pagination({
           className={cn(
             'rounded-pill border px-4 py-2 text-sm transition-colors',
             isDark
-              ? 'text-caelens-cream/70 border-white/15 hover:text-white'
-              : 'border-caelens-ink/15 text-caelens-ink/70 hover:text-caelens-ink',
+              ? 'text-caelens-muted border-caelens-line hover:text-white'
+              : 'border-caelens-line text-caelens-muted hover:text-caelens-ink',
           )}
         >
           Next

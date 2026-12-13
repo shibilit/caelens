@@ -31,7 +31,7 @@ export default async function AdminOverviewPage() {
       <div>
         <h1 className="text-3xl font-semibold text-white">Overview</h1>
         {overview && (
-          <p className="text-caelens-cream/50 mt-2 text-sm">
+          <p className="text-caelens-muted mt-2 text-sm">
             As of{' '}
             {new Date(overview.asOf).toLocaleString('en-IN', {
               timeZone: 'Asia/Kolkata',
@@ -153,7 +153,7 @@ export default async function AdminOverviewPage() {
           <div className="grid gap-4 lg:grid-cols-2">
             <section
               aria-labelledby="best-heading"
-              className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6"
+              className="bg-caelens-surface/50 border-caelens-line rounded-2xl border p-6"
             >
               <h2
                 id="best-heading"
@@ -163,9 +163,7 @@ export default async function AdminOverviewPage() {
               </h2>
 
               {overview.bestSellers.length === 0 ? (
-                <p className="text-caelens-cream/50 mt-4 text-sm">
-                  Nothing sold in the last 30 days.
-                </p>
+                <p className="text-caelens-muted mt-4 text-sm">Nothing sold in the last 30 days.</p>
               ) : (
                 <ol className="mt-5 space-y-4">
                   {overview.bestSellers.map((row) => {
@@ -179,7 +177,7 @@ export default async function AdminOverviewPage() {
                           >
                             {row.name}
                           </Link>
-                          <span className="text-caelens-cream/70 shrink-0 tabular-nums">
+                          <span className="text-caelens-muted shrink-0 tabular-nums">
                             {row.units} sold · {formatPaise(row.revenuePaise)}
                           </span>
                         </div>
@@ -199,7 +197,7 @@ export default async function AdminOverviewPage() {
 
             <section
               aria-labelledby="stock-heading"
-              className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6"
+              className="bg-caelens-surface/50 border-caelens-line rounded-2xl border p-6"
             >
               <div className="flex items-baseline justify-between gap-4">
                 <h2
@@ -218,11 +216,11 @@ export default async function AdminOverviewPage() {
               </div>
 
               {overview.lowStock.length === 0 ? (
-                <p className="text-caelens-cream/50 mt-4 text-sm">
+                <p className="text-caelens-muted mt-4 text-sm">
                   Every size is above its threshold.
                 </p>
               ) : (
-                <ul className="mt-4 divide-y divide-white/8">
+                <ul className="divide-caelens-line mt-4 divide-y">
                   {overview.lowStock.map((row) => (
                     <li
                       key={row.variantId}
@@ -235,7 +233,7 @@ export default async function AdminOverviewPage() {
                         >
                           {row.productName}
                         </Link>
-                        <span className="text-caelens-cream/50 text-xs">
+                        <span className="text-caelens-muted text-xs">
                           {row.colorName} · {row.size} ·{' '}
                           <span className="font-mono">{row.sku}</span>
                         </span>
@@ -263,7 +261,7 @@ export default async function AdminOverviewPage() {
       )}
 
       {/* --- Homepage ---------------------------------------------------- */}
-      <section className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6">
+      <section className="bg-caelens-surface/50 border-caelens-line rounded-2xl border p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Homepage hero</h2>
           <Link
@@ -276,19 +274,19 @@ export default async function AdminOverviewPage() {
         </div>
         <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-caelens-cream/50 text-xs">Garment</dt>
+            <dt className="text-caelens-muted text-xs">Garment</dt>
             <dd className="truncate text-white">
               {activeGarment ? activeGarment.name : 'Bundled image'}
             </dd>
           </div>
           <div>
-            <dt className="text-caelens-cream/50 text-xs">Backdrop</dt>
+            <dt className="text-caelens-muted text-xs">Backdrop</dt>
             <dd className="truncate text-white">
               {activeBackdrop ? activeBackdrop.name : 'Bundled image'}
             </dd>
           </div>
           <div>
-            <dt className="text-caelens-cream/50 text-xs">Library</dt>
+            <dt className="text-caelens-muted text-xs">Library</dt>
             <dd className="text-white">
               {(assets ?? []).length} {plural((assets ?? []).length, 'image')}
             </dd>
@@ -324,7 +322,7 @@ function Tile({
 }) {
   const body = (
     <>
-      <p className="text-caelens-cream/60 text-sm">{label}</p>
+      <p className="text-caelens-muted text-sm">{label}</p>
       <p
         className={cn(
           'mt-2 font-semibold tracking-tight text-white tabular-nums',
@@ -337,7 +335,7 @@ function Tile({
         <p
           className={cn(
             'mt-1 flex items-center gap-1.5 text-xs',
-            warn ? 'text-amber-300' : 'text-caelens-cream/45',
+            warn ? 'text-amber-300' : 'text-caelens-muted',
           )}
         >
           {warn && <AlertTriangle className="size-3.5" aria-hidden />}
@@ -349,7 +347,7 @@ function Tile({
 
   const frame = cn(
     'bg-caelens-surface/50 block rounded-2xl border p-5',
-    emphasis ? 'border-caelens-gold/40' : 'border-white/10',
+    emphasis ? 'border-caelens-gold/40' : 'border-caelens-line',
   );
 
   return href ? (

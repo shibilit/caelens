@@ -70,7 +70,7 @@ export function ImageManager({
     <section className="space-y-5">
       <header>
         <h2 className="text-lg font-semibold text-white">Photography</h2>
-        <p className="text-caelens-cream/50 mt-1 text-sm">
+        <p className="text-caelens-muted mt-1 text-sm">
           The main image is the one shown on cards. Without any, the storefront draws a silhouette.
         </p>
       </header>
@@ -80,7 +80,7 @@ export function ImageManager({
 
       <form
         onSubmit={onUpload}
-        className="bg-caelens-surface/50 grid gap-4 rounded-2xl border border-white/10 p-5 sm:grid-cols-[1fr_1fr_auto]"
+        className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-[1fr_1fr_auto]"
       >
         <Field label="Alt text" hint="Describe the shot for screen readers.">
           {({ inputId, describedBy }) => (
@@ -103,7 +103,7 @@ export function ImageManager({
               accept="image/jpeg,image/png,image/webp,image/avif"
               required
               aria-describedby={describedBy}
-              className="text-caelens-cream/70 file:rounded-pill file:bg-caelens-cream file:text-caelens-bg w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
+              className="text-caelens-muted file:rounded-pill file:bg-caelens-cream file:text-caelens-bg w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
             />
           )}
         </Field>
@@ -121,7 +121,7 @@ export function ImageManager({
       </form>
 
       {images.length === 0 ? (
-        <p className="text-caelens-cream/50 text-sm">No photographs yet.</p>
+        <p className="text-caelens-muted text-sm">No photographs yet.</p>
       ) : (
         <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
           {images.map((image) => (
@@ -129,7 +129,7 @@ export function ImageManager({
               key={image.id}
               className={cn(
                 'overflow-hidden rounded-xl border bg-black/20',
-                image.isPrimary ? 'border-caelens-gold/70' : 'border-white/10',
+                image.isPrimary ? 'border-caelens-gold/70' : 'border-caelens-line',
               )}
             >
               <div className="relative aspect-[3/4]">

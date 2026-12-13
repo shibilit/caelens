@@ -21,33 +21,33 @@ export default async function AccountPage() {
     <main className="mx-auto min-h-dvh w-full max-w-3xl px-6 pt-36 pb-24">
       <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">Your account</p>
       <h1 className="mt-4 text-4xl font-semibold text-white">{name}</h1>
-      <p className="text-caelens-cream/55 mt-2 text-sm">{user.email}</p>
+      <p className="text-caelens-muted mt-2 text-sm">{user.email}</p>
 
       <nav className="mt-10 grid gap-4 sm:grid-cols-3">
         <Link
           href="/account/orders"
-          className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6 transition-colors hover:border-white/25"
+          className="bg-caelens-surface/50 border-caelens-line rounded-2xl border p-6 transition-colors hover:border-white/25"
         >
           <h2 className="text-base font-medium text-white">Orders</h2>
-          <p className="text-caelens-cream/55 mt-1 text-sm">
+          <p className="text-caelens-muted mt-1 text-sm">
             Everything you have ordered, and where it has got to.
           </p>
         </Link>
 
         <Link
           href="/account/addresses"
-          className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6 transition-colors hover:border-white/25"
+          className="bg-caelens-surface/50 border-caelens-line rounded-2xl border p-6 transition-colors hover:border-white/25"
         >
           <h2 className="text-base font-medium text-white">Addresses</h2>
-          <p className="text-caelens-cream/55 mt-1 text-sm">Saved addresses, ready at checkout.</p>
+          <p className="text-caelens-muted mt-1 text-sm">Saved addresses, ready at checkout.</p>
         </Link>
 
         <Link
           href="/account/profile"
-          className="bg-caelens-surface/50 rounded-2xl border border-white/10 p-6 transition-colors hover:border-white/25"
+          className="bg-caelens-surface/50 border-caelens-line rounded-2xl border p-6 transition-colors hover:border-white/25"
         >
           <h2 className="text-base font-medium text-white">Your details</h2>
-          <p className="text-caelens-cream/55 mt-1 text-sm">Name, phone and password.</p>
+          <p className="text-caelens-muted mt-1 text-sm">Name, phone and password.</p>
         </Link>
       </nav>
 

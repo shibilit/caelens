@@ -79,16 +79,16 @@ export default async function CollectionPage({
     <main className="bg-caelens-light text-caelens-ink min-h-dvh pt-32 pb-24">
       <div className="mx-auto w-full max-w-[1600px] px-6 lg:px-20">
         <header className="mb-12 max-w-2xl">
-          <p className="text-caelens-ink/45 text-[11px] tracking-[0.38em] uppercase">Collection</p>
+          <p className="text-caelens-muted text-[11px] tracking-[0.38em] uppercase">Collection</p>
           <h1 className="mt-4 text-4xl font-semibold tracking-tight lg:text-5xl">
             {category.name}
           </h1>
           {category.description && (
-            <p className="text-caelens-ink/60 mt-4 text-base leading-relaxed">
+            <p className="text-caelens-muted mt-4 text-base leading-relaxed">
               {category.description}
             </p>
           )}
-          <p className="text-caelens-ink/45 mt-3 text-sm">
+          <p className="text-caelens-muted mt-3 text-sm">
             {products.meta.totalItems} {products.meta.totalItems === 1 ? 'piece' : 'pieces'}
           </p>
         </header>

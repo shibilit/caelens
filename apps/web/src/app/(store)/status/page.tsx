@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 function StatusSkeleton() {
   return (
-    <div className="bg-caelens-surface/50 h-64 w-full max-w-xl animate-pulse rounded-2xl border border-white/10" />
+    <div className="bg-caelens-surface/50 border-caelens-line h-64 w-full max-w-xl animate-pulse rounded-2xl border" />
   );
 }
 

@@ -21,11 +21,11 @@ import { cn } from '@/lib/utils';
 import { formatDate } from '@/lib/format';
 
 const TONE: Record<PayableStatus, string> = {
-  PENDING: 'border-white/15 bg-white/5 text-caelens-cream/55',
+  PENDING: 'border-caelens-line bg-white/5 text-caelens-muted',
   ELIGIBLE: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
   ON_HOLD: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
   SETTLED: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
-  CANCELLED: 'border-white/15 bg-white/5 text-caelens-cream/40',
+  CANCELLED: 'border-caelens-line bg-white/5 text-caelens-muted',
 };
 
 /**
@@ -103,9 +103,9 @@ export function PayablesBoard({
         {summary.map((row) => (
           <div
             key={row.supplier.id}
-            className="bg-caelens-surface/40 rounded-2xl border border-white/10 p-5"
+            className="bg-caelens-surface/40 border-caelens-line rounded-2xl border p-5"
           >
-            <dt className="text-caelens-cream/45 text-xs tracking-wide">{row.supplier.name}</dt>
+            <dt className="text-caelens-muted text-xs tracking-wide">{row.supplier.name}</dt>
             <dd className="mt-2 text-2xl font-semibold text-white">
               {formatPaise(row.eligiblePaise)}
             </dd>
@@ -181,7 +181,7 @@ export function PayablesBoard({
         <h2 className="text-xl font-semibold text-white">Payables</h2>
 
         {payables.length === 0 ? (
-          <p className="text-caelens-cream/45 rounded-2xl border border-dashed border-white/12 p-10 text-center text-sm">
+          <p className="text-caelens-muted border-caelens-line rounded-2xl border border-dashed p-10 text-center text-sm">
             Nothing yet. A payable appears when an order is dispatched.
           </p>
         ) : (
@@ -191,7 +191,7 @@ export function PayablesBoard({
                 key={row.id}
                 className={cn(
                   'bg-caelens-surface/40 rounded-2xl border p-4',
-                  selected.has(row.id) ? 'border-caelens-gold/50' : 'border-white/10',
+                  selected.has(row.id) ? 'border-caelens-gold/50' : 'border-caelens-line',
                 )}
               >
                 <div className="flex flex-wrap items-center gap-4">
@@ -221,10 +221,10 @@ export function PayablesBoard({
                       >
                         {PAYABLE_LABELS[row.status]}
                       </span>
-                      <span className="text-caelens-cream/35 text-xs">{row.supplier.code}</span>
+                      <span className="text-caelens-muted text-xs">{row.supplier.code}</span>
                     </p>
 
-                    <p className="text-caelens-cream/45 mt-1 text-xs">
+                    <p className="text-caelens-muted mt-1 text-xs">
                       goods {formatPaise(row.amountPaise)}
                       {row.shippingAdjustmentPaise > 0
                         ? ` + courier ${formatPaise(row.shippingAdjustmentPaise)}`
@@ -284,7 +284,7 @@ export function PayablesBoard({
                 </div>
 
                 {holdingId === row.id && (
-                  <div className="mt-4 flex items-end gap-3 border-t border-white/8 pt-4">
+                  <div className="border-caelens-line mt-4 flex items-end gap-3 border-t pt-4">
                     <Field label="Why is it being withheld?">
                       {({ inputId }) => (
                         <Input
@@ -328,12 +328,12 @@ export function PayablesBoard({
         <section className="space-y-3">
           <h2 className="text-xl font-semibold text-white">Payments made</h2>
 
-          <ul className="divide-y divide-white/8 rounded-2xl border border-white/10">
+          <ul className="divide-caelens-line border-caelens-line divide-y rounded-2xl border">
             {settlements.map((settlement) => (
               <li key={settlement.id} className="flex items-center justify-between gap-4 p-4">
                 <div className="min-w-0">
                   <p className="text-sm text-white">{settlement.reference}</p>
-                  <p className="text-caelens-cream/40 mt-0.5 text-xs">
+                  <p className="text-caelens-muted mt-0.5 text-xs">
                     {settlement.supplier.name} · {settlement._count.payables} order
                     {settlement._count.payables === 1 ? '' : 's'} · {formatDate(settlement.paidAt)}
                     {settlement.method ? ` · ${settlement.method}` : ''}

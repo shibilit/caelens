@@ -115,7 +115,7 @@ export function Hero({ campaigns }: HeroProps) {
   const garmentKey = `${active.campaignId ?? 'fallback'}:${active.garment?.imageUrl ?? ''}`;
 
   return (
-    // theme-dark: the rest of the site is off-white, but this section is a
+    // theme-dark: the rest of the site is white, but this section is a
     // photograph with white type over it, and keeps the dark palette.
     <section className="theme-dark relative min-h-[760px] w-full overflow-hidden lg:h-[86vh] lg:min-h-[700px]">
       <HeroBackdropStack backdrops={backdrops} activeIndex={activeIndex} />

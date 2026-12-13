@@ -12,7 +12,7 @@ export function BrandStory() {
   return (
     <section
       aria-labelledby="brand-story-heading"
-      className="theme-dark bg-caelens-bg text-caelens-cream relative z-10 py-24 lg:py-32"
+      className="bg-caelens-surface text-caelens-cream relative z-10 py-24 lg:py-32"
     >
       <div className="mx-auto grid w-full max-w-[1600px] gap-12 px-6 lg:grid-cols-[1fr_1.2fr] lg:gap-20 lg:px-20">
         <div>

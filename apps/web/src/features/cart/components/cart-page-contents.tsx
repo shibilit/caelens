@@ -75,13 +75,15 @@ export function CartPageContents() {
   // The bag lives in this browser, so the server cannot know it. Until it has
   // been read back, say nothing rather than claim it is empty.
   if (!hydrated) {
-    return <div className="h-64 animate-pulse rounded-2xl border border-white/8 bg-white/[0.02]" />;
+    return (
+      <div className="border-caelens-line h-64 animate-pulse rounded-2xl border bg-white/[0.02]" />
+    );
   }
 
   if (lines.length === 0) {
     return (
       <div className="space-y-6">
-        <p className="text-caelens-cream/55 text-sm">Your bag is empty.</p>
+        <p className="text-caelens-muted text-sm">Your bag is empty.</p>
         <ButtonLink href="/shop">Start shopping</ButtonLink>
       </div>
     );
@@ -94,7 +96,7 @@ export function CartPageContents() {
   return (
     <div className="grid gap-12 lg:grid-cols-[1fr_340px] lg:gap-16">
       <div>
-        <ul className="divide-y divide-white/8">
+        <ul className="divide-caelens-line divide-y">
           {lines.map((line) => (
             <li key={line.variantId} className="flex gap-5 py-6">
               <div className="relative size-28 shrink-0 overflow-hidden rounded-xl bg-white/5">
@@ -124,7 +126,7 @@ export function CartPageContents() {
                     >
                       {line.productName}
                     </Link>
-                    <p className="text-caelens-cream/45 mt-1 text-sm">
+                    <p className="text-caelens-muted mt-1 text-sm">
                       {line.colorName} · Size {line.size}
                     </p>
                     <p className="text-caelens-cream/30 mt-0.5 font-mono text-xs">{line.sku}</p>
@@ -134,12 +136,12 @@ export function CartPageContents() {
                 </div>
 
                 <div className="mt-4 flex items-center gap-4">
-                  <div className="flex items-center rounded-lg border border-white/12">
+                  <div className="border-caelens-line flex items-center rounded-lg border">
                     <button
                       type="button"
                       onClick={() => setQuantity(line.variantId, line.quantity - 1)}
                       aria-label={`Reduce the quantity of ${line.productName}`}
-                      className="text-caelens-cream/70 px-3 py-2 transition-colors hover:text-white"
+                      className="text-caelens-muted px-3 py-2 transition-colors hover:text-white"
                     >
                       <Minus className="size-3.5" />
                     </button>
@@ -151,7 +153,7 @@ export function CartPageContents() {
                       disabled={line.quantity >= MAX_PER_LINE}
                       onClick={() => setQuantity(line.variantId, line.quantity + 1)}
                       aria-label={`Increase the quantity of ${line.productName}`}
-                      className="text-caelens-cream/70 px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
+                      className="text-caelens-muted px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
                     >
                       <Plus className="size-3.5" />
                     </button>
@@ -160,7 +162,7 @@ export function CartPageContents() {
                   <button
                     type="button"
                     onClick={() => remove(line.variantId)}
-                    className="text-caelens-cream/45 inline-flex items-center gap-1.5 text-sm transition-colors hover:text-red-300"
+                    className="text-caelens-muted inline-flex items-center gap-1.5 text-sm transition-colors hover:text-red-300"
                   >
                     <Trash2 className="size-3.5" />
                     Remove
@@ -177,32 +179,32 @@ export function CartPageContents() {
           </Button>
           <Link
             href="/shop"
-            className="text-caelens-cream/60 text-sm transition-colors hover:text-white"
+            className="text-caelens-muted text-sm transition-colors hover:text-white"
           >
             Continue shopping
           </Link>
         </div>
       </div>
 
-      <aside className="h-fit space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+      <aside className="border-caelens-line bg-caelens-surface h-fit space-y-5 rounded-2xl border p-6">
         <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Summary</h2>
 
         <dl className="space-y-3 text-sm">
           <div className="flex items-center justify-between">
-            <dt className="text-caelens-cream/60">
+            <dt className="text-caelens-muted">
               {count} {count === 1 ? 'item' : 'items'}
             </dt>
             <dd className="text-white">{formatPaise(total)}</dd>
           </div>
           {discount > 0 && (
             <div className="flex items-center justify-between">
-              <dt className="text-caelens-cream/60">Coupon {coupon.result?.code}</dt>
+              <dt className="text-caelens-muted">Coupon {coupon.result?.code}</dt>
               <dd className="text-caelens-gold">−{formatPaise(discount)}</dd>
             </div>
           )}
           <div className="flex items-center justify-between">
-            <dt className="text-caelens-cream/60">Delivery</dt>
-            <dd className="text-caelens-cream/45">Calculated at checkout</dd>
+            <dt className="text-caelens-muted">Delivery</dt>
+            <dd className="text-caelens-muted">Calculated at checkout</dd>
           </div>
         </dl>
 
@@ -214,8 +216,8 @@ export function CartPageContents() {
           onRemove={() => setCoupon(null)}
         />
 
-        <div className="flex items-center justify-between border-t border-white/8 pt-4">
-          <span className="text-caelens-cream/70 text-sm">
+        <div className="border-caelens-line flex items-center justify-between border-t pt-4">
+          <span className="text-caelens-muted text-sm">
             {discount > 0 ? 'Before delivery' : 'Subtotal'}
           </span>
           <span className="text-xl font-semibold text-white">
@@ -227,7 +229,7 @@ export function CartPageContents() {
           Checkout
         </ButtonLink>
 
-        <p className="text-caelens-cream/40 text-xs">
+        <p className="text-caelens-muted text-xs">
           Delivery is quoted once you give a PIN code. Prices are confirmed against our catalogue
           when you place the order.
         </p>

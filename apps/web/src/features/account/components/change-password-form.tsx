@@ -115,7 +115,7 @@ export function ChangePasswordForm() {
         </Button>
         <Link
           href="/forgot-password"
-          className="text-caelens-cream/60 text-sm underline-offset-4 hover:underline"
+          className="text-caelens-muted text-sm underline-offset-4 hover:underline"
         >
           Forgotten it?
         </Link>

@@ -94,14 +94,14 @@ export function TaxonomyManager({
       <section className="space-y-5">
         <header>
           <h2 className="text-lg font-semibold text-white">Categories</h2>
-          <p className="text-caelens-cream/50 mt-1 text-sm">
+          <p className="text-caelens-muted mt-1 text-sm">
             These are the storefront&rsquo;s collections and the rail under the hero.
           </p>
         </header>
 
         <form
           onSubmit={addCategory}
-          className="bg-caelens-surface/50 grid gap-4 rounded-2xl border border-white/10 p-5 sm:grid-cols-[1fr_1fr_120px_auto]"
+          className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-[1fr_1fr_120px_auto]"
         >
           <Field label="Name">
             {({ inputId }) => <Input id={inputId} name="name" required placeholder="Jackets" />}
@@ -135,16 +135,16 @@ export function TaxonomyManager({
           </div>
         </form>
 
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-caelens-line divide-y">
           {categories.map((category) => (
             <li key={category.id} className="flex items-center justify-between gap-4 py-3">
               <div className="min-w-0">
                 <p className="text-sm text-white">{category.name}</p>
-                <p className="text-caelens-cream/35 font-mono text-xs">{category.slug}</p>
+                <p className="text-caelens-muted font-mono text-xs">{category.slug}</p>
               </div>
 
               <div className="flex shrink-0 items-center gap-4">
-                <span className="text-caelens-cream/45 text-xs">
+                <span className="text-caelens-muted text-xs">
                   {category.productCount} published
                 </span>
                 <Button
@@ -176,14 +176,14 @@ export function TaxonomyManager({
       <section className="space-y-5">
         <header>
           <h2 className="text-lg font-semibold text-white">Colours</h2>
-          <p className="text-caelens-cream/50 mt-1 text-sm">
+          <p className="text-caelens-muted mt-1 text-sm">
             The palette variants draw from, and the swatches shoppers filter by.
           </p>
         </header>
 
         <form
           onSubmit={addColor}
-          className="bg-caelens-surface/50 grid gap-4 rounded-2xl border border-white/10 p-5 sm:grid-cols-[1fr_140px_120px_auto]"
+          className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-[1fr_140px_120px_auto]"
         >
           <Field label="Name">
             {({ inputId }) => <Input id={inputId} name="name" required placeholder="Charcoal" />}
@@ -196,7 +196,7 @@ export function TaxonomyManager({
                 name="hexCode"
                 type="color"
                 defaultValue="#1d202b"
-                className="h-12 w-full cursor-pointer rounded-xl border border-white/12 bg-white/[0.04] p-1"
+                className="border-caelens-line h-12 w-full cursor-pointer rounded-xl border bg-white/[0.04] p-1"
               />
             )}
           </Field>
@@ -219,7 +219,7 @@ export function TaxonomyManager({
           </div>
         </form>
 
-        <ul className="divide-y divide-white/5">
+        <ul className="divide-caelens-line divide-y">
           {colors.map((color) => (
             <li key={color.id} className="flex items-center justify-between gap-4 py-3">
               <div className="flex min-w-0 items-center gap-3">
@@ -230,7 +230,7 @@ export function TaxonomyManager({
                 />
                 <div className="min-w-0">
                   <p className="text-sm text-white">{color.name}</p>
-                  <p className="text-caelens-cream/35 font-mono text-xs">{color.hexCode}</p>
+                  <p className="text-caelens-muted font-mono text-xs">{color.hexCode}</p>
                 </div>
               </div>
 

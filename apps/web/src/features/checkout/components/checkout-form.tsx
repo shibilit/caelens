@@ -153,13 +153,15 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
   }, [hydrated, refresh]);
 
   if (!hydrated) {
-    return <div className="h-96 animate-pulse rounded-2xl border border-white/8 bg-white/[0.02]" />;
+    return (
+      <div className="border-caelens-line h-96 animate-pulse rounded-2xl border bg-white/[0.02]" />
+    );
   }
 
   if (lines.length === 0) {
     return (
       <div className="space-y-6">
-        <p className="text-caelens-cream/55 text-sm">
+        <p className="text-caelens-muted text-sm">
           There is nothing to check out. Your bag is empty.
         </p>
         <ButtonLink href="/shop">Start shopping</ButtonLink>
@@ -251,7 +253,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           <h2 className="text-lg font-medium text-white">Contact</h2>
 
           {!user && (
-            <p className="text-caelens-cream/50 text-sm">
+            <p className="text-caelens-muted text-sm">
               Checking out as a guest.{' '}
               <Link href="/login?next=/checkout" className="text-caelens-gold underline">
                 Sign in
@@ -311,16 +313,16 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
                     'w-full rounded-xl border px-4 py-3 text-left text-sm transition-colors',
                     !useNewAddress && entry.id === addressId
                       ? 'border-caelens-gold/60 bg-white/[0.06]'
-                      : 'border-white/12 hover:border-white/25',
+                      : 'border-caelens-line hover:border-white/25',
                   )}
                 >
                   <span className="block font-medium text-white">
                     {entry.fullName}
                     {entry.label ? (
-                      <span className="text-caelens-cream/45 ml-2 text-xs">{entry.label}</span>
+                      <span className="text-caelens-muted ml-2 text-xs">{entry.label}</span>
                     ) : null}
                   </span>
-                  <span className="text-caelens-cream/55 mt-0.5 block text-xs">
+                  <span className="text-caelens-muted mt-0.5 block text-xs">
                     {[entry.line1, entry.line2, entry.city, entry.state, entry.postalCode]
                       .filter(Boolean)
                       .join(', ')}
@@ -337,7 +339,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
                   'w-full rounded-xl border border-dashed px-4 py-3 text-left text-sm transition-colors',
                   useNewAddress
                     ? 'border-caelens-gold/60 bg-white/[0.06]'
-                    : 'border-white/15 hover:border-white/30',
+                    : 'border-caelens-line hover:border-white/30',
                 )}
               >
                 Deliver somewhere else
@@ -350,7 +352,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
               <AddressFields value={draft} onChange={setDraft} />
 
               {user && (
-                <label className="text-caelens-cream/70 flex items-start gap-3 text-sm">
+                <label className="text-caelens-muted flex items-start gap-3 text-sm">
                   <input
                     type="checkbox"
                     className="accent-caelens-gold mt-0.5 size-4"
@@ -398,7 +400,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           </div>
 
           {effectiveMethod === 'PREPAID' && (
-            <p className="text-caelens-cream/45 text-xs">
+            <p className="text-caelens-muted text-xs">
               You will be taken to our payment provider to pay once the order is placed. Your card
               and UPI details never reach CAELENS.
             </p>
@@ -422,10 +424,10 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
       </div>
 
       {/* --- Summary --------------------------------------------------- */}
-      <aside className="h-fit space-y-5 rounded-2xl border border-white/10 bg-white/[0.03] p-6 lg:sticky lg:top-28">
+      <aside className="border-caelens-line bg-caelens-surface h-fit space-y-5 rounded-2xl border p-6 lg:sticky lg:top-28">
         <h2 className="text-base font-medium text-white">Your order</h2>
 
-        <ul className="divide-y divide-white/8">
+        <ul className="divide-caelens-line divide-y">
           {(quote?.lines ?? []).map((line) => (
             <li key={line.variantId} className="flex gap-3 py-3">
               <div className="bg-caelens-surface relative size-14 shrink-0 overflow-hidden rounded-lg">
@@ -436,7 +438,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
               <div className="min-w-0 flex-1 text-xs">
                 <p className="truncate text-white">{line.productName}</p>
-                <p className="text-caelens-cream/45 mt-0.5">
+                <p className="text-caelens-muted mt-0.5">
                   {line.size} · {line.colorName} · ×{line.quantity}
                 </p>
               </div>
@@ -454,7 +456,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           onRemove={() => setCoupon(null)}
         />
 
-        <dl className="space-y-2 border-t border-white/8 pt-4 text-sm">
+        <dl className="border-caelens-line space-y-2 border-t pt-4 text-sm">
           <Row label="Subtotal" value={formatPaise(totals?.subtotalPaise ?? 0)} />
 
           <Row
@@ -480,7 +482,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           )}
         </dl>
 
-        <div className="flex items-baseline justify-between border-t border-white/8 pt-4">
+        <div className="border-caelens-line flex items-baseline justify-between border-t pt-4">
           <span className="text-sm text-white">Total</span>
           <span className="text-xl font-semibold text-white">
             {formatPaise(totals?.totalPaise ?? 0)}
@@ -488,14 +490,14 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
         </div>
 
         {quote?.delivery?.serviceable && (
-          <p className="text-caelens-cream/50 flex items-center gap-2 text-xs">
+          <p className="text-caelens-muted flex items-center gap-2 text-xs">
             <Truck className="size-3.5" aria-hidden />
             Arrives in {quote.delivery.minDays}–{quote.delivery.maxDays} days
             {quote.delivery.zoneName ? ` · ${quote.delivery.zoneName}` : ''}
           </p>
         )}
 
-        <label className="text-caelens-cream/65 flex items-start gap-3 text-xs">
+        <label className="text-caelens-muted flex items-start gap-3 text-xs">
           <input
             type="checkbox"
             className="accent-caelens-gold mt-0.5 size-4"
@@ -524,7 +526,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           {effectiveMethod === 'COD' ? 'Place order' : 'Place order and pay'}
         </Button>
 
-        <p className="text-caelens-cream/35 text-center text-[11px]">
+        <p className="text-caelens-muted text-center text-[11px]">
           Prices are confirmed against our catalogue when you place the order.
         </p>
       </aside>
@@ -535,7 +537,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between">
-      <dt className="text-caelens-cream/55">{label}</dt>
+      <dt className="text-caelens-muted">{label}</dt>
       <dd className="text-caelens-cream/85">{value}</dd>
     </div>
   );
@@ -567,14 +569,14 @@ function PaymentChoice({
         'rounded-xl border px-4 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40',
         selected
           ? 'border-caelens-gold/60 bg-white/[0.06]'
-          : 'border-white/12 hover:border-white/25',
+          : 'border-caelens-line hover:border-white/25',
       )}
     >
       <span className="flex items-center gap-2 text-sm font-medium text-white">
         <Icon className="size-4" aria-hidden />
         {title}
       </span>
-      <span className="text-caelens-cream/50 mt-1 block text-xs">{description}</span>
+      <span className="text-caelens-muted mt-1 block text-xs">{description}</span>
     </button>
   );
 }

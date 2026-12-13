@@ -28,8 +28,8 @@ const STATUS_TONE: Record<OrderStatus, string> = {
   PROCESSING: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
   DISPATCHED: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
   DELIVERED: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
-  CANCELLED: 'border-white/15 bg-white/5 text-caelens-cream/55',
-  RETURNED: 'border-white/15 bg-white/5 text-caelens-cream/55',
+  CANCELLED: 'border-caelens-line bg-white/5 text-caelens-muted',
+  RETURNED: 'border-caelens-line bg-white/5 text-caelens-muted',
 };
 
 /**
@@ -91,7 +91,7 @@ export function OrderDetail({
           <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-emerald-300" aria-hidden />
           <div>
             <p className="font-medium text-white">Thank you — your order is in.</p>
-            <p className="text-caelens-cream/60 mt-1 text-sm">
+            <p className="text-caelens-muted mt-1 text-sm">
               We have sent a confirmation to {order.contactEmail}.
               {trackingToken ? ' Keep this page bookmarked to follow it.' : ''}
             </p>
@@ -103,9 +103,9 @@ export function OrderDetail({
 
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="text-caelens-cream/45 font-mono text-xs">{order.orderNumber}</p>
+          <p className="text-caelens-muted font-mono text-xs">{order.orderNumber}</p>
           <h1 className="mt-2 text-3xl font-semibold text-white">{STATUS_LABELS[order.status]}</h1>
-          <p className="text-caelens-cream/50 mt-1 text-sm">Placed {formatDate(order.placedAt)}</p>
+          <p className="text-caelens-muted mt-1 text-sm">Placed {formatDate(order.placedAt)}</p>
         </div>
 
         <div className="flex flex-col items-end gap-2">
@@ -117,7 +117,7 @@ export function OrderDetail({
           >
             {STATUS_LABELS[order.status]}
           </span>
-          <span className="text-caelens-cream/45 text-xs">
+          <span className="text-caelens-muted text-xs">
             {PAYMENT_STATUS_LABELS[order.paymentStatus]}
             {order.paymentMethod === 'COD' ? ' · cash on delivery' : ''}
           </span>
@@ -131,7 +131,7 @@ export function OrderDetail({
       {order.status !== 'CANCELLED' &&
         order.estimatedMinDays !== null &&
         order.estimatedMaxDays !== null && (
-          <p className="text-caelens-cream/60 flex items-center gap-2 text-sm">
+          <p className="text-caelens-muted flex items-center gap-2 text-sm">
             <Truck className="size-4" aria-hidden />
             Arriving in {order.estimatedMinDays}–{order.estimatedMaxDays} days
           </p>
@@ -141,7 +141,7 @@ export function OrderDetail({
         <section className="space-y-6">
           <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Items</h2>
 
-          <ul className="divide-y divide-white/8">
+          <ul className="divide-caelens-line divide-y">
             {order.items.map((item) => (
               <li key={item.id} className="flex gap-4 py-4">
                 <div className="bg-caelens-surface relative size-16 shrink-0 overflow-hidden rounded-lg">
@@ -162,10 +162,10 @@ export function OrderDetail({
                   >
                     {item.productName}
                   </Link>
-                  <p className="text-caelens-cream/45 mt-1 text-xs">
+                  <p className="text-caelens-muted mt-1 text-xs">
                     {item.size} · {item.colorName} · ×{item.quantity}
                   </p>
-                  <p className="text-caelens-cream/35 mt-0.5 font-mono text-[11px]">{item.sku}</p>
+                  <p className="text-caelens-muted mt-0.5 font-mono text-[11px]">{item.sku}</p>
                 </div>
 
                 <p className="text-caelens-cream/80 text-sm">{formatPaise(item.lineTotalPaise)}</p>
@@ -184,7 +184,7 @@ export function OrderDetail({
                     <span className="bg-caelens-gold/50 mt-1.5 size-1.5 shrink-0 rounded-full" />
                     <div>
                       <p className="text-caelens-cream/80">{event.message}</p>
-                      <p className="text-caelens-cream/35 text-xs">
+                      <p className="text-caelens-muted text-xs">
                         {formatDateTime(event.createdAt)}
                       </p>
                     </div>
@@ -195,10 +195,10 @@ export function OrderDetail({
           )}
         </section>
 
-        <aside className="h-fit space-y-6 rounded-2xl border border-white/10 bg-white/[0.03] p-6">
+        <aside className="border-caelens-line bg-caelens-surface h-fit space-y-6 rounded-2xl border p-6">
           <div>
             <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Delivering to</h2>
-            <address className="text-caelens-cream/70 mt-3 text-sm not-italic">
+            <address className="text-caelens-muted mt-3 text-sm not-italic">
               <span className="block text-white">{address.fullName}</span>
               {[address.line1, address.line2, address.landmark].filter(Boolean).map((part) => (
                 <span key={part} className="block">
@@ -208,11 +208,11 @@ export function OrderDetail({
               <span className="block">
                 {address.city}, {address.state} {address.postalCode}
               </span>
-              <span className="text-caelens-cream/45 mt-1 block">{address.phone}</span>
+              <span className="text-caelens-muted mt-1 block">{address.phone}</span>
             </address>
           </div>
 
-          <dl className="space-y-2 border-t border-white/8 pt-4 text-sm">
+          <dl className="border-caelens-line space-y-2 border-t pt-4 text-sm">
             <Row label="Subtotal" value={formatPaise(order.totals.subtotalPaise)} />
             <Row
               label="Delivery"
@@ -231,7 +231,7 @@ export function OrderDetail({
             )}
           </dl>
 
-          <div className="flex items-baseline justify-between border-t border-white/8 pt-4">
+          <div className="border-caelens-line flex items-baseline justify-between border-t pt-4">
             <span className="text-sm text-white">Total</span>
             <span className="text-lg font-semibold text-white">
               {formatPaise(order.totals.totalPaise)}
@@ -274,7 +274,7 @@ export function OrderDetail({
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex justify-between">
-      <dt className="text-caelens-cream/55">{label}</dt>
+      <dt className="text-caelens-muted">{label}</dt>
       <dd className="text-caelens-cream/85">{value}</dd>
     </div>
   );

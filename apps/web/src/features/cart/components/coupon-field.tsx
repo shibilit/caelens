@@ -42,7 +42,7 @@ export function CouponField({ code, result, checking, onApply, onRemove }: Props
             'flex items-center gap-3 rounded-xl border px-3.5 py-2.5 text-sm',
             applied
               ? 'border-caelens-gold/50 bg-caelens-gold/[0.07]'
-              : 'border-white/12 bg-white/[0.03]',
+              : 'border-caelens-line bg-white/[0.03]',
           )}
         >
           {checking && !result ? (
@@ -50,13 +50,13 @@ export function CouponField({ code, result, checking, onApply, onRemove }: Props
           ) : applied ? (
             <Check className="text-caelens-gold size-4 shrink-0" aria-hidden />
           ) : (
-            <Ticket className="text-caelens-cream/45 size-4 shrink-0" aria-hidden />
+            <Ticket className="text-caelens-muted size-4 shrink-0" aria-hidden />
           )}
 
           <div className="min-w-0 flex-1">
             <p className="font-mono text-xs tracking-wider text-white">{shown}</p>
             {applied && result?.description && (
-              <p className="text-caelens-cream/55 mt-0.5 truncate text-xs">{result.description}</p>
+              <p className="text-caelens-muted mt-0.5 truncate text-xs">{result.description}</p>
             )}
           </div>
 
@@ -71,7 +71,7 @@ export function CouponField({ code, result, checking, onApply, onRemove }: Props
               onRemove();
             }}
             aria-label={`Remove the code ${shown}`}
-            className="text-caelens-cream/45 -mr-1 rounded p-1 transition-colors hover:text-white"
+            className="text-caelens-muted -mr-1 rounded p-1 transition-colors hover:text-white"
           >
             <X className="size-3.5" />
           </button>
@@ -106,12 +106,12 @@ export function CouponField({ code, result, checking, onApply, onRemove }: Props
         autoCapitalize="characters"
         spellCheck={false}
         maxLength={40}
-        className="placeholder:text-caelens-cream/35 focus:border-caelens-gold/60 min-w-0 flex-1 rounded-xl border border-white/12 bg-transparent px-3.5 py-2.5 font-mono text-sm tracking-wider text-white uppercase outline-none placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
+        className="placeholder:text-caelens-cream/35 focus:border-caelens-gold/60 border-caelens-line min-w-0 flex-1 rounded-xl border bg-transparent px-3.5 py-2.5 font-mono text-sm tracking-wider text-white uppercase outline-none placeholder:font-sans placeholder:tracking-normal placeholder:normal-case"
       />
       <button
         type="submit"
         disabled={!draft.trim()}
-        className="hover:border-caelens-gold/60 rounded-xl border border-white/15 px-4 text-sm text-white transition-colors disabled:opacity-40"
+        className="hover:border-caelens-gold/60 border-caelens-line rounded-xl border px-4 text-sm text-white transition-colors disabled:opacity-40"
       >
         Apply
       </button>

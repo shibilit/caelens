@@ -18,7 +18,7 @@ const BASE = '/admin/newsletter/campaigns';
 const REFRESH_MS = 3000;
 
 const STATUS: Record<CampaignStatus, { label: string; tone: string }> = {
-  DRAFT: { label: 'Draft', tone: 'border-white/15 text-caelens-cream/55' },
+  DRAFT: { label: 'Draft', tone: 'border-caelens-line text-caelens-muted' },
   SENDING: { label: 'Sending', tone: 'border-amber-400/30 bg-amber-400/10 text-amber-200' },
   SENT: { label: 'Sent', tone: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200' },
 };
@@ -99,7 +99,7 @@ export function CampaignsManager({
         <form
           key={draft?.id ?? 'new'}
           onSubmit={save}
-          className="bg-caelens-surface/40 space-y-5 rounded-2xl border border-white/10 p-6"
+          className="bg-caelens-surface/40 border-caelens-line space-y-5 rounded-2xl border p-6"
           noValidate
         >
           <h2 className="text-base font-medium text-white">
@@ -143,7 +143,7 @@ export function CampaignsManager({
       )}
 
       {campaigns.items.length === 0 ? (
-        <p className="text-caelens-cream/45 rounded-2xl border border-dashed border-white/12 p-12 text-center text-sm">
+        <p className="text-caelens-muted border-caelens-line rounded-2xl border border-dashed p-12 text-center text-sm">
           No campaigns yet.
         </p>
       ) : (
@@ -151,7 +151,7 @@ export function CampaignsManager({
           {campaigns.items.map((campaign) => (
             <li
               key={campaign.id}
-              className="bg-caelens-surface/40 space-y-4 rounded-2xl border border-white/10 p-5"
+              className="bg-caelens-surface/40 border-caelens-line space-y-4 rounded-2xl border p-5"
             >
               <div>
                 <p className="flex flex-wrap items-center gap-2">
@@ -165,7 +165,7 @@ export function CampaignsManager({
                     {STATUS[campaign.status].label}
                   </span>
                 </p>
-                <p className="text-caelens-cream/40 mt-1 text-xs">{describe(campaign)}</p>
+                <p className="text-caelens-muted mt-1 text-xs">{describe(campaign)}</p>
               </div>
 
               {campaign.status === 'DRAFT' &&

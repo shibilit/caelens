@@ -33,14 +33,14 @@ export function Field({ label, hint, error, children }: FieldShellProps) {
 
   return (
     <div className="space-y-2">
-      <label htmlFor={inputId} className="text-caelens-cream/70 block text-xs tracking-wide">
+      <label htmlFor={inputId} className="text-caelens-muted block text-xs tracking-wide">
         {label}
       </label>
 
       {children({ inputId, describedBy: describedBy || undefined })}
 
       {hint && !error && (
-        <p id={hintId} className="text-caelens-cream/45 text-xs">
+        <p id={hintId} className="text-caelens-muted text-xs">
           {hint}
         </p>
       )}
@@ -66,7 +66,7 @@ export function Input({ className, invalid, ...props }: InputProps) {
       aria-invalid={invalid || undefined}
       className={cn(
         inputClasses,
-        invalid ? 'border-red-400/60' : 'focus:border-caelens-gold/60 border-white/12',
+        invalid ? 'border-red-400/60' : 'focus:border-caelens-gold/60 border-caelens-line',
         className,
       )}
     />
@@ -91,7 +91,7 @@ export function Select({ className, invalid, children, ...props }: SelectProps) 
       className={cn(
         inputClasses,
         '[&>option]:bg-caelens-bg appearance-none pr-10 [&>option]:text-white',
-        invalid ? 'border-red-400/60' : 'focus:border-caelens-gold/60 border-white/12',
+        invalid ? 'border-red-400/60' : 'focus:border-caelens-gold/60 border-caelens-line',
         className,
       )}
     >
@@ -110,7 +110,7 @@ export function Textarea({ className, invalid, ...props }: TextareaProps) {
       className={cn(
         inputClasses,
         'min-h-24 resize-y',
-        invalid ? 'border-red-400/60' : 'focus:border-caelens-gold/60 border-white/12',
+        invalid ? 'border-red-400/60' : 'focus:border-caelens-gold/60 border-caelens-line',
         className,
       )}
     />

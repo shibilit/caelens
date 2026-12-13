@@ -21,14 +21,14 @@ export function NewsletterSection() {
           <h2 id="newsletter-heading" className="text-4xl font-semibold tracking-tight lg:text-5xl">
             New pieces, by email.
           </h2>
-          <p className="text-caelens-ink/60 mt-4 max-w-md text-sm">
+          <p className="text-caelens-muted mt-4 max-w-md text-sm">
             Word of new arrivals and offers, when there is something to say.
           </p>
         </div>
 
         <div className="max-w-xl">
           <NewsletterSignup />
-          <p className="text-caelens-ink/50 mt-4 text-xs">
+          <p className="text-caelens-muted mt-4 text-xs">
             We email a link to confirm it is you, and nothing is sent until you follow it.
             Unsubscribe in one click, any time. See our{' '}
             <Link href="/privacy-policy" className="underline underline-offset-4">

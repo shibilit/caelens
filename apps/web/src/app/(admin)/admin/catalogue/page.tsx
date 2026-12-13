@@ -12,7 +12,7 @@ export default async function AdminTaxonomyPage() {
   return (
     <div className="max-w-4xl">
       <h1 className="text-3xl font-semibold text-white">Categories &amp; colours</h1>
-      <p className="text-caelens-cream/55 mt-2 max-w-2xl text-sm">
+      <p className="text-caelens-muted mt-2 max-w-2xl text-sm">
         The two lists the catalogue hangs off. Neither can be deleted while a product or variant
         still uses it.
       </p>

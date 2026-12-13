@@ -32,7 +32,7 @@ export function InfoPage({
       <h1 className="mt-4 text-4xl font-semibold text-white">{title}</h1>
 
       {lastUpdated && (
-        <p className="text-caelens-cream/40 mt-3 text-xs">
+        <p className="text-caelens-muted mt-3 text-xs">
           Last updated{' '}
           {new Date(lastUpdated).toLocaleDateString('en-IN', {
             day: 'numeric',
@@ -63,7 +63,7 @@ export function InfoSection({ title, children }: { title: string; children: Reac
   return (
     <section className="space-y-3">
       <h2 className="text-lg font-medium text-white">{title}</h2>
-      <div className="text-caelens-cream/70 space-y-3">{children}</div>
+      <div className="text-caelens-muted space-y-3">{children}</div>
     </section>
   );
 }

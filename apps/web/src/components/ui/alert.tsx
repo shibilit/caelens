@@ -11,7 +11,7 @@ const TONES: Record<Tone, { wrapper: string; Icon: typeof Info }> = {
     wrapper: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
     Icon: CheckCircle2,
   },
-  info: { wrapper: 'border-white/15 bg-white/5 text-caelens-cream/80', Icon: Info },
+  info: { wrapper: 'border-caelens-line bg-white/5 text-caelens-cream/80', Icon: Info },
 };
 
 /**

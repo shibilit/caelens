@@ -12,7 +12,7 @@ export function ProductCard({
   theme = 'light',
 }: {
   product: ProductCardData;
-  /** `light` sits on the cream section; `dark` on the storefront background. */
+  /** `light` sits on the white pages; `dark` is for a dark section. */
   theme?: 'light' | 'dark';
 }) {
   const discount = product.compareAtPrice
@@ -30,9 +30,7 @@ export function ProductCard({
       <div
         className={cn(
           'relative aspect-[3/4] overflow-hidden rounded-xl',
-          isDark
-            ? 'bg-[linear-gradient(180deg,#241f1a,#1b1715)]'
-            : 'bg-[linear-gradient(180deg,#fbf8f4,#ece4d8)]',
+          isDark ? 'bg-[linear-gradient(180deg,#241f1a,#1b1715)]' : 'bg-caelens-surface',
         )}
       >
         <Link href={`/products/${product.slug}`} className="absolute inset-0 z-10">
@@ -68,12 +66,12 @@ export function ProductCard({
 
         <div className="pointer-events-none absolute top-3 left-3 flex flex-col gap-1.5">
           {!product.inStock && (
-            <span className="rounded-pill bg-caelens-ink/85 text-caelens-cream px-2.5 py-1 text-[10px] font-medium">
+            <span className="rounded-pill bg-caelens-ink/85 text-caelens-light px-2.5 py-1 text-[10px] font-medium">
               Sold out
             </span>
           )}
           {discount > 0 && product.inStock && (
-            <span className="rounded-pill bg-caelens-ink text-caelens-cream px-2.5 py-1 text-[10px] font-medium">
+            <span className="rounded-pill bg-caelens-ink text-caelens-light px-2.5 py-1 text-[10px] font-medium">
               {discount}% off
             </span>
           )}
@@ -87,7 +85,7 @@ export function ProductCard({
         <button
           type="button"
           aria-label={`Save ${product.name} to your wishlist`}
-          className="text-caelens-ink/70 hover:text-caelens-ink bg-caelens-light/80 hover:bg-caelens-light absolute top-3 right-3 z-20 flex size-7 items-center justify-center rounded-full backdrop-blur transition-colors"
+          className="text-caelens-muted hover:text-caelens-ink bg-caelens-light/80 hover:bg-caelens-light absolute top-3 right-3 z-20 flex size-7 items-center justify-center rounded-full backdrop-blur transition-colors"
         >
           <Heart className="size-3.5" strokeWidth={1.6} />
         </button>
@@ -97,7 +95,7 @@ export function ProductCard({
         <p
           className={cn(
             'text-[11px] tracking-wider uppercase',
-            isDark ? 'text-caelens-cream/40' : 'text-caelens-ink/45',
+            isDark ? 'text-caelens-muted' : 'text-caelens-muted',
           )}
         >
           {product.category.name}
@@ -125,7 +123,7 @@ export function ProductCard({
             <span
               className={cn(
                 'text-xs line-through',
-                isDark ? 'text-caelens-cream/40' : 'text-caelens-ink/40',
+                isDark ? 'text-caelens-muted' : 'text-caelens-muted',
               )}
             >
               {formatPaise(product.compareAtPrice)}
@@ -145,10 +143,7 @@ export function ProductCard({
             ))}
             {product.colors.length > 5 && (
               <li
-                className={cn(
-                  'text-[10px]',
-                  isDark ? 'text-caelens-cream/40' : 'text-caelens-ink/40',
-                )}
+                className={cn('text-[10px]', isDark ? 'text-caelens-muted' : 'text-caelens-muted')}
               >
                 +{product.colors.length - 5}
               </li>

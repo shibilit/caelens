@@ -96,7 +96,7 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
     <section className="space-y-6">
       <header>
         <h2 className="text-xl font-semibold text-white">Rotation</h2>
-        <p className="text-caelens-cream/55 mt-1 max-w-2xl text-sm">
+        <p className="text-caelens-muted mt-1 max-w-2xl text-sm">
           What the homepage does when nothing is pinned and no window is open. A choice holds for
           the whole period, so reloading the storefront never reshuffles it.
         </p>
@@ -105,8 +105,8 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
       {error && <Alert tone="error">{error}</Alert>}
       {notice && <Alert tone="success">{notice}</Alert>}
 
-      <div className="bg-caelens-surface/40 space-y-6 rounded-2xl border border-white/10 p-6">
-        <label className="text-caelens-cream/70 flex items-start gap-3 text-sm">
+      <div className="bg-caelens-surface/40 border-caelens-line space-y-6 rounded-2xl border p-6">
+        <label className="text-caelens-muted flex items-start gap-3 text-sm">
           <input
             type="checkbox"
             className="accent-caelens-gold mt-0.5 size-4"
@@ -115,7 +115,7 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
           />
           <span>
             Rotate the homepage automatically
-            <span className="text-caelens-cream/40 block text-xs">
+            <span className="text-caelens-muted block text-xs">
               Off means only pins and scheduled windows change the hero. With neither, the
               storefront falls back to the live hero images.
             </span>
@@ -202,7 +202,7 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
           </Field>
         </div>
 
-        <div className="border-t border-white/8 pt-5">
+        <div className="border-caelens-line border-t pt-5">
           <Button onClick={onSave} disabled={saving}>
             {saving && <Spinner />}
             Save rotation settings

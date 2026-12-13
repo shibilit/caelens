@@ -71,7 +71,7 @@ export default function FaqPage() {
     <InfoPage eyebrow="Help" title="Frequently asked questions">
       <JsonLd data={structured} />
 
-      <div className="divide-y divide-white/8">
+      <div className="divide-caelens-line divide-y">
         {QUESTIONS.map((item) => (
           <Question key={item.q} question={item.q}>
             <p>{item.a}</p>
@@ -93,14 +93,11 @@ function Question({ question, children }: { question: string; children: ReactNod
     <details className="group py-5">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-white">
         {question}
-        <span
-          aria-hidden
-          className="text-caelens-cream/40 transition-transform group-open:rotate-45"
-        >
+        <span aria-hidden className="text-caelens-muted transition-transform group-open:rotate-45">
           +
         </span>
       </summary>
-      <div className="text-caelens-cream/65 mt-3 space-y-2">{children}</div>
+      <div className="text-caelens-muted mt-3 space-y-2">{children}</div>
     </details>
   );
 }

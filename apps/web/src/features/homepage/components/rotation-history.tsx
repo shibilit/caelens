@@ -21,20 +21,20 @@ export function RotationHistory({ rows }: { rows: RotationHistoryRow[] }) {
     <section className="space-y-6">
       <header>
         <h2 className="text-xl font-semibold text-white">What has been shown</h2>
-        <p className="text-caelens-cream/55 mt-1 max-w-2xl text-sm">
+        <p className="text-caelens-muted mt-1 max-w-2xl text-sm">
           One line per period, newest first. The period key is what the storefront caches against.
         </p>
       </header>
 
       {rows.length === 0 ? (
-        <p className="text-caelens-cream/45 rounded-2xl border border-dashed border-white/12 p-10 text-center text-sm">
+        <p className="text-caelens-muted border-caelens-line rounded-2xl border border-dashed p-10 text-center text-sm">
           Nothing recorded yet. The first visit to the homepage writes the first line.
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-white/10">
+        <div className="border-caelens-line overflow-x-auto rounded-2xl border">
           <table className="w-full min-w-[520px] text-sm">
             <thead>
-              <tr className="text-caelens-cream/45 border-b border-white/8 text-left text-xs">
+              <tr className="text-caelens-muted border-caelens-line border-b text-left text-xs">
                 <th className="px-5 py-3 font-normal">Period</th>
                 <th className="px-5 py-3 font-normal">Campaign</th>
                 <th className="px-5 py-3 font-normal">Chosen by</th>
@@ -43,15 +43,13 @@ export function RotationHistory({ rows }: { rows: RotationHistoryRow[] }) {
             </thead>
             <tbody>
               {rows.map((row) => (
-                <tr key={row.id} className="border-b border-white/5 last:border-0">
-                  <td className="text-caelens-cream/70 px-5 py-3 font-mono text-xs">
+                <tr key={row.id} className="border-caelens-line border-b last:border-0">
+                  <td className="text-caelens-muted px-5 py-3 font-mono text-xs">
                     {row.periodKey}
                   </td>
                   <td className="px-5 py-3 text-white">{row.campaign.name}</td>
-                  <td className="text-caelens-cream/60 px-5 py-3 text-xs">
-                    {MODE_LABELS[row.mode]}
-                  </td>
-                  <td className="text-caelens-cream/45 px-5 py-3 text-xs">
+                  <td className="text-caelens-muted px-5 py-3 text-xs">{MODE_LABELS[row.mode]}</td>
+                  <td className="text-caelens-muted px-5 py-3 text-xs">
                     {formatDateTime(row.selectedAt)}
                   </td>
                 </tr>

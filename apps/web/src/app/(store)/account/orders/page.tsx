@@ -31,7 +31,7 @@ export default async function AccountOrdersPage() {
 
       {orders.length === 0 ? (
         <div className="mt-12 space-y-6">
-          <p className="text-caelens-cream/55 text-sm">You have not ordered anything yet.</p>
+          <p className="text-caelens-muted text-sm">You have not ordered anything yet.</p>
           <ButtonLink href="/shop">Start shopping</ButtonLink>
         </div>
       ) : (
@@ -40,7 +40,7 @@ export default async function AccountOrdersPage() {
             <li key={order.id}>
               <Link
                 href={`/orders/${order.orderNumber}`}
-                className="flex items-center gap-5 rounded-2xl border border-white/10 bg-white/[0.03] p-5 transition-colors hover:border-white/25"
+                className="border-caelens-line flex items-center gap-5 rounded-2xl border bg-white/[0.03] p-5 transition-colors hover:border-white/25"
               >
                 <div className="bg-caelens-surface relative size-16 shrink-0 overflow-hidden rounded-lg">
                   {order.firstItemImageUrl ? (
@@ -60,12 +60,12 @@ export default async function AccountOrdersPage() {
                 </div>
 
                 <div className="min-w-0 flex-1">
-                  <p className="text-caelens-cream/45 font-mono text-xs">{order.orderNumber}</p>
+                  <p className="text-caelens-muted font-mono text-xs">{order.orderNumber}</p>
                   <p className="mt-1 truncate text-sm text-white">
                     {order.firstItemName}
                     {order.itemCount > 1 ? ` and ${order.itemCount - 1} more` : ''}
                   </p>
-                  <p className="text-caelens-cream/45 mt-1 text-xs">
+                  <p className="text-caelens-muted mt-1 text-xs">
                     {formatDate(order.placedAt)}
                     {' · '}
                     {STATUS_LABELS[order.status]}

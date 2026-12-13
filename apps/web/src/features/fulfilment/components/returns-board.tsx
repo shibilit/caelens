@@ -23,9 +23,9 @@ const TONE: Record<ReturnStatus, string> = {
   APPROVED: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
   IN_TRANSIT: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
   RECEIVED: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
-  RESOLVED: 'border-white/15 bg-white/5 text-caelens-cream/55',
-  REJECTED: 'border-white/15 bg-white/5 text-caelens-cream/45',
-  CANCELLED: 'border-white/15 bg-white/5 text-caelens-cream/40',
+  RESOLVED: 'border-caelens-line bg-white/5 text-caelens-muted',
+  REJECTED: 'border-caelens-line bg-white/5 text-caelens-muted',
+  CANCELLED: 'border-caelens-line bg-white/5 text-caelens-muted',
 };
 
 const CONDITIONS: Array<{ value: ReturnedCondition; label: string }> = [
@@ -73,7 +73,7 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
 
   if (returns.length === 0) {
     return (
-      <p className="text-caelens-cream/45 rounded-2xl border border-dashed border-white/12 p-12 text-center text-sm">
+      <p className="text-caelens-muted border-caelens-line rounded-2xl border border-dashed p-12 text-center text-sm">
         No returns. They appear here when a customer asks for one.
       </p>
     );
@@ -94,7 +94,7 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
           return (
             <li
               key={request.id}
-              className="bg-caelens-surface/40 rounded-2xl border border-white/10 p-5"
+              className="bg-caelens-surface/40 border-caelens-line rounded-2xl border p-5"
             >
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
@@ -110,18 +110,18 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
                     </span>
                     <Link
                       href={`/admin/orders/${request.order.id}`}
-                      className="text-caelens-cream/45 text-xs hover:underline"
+                      className="text-caelens-muted text-xs hover:underline"
                     >
                       {request.order.orderNumber}
                     </Link>
                   </p>
 
-                  <p className="text-caelens-cream/70 mt-2 text-sm">{request.reason}</p>
+                  <p className="text-caelens-muted mt-2 text-sm">{request.reason}</p>
                   {request.customerNote && (
-                    <p className="text-caelens-cream/45 mt-1 text-xs">{request.customerNote}</p>
+                    <p className="text-caelens-muted mt-1 text-xs">{request.customerNote}</p>
                   )}
 
-                  <ul className="text-caelens-cream/50 mt-3 space-y-1 text-xs">
+                  <ul className="text-caelens-muted mt-3 space-y-1 text-xs">
                     {request.items.map((line) => (
                       <li key={line.id}>
                         {line.orderItem.productName} · {line.orderItem.size} ·{' '}
@@ -133,7 +133,7 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
                   </ul>
 
                   {request.rejectionReason && (
-                    <p className="text-caelens-cream/45 mt-2 text-xs">
+                    <p className="text-caelens-muted mt-2 text-xs">
                       Declined: {request.rejectionReason}
                     </p>
                   )}
@@ -150,7 +150,7 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
               </div>
 
               {/* --- What can be done next --------------------------------- */}
-              <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-white/8 pt-4">
+              <div className="border-caelens-line mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
                 {request.status === 'REQUESTED' && (
                   <>
                     <Button
@@ -308,8 +308,8 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
 
               {/* --- Receive and inspect ----------------------------------- */}
               {open === `receive-${request.id}` && (
-                <div className="mt-4 space-y-3 border-t border-white/8 pt-4">
-                  <p className="text-caelens-cream/50 text-xs">
+                <div className="border-caelens-line mt-4 space-y-3 border-t pt-4">
+                  <p className="text-caelens-muted text-xs">
                     Only items marked good go back into stock.
                   </p>
 

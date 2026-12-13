@@ -43,7 +43,7 @@ export function PromoBanner({ coupon }: { coupon: FeaturedCoupon | null }) {
             >
               {coupon.description}
             </h2>
-            <p className="text-caelens-ink/60 mt-3 text-sm">
+            <p className="text-caelens-muted mt-3 text-sm">
               Use code{' '}
               <span className="border-caelens-ink/30 text-caelens-ink rounded-md border border-dashed px-2 py-0.5 font-mono tracking-wider">
                 {coupon.code}

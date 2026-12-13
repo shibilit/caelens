@@ -54,7 +54,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-white">Sizes and stock</h2>
-          <p className="text-caelens-cream/50 mt-1 text-sm">
+          <p className="text-caelens-muted mt-1 text-sm">
             A product needs at least one size before it can be published.
           </p>
         </div>
@@ -69,7 +69,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
 
       {adding && (
         <form
-          className="bg-caelens-surface/50 grid gap-4 rounded-2xl border border-white/10 p-5 sm:grid-cols-4"
+          className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-4"
           onSubmit={async (event) => {
             event.preventDefault();
             const form = event.currentTarget;
@@ -113,7 +113,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                 name="colorId"
                 required
                 defaultValue=""
-                className="text-caelens-cream w-full rounded-xl border border-white/12 bg-white/[0.04] px-4 py-3 text-sm focus:outline-none"
+                className="text-caelens-cream border-caelens-line w-full rounded-xl border bg-white/[0.04] px-4 py-3 text-sm focus:outline-none"
               >
                 <option value="" disabled>
                   Choose
@@ -136,12 +136,12 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
       )}
 
       {variants.length === 0 ? (
-        <p className="text-caelens-cream/50 text-sm">No sizes yet.</p>
+        <p className="text-caelens-muted text-sm">No sizes yet.</p>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-3xl border-collapse text-left text-sm">
             <thead>
-              <tr className="text-caelens-cream/45 border-b border-white/10 text-xs tracking-wider uppercase">
+              <tr className="text-caelens-muted border-caelens-line border-b text-xs tracking-wider uppercase">
                 <th scope="col" className="py-3 pr-4 font-medium">
                   SKU
                 </th>
@@ -170,7 +170,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                   <tr
                     key={variant.id}
                     className={cn(
-                      'border-b border-white/5 align-top',
+                      'border-caelens-line border-b align-top',
                       !variant.isActive && 'opacity-50',
                     )}
                   >
@@ -178,7 +178,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                       {variant.sku}
                     </td>
                     <td className="py-3 pr-4 text-white">{variant.size}</td>
-                    <td className="text-caelens-cream/70 py-3 pr-4">
+                    <td className="text-caelens-muted py-3 pr-4">
                       <span className="flex items-center gap-2">
                         <span
                           aria-hidden
@@ -188,9 +188,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                         {variant.color.name}
                       </span>
                     </td>
-                    <td className="text-caelens-cream/70 py-3 pr-4">
-                      {formatPaise(variant.price)}
-                    </td>
+                    <td className="text-caelens-muted py-3 pr-4">{formatPaise(variant.price)}</td>
                     <td className={cn('py-3 pr-4', stock === 0 ? 'text-red-300' : 'text-white')}>
                       {stock}
                     </td>
@@ -264,7 +262,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                           <select
                             name="direction"
                             aria-label="Add or remove"
-                            className="text-caelens-cream rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs"
+                            className="text-caelens-cream border-caelens-line rounded-lg border bg-white/[0.04] px-3 py-2 text-xs"
                           >
                             <option value="add" className="bg-caelens-surface">
                               Add
@@ -281,13 +279,13 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                             defaultValue={1}
                             required
                             aria-label="Amount"
-                            className="text-caelens-cream w-20 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs"
+                            className="text-caelens-cream border-caelens-line w-20 rounded-lg border bg-white/[0.04] px-3 py-2 text-xs"
                           />
 
                           <select
                             name="reason"
                             aria-label="Reason"
-                            className="text-caelens-cream rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs"
+                            className="text-caelens-cream border-caelens-line rounded-lg border bg-white/[0.04] px-3 py-2 text-xs"
                           >
                             {INVENTORY_REASONS.map((reason) => (
                               <option
@@ -305,7 +303,7 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                             maxLength={400}
                             placeholder="Note (optional)"
                             aria-label="Note"
-                            className="text-caelens-cream placeholder:text-caelens-cream/30 w-44 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs"
+                            className="text-caelens-cream placeholder:text-caelens-cream/30 border-caelens-line w-44 rounded-lg border bg-white/[0.04] px-3 py-2 text-xs"
                           />
 
                           <Button type="submit" size="sm" disabled={busy === variant.id}>

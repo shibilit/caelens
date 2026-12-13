@@ -12,7 +12,7 @@ export default function TrackOrderPage() {
     <main className="mx-auto min-h-dvh w-full max-w-2xl px-6 pt-36 pb-24">
       <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">Orders</p>
       <h1 className="mt-4 text-4xl font-semibold text-white">Track your order</h1>
-      <p className="text-caelens-cream/55 mt-2 text-sm">
+      <p className="text-caelens-muted mt-2 text-sm">
         Enter the order number from your confirmation email, and the address it was sent to.
       </p>
 

@@ -32,7 +32,7 @@ export function SizeGuide({
       <button
         type="button"
         onClick={() => dialog.current?.showModal()}
-        className="text-caelens-cream/60 hover:text-caelens-cream inline-flex items-center gap-1.5 text-xs underline-offset-4 transition-colors hover:underline"
+        className="text-caelens-muted hover:text-caelens-cream inline-flex items-center gap-1.5 text-xs underline-offset-4 transition-colors hover:underline"
       >
         <Ruler className="size-3.5" aria-hidden />
         Size guide
@@ -46,7 +46,7 @@ export function SizeGuide({
         onClick={(event) => {
           if (event.target === event.currentTarget) event.currentTarget.close();
         }}
-        className="bg-caelens-bg text-caelens-cream m-auto w-[min(92vw,34rem)] rounded-2xl border border-white/10 p-0 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
+        className="bg-caelens-bg text-caelens-cream border-caelens-line m-auto w-[min(92vw,34rem)] rounded-2xl border p-0 shadow-2xl backdrop:bg-black/60 backdrop:backdrop-blur-sm"
       >
         <div className="p-6 sm:p-8">
           <header className="flex items-start justify-between gap-4">
@@ -61,19 +61,19 @@ export function SizeGuide({
               type="button"
               onClick={() => dialog.current?.close()}
               aria-label="Close the size guide"
-              className="text-caelens-cream/60 -mr-1 rounded p-1 transition-colors hover:text-white"
+              className="text-caelens-muted -mr-1 rounded p-1 transition-colors hover:text-white"
             >
               <X className="size-5" />
             </button>
           </header>
 
           <div className="mt-6 flex items-center justify-between gap-4">
-            <p className="text-caelens-cream/55 text-xs">
+            <p className="text-caelens-muted text-xs">
               {chart.howMeasured} In {unit === 'in' ? 'inches' : 'centimetres'}.
             </p>
 
             <div
-              className="flex shrink-0 rounded-lg border border-white/12 p-0.5 text-xs"
+              className="border-caelens-line flex shrink-0 rounded-lg border p-0.5 text-xs"
               role="radiogroup"
               aria-label="Units"
             >
@@ -88,7 +88,7 @@ export function SizeGuide({
                     'rounded-md px-2.5 py-1 transition-colors',
                     unit === option
                       ? 'bg-caelens-cream text-caelens-bg font-medium'
-                      : 'text-caelens-cream/60 hover:text-white',
+                      : 'text-caelens-muted hover:text-white',
                   )}
                 >
                   {option}
@@ -103,7 +103,7 @@ export function SizeGuide({
                 {chart.title} measurements in {unit === 'in' ? 'inches' : 'centimetres'}
               </caption>
               <thead>
-                <tr className="text-caelens-cream/50 border-b border-white/10 text-left text-xs">
+                <tr className="text-caelens-muted border-caelens-line border-b text-left text-xs">
                   <th scope="col" className="py-2.5 pr-4 font-normal">
                     Size
                   </th>
@@ -121,7 +121,10 @@ export function SizeGuide({
                     <tr
                       key={row.size}
                       aria-current={current ? 'true' : undefined}
-                      className={cn('border-b border-white/6', current && 'bg-caelens-gold/[0.08]')}
+                      className={cn(
+                        'border-caelens-line border-b',
+                        current && 'bg-caelens-gold/[0.08]',
+                      )}
                     >
                       <th
                         scope="row"
@@ -150,13 +153,13 @@ export function SizeGuide({
           <dl className="mt-6 space-y-1.5 text-xs">
             {chart.columns.map((column) => (
               <div key={column.key} className="flex gap-2">
-                <dt className="text-caelens-cream/70 w-16 shrink-0">{column.label}</dt>
-                <dd className="text-caelens-cream/50">{column.hint}</dd>
+                <dt className="text-caelens-muted w-16 shrink-0">{column.label}</dt>
+                <dd className="text-caelens-muted">{column.hint}</dd>
               </div>
             ))}
           </dl>
 
-          <p className="text-caelens-cream/45 mt-6 border-t border-white/8 pt-4 text-xs">
+          <p className="text-caelens-muted border-caelens-line mt-6 border-t pt-4 text-xs">
             Between two sizes? Take the larger. If the fit is still wrong, you can ask to return it
             within {RETURN_WINDOW_DAYS} days of delivery —{' '}
             <Link href="/return-policy" className="text-caelens-gold underline">

@@ -43,7 +43,7 @@ export default async function AdminHomepagePage() {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold text-white">Homepage</h1>
-          <p className="text-caelens-cream/55 mt-2 max-w-2xl text-sm">
+          <p className="text-caelens-muted mt-2 max-w-2xl text-sm">
             Everything the hero shows, and when. Images live at the bottom; campaigns combine them
             with the words beside them and are what the storefront actually renders.
           </p>
@@ -53,7 +53,7 @@ export default async function AdminHomepagePage() {
           href="/"
           target="_blank"
           rel="noreferrer"
-          className="text-caelens-cream/60 flex items-center gap-2 text-sm transition-colors hover:text-white"
+          className="text-caelens-muted flex items-center gap-2 text-sm transition-colors hover:text-white"
         >
           Open the storefront
           <ExternalLink className="size-3.5" aria-hidden />
@@ -77,10 +77,10 @@ export default async function AdminHomepagePage() {
 
       <RotationHistory rows={history} />
 
-      <div className="space-y-16 border-t border-white/8 pt-16">
+      <div className="border-caelens-line space-y-16 border-t pt-16">
         <div>
           <h2 className="text-xl font-semibold text-white">Images</h2>
-          <p className="text-caelens-cream/55 mt-1 max-w-2xl text-sm">
+          <p className="text-caelens-muted mt-1 max-w-2xl text-sm">
             The library campaigns are built from. Whichever garment and backdrop are marked live are
             also what the storefront falls back to when no campaign applies.
           </p>

@@ -1,25 +1,23 @@
 /**
  * CAELENS brand tokens.
- * These are the single source of truth for colours used across the storefront,
- * the admin dashboard and the 3D hero scene themes.
+ * The light palette of the storefront and dashboard, mirrored as CSS variables
+ * in apps/web/src/app/globals.css. The dark hero keeps its own colours.
  */
 export const BRAND_NAME = 'CAELENS' as const;
 
 export const BRAND_COLORS = {
-  /** Main page background. */
-  backgroundPrimary: '#171411',
-  /** Secondary / elevated dark surface. */
-  backgroundSecondary: '#29221D',
-  /** Gold accent — CTAs, hero rings, highlights. */
-  accentGold: '#DDA66D',
-  /** Cream text and surfaces on dark backgrounds. */
-  cream: '#F5E9D9',
-  /** Light section background (New Arrivals etc.). Sampled from the reference. */
-  sectionLight: '#F2E8DF',
-  /** Primary text on light backgrounds. */
-  textDark: '#171411',
-  /** Primary text on dark backgrounds. */
-  textLight: '#FFFFFF',
+  /** Page, header and footer background. */
+  background: '#FFFFFF',
+  /** Primary text and the wordmark. */
+  text: '#111111',
+  /** Secondary text. */
+  textMuted: '#65645E',
+  /** General dividers. */
+  line: '#D9D6CD',
+  /** Footer dividers. */
+  footerLine: '#DDDDDD',
+  /** Summary boxes and product backdrops. */
+  surface: '#F5F5F3',
 } as const;
 
 export type BrandColorToken = keyof typeof BRAND_COLORS;

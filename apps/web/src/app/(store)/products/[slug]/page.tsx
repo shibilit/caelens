@@ -63,7 +63,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       <JsonLd data={productJsonLd(product, `${base}/products/${product.slug}`, base)} />
 
       <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-20">
-        <nav aria-label="Breadcrumb" className="text-caelens-cream/45 mb-10 text-xs">
+        <nav aria-label="Breadcrumb" className="text-caelens-muted mb-10 text-xs">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link href="/shop" className="hover:text-caelens-cream">
@@ -80,14 +80,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               </Link>
             </li>
             <li aria-hidden>/</li>
-            <li className="text-caelens-cream/70">{product.name}</li>
+            <li className="text-caelens-muted">{product.name}</li>
           </ol>
         </nav>
 
         <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
           {/* Gallery */}
           <div className="space-y-4">
-            <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-[linear-gradient(180deg,#fbf8f4,#e8e0d4)]">
+            <div className="bg-caelens-surface relative aspect-[4/5] overflow-hidden rounded-2xl">
               {product.images[0] ? (
                 <Image
                   src={product.images[0].url}
@@ -135,17 +135,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               {product.name}
             </h1>
             {product.shortDescription && (
-              <p className="text-caelens-cream/60 mt-3 text-base">{product.shortDescription}</p>
+              <p className="text-caelens-muted mt-3 text-base">{product.shortDescription}</p>
             )}
 
             <div className="mt-10">
               <VariantPicker product={product} />
             </div>
 
-            <div className="mt-12 space-y-8 border-t border-white/8 pt-10">
+            <div className="border-caelens-line mt-12 space-y-8 border-t pt-10">
               <section>
                 <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Details</h2>
-                <p className="text-caelens-cream/65 mt-4 leading-relaxed whitespace-pre-line">
+                <p className="text-caelens-muted mt-4 leading-relaxed whitespace-pre-line">
                   {product.description}
                 </p>
               </section>
@@ -153,14 +153,14 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
               {product.material && (
                 <section>
                   <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Fabric</h2>
-                  <p className="text-caelens-cream/65 mt-3 text-sm">{product.material}</p>
+                  <p className="text-caelens-muted mt-3 text-sm">{product.material}</p>
                 </section>
               )}
 
               {product.careInstructions && (
                 <section>
                   <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Care</h2>
-                  <p className="text-caelens-cream/65 mt-3 text-sm">{product.careInstructions}</p>
+                  <p className="text-caelens-muted mt-3 text-sm">{product.careInstructions}</p>
                 </section>
               )}
             </div>
@@ -175,7 +175,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
             <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-4">
               {related.map((item) => (
                 <li key={item.id}>
-                  <ProductCard product={item} theme="dark" />
+                  <ProductCard product={item} />
                 </li>
               ))}
             </ul>

@@ -25,9 +25,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <div className="bg-caelens-bg flex min-h-dvh">
-      {/* Coffee, joined to the top bar: together they frame the page in the
-          brand colour while the work itself stays on off-white. */}
-      <aside className="theme-dark bg-caelens-bg hidden w-60 shrink-0 border-r border-white/8 p-6 lg:block">
+      <aside className="bg-caelens-bg border-caelens-line hidden w-60 shrink-0 border-r p-6 lg:block">
         <Link href="/admin" className="text-lg font-semibold tracking-[0.18em] text-white">
           CAELENS
         </Link>
@@ -37,16 +35,15 @@ export default async function AdminLayout({ children }: { children: ReactNode })
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* Coffee, like the storefront header. */}
-        <header className="theme-dark bg-caelens-bg flex items-center justify-between gap-4 border-b border-white/8 px-6 py-4 lg:px-10">
+        <header className="bg-caelens-bg border-caelens-line flex items-center justify-between gap-4 border-b px-6 py-4 lg:px-10">
           <div className="min-w-0">
             <p className="truncate text-sm text-white">{user.email}</p>
-            <p className="text-caelens-cream/45 text-xs">{user.role}</p>
+            <p className="text-caelens-muted text-xs">{user.role}</p>
           </div>
           <div className="flex items-center gap-3">
             <Link
               href="/"
-              className="text-caelens-cream/60 text-sm transition-colors hover:text-white"
+              className="text-caelens-muted text-sm transition-colors hover:text-white"
             >
               View store
             </Link>

@@ -134,9 +134,9 @@ function valueOf(coupon: AdminCoupon): string {
 const STATE: Record<CouponState, { label: string; className: string }> = {
   LIVE: { label: 'Live', className: 'border-emerald-400/40 text-emerald-300' },
   SCHEDULED: { label: 'Scheduled', className: 'border-sky-400/40 text-sky-300' },
-  EXPIRED: { label: 'Expired', className: 'border-white/15 text-caelens-cream/45' },
+  EXPIRED: { label: 'Expired', className: 'border-caelens-line text-caelens-muted' },
   USED_UP: { label: 'Used up', className: 'border-amber-400/40 text-amber-300' },
-  OFF: { label: 'Off', className: 'border-white/15 text-caelens-cream/45' },
+  OFF: { label: 'Off', className: 'border-caelens-line text-caelens-muted' },
 };
 
 function when(iso: string): string {
@@ -181,7 +181,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
   }
 
   const form = (id: string | 'new', used: boolean) => (
-    <div className="bg-caelens-surface/40 space-y-6 rounded-2xl border border-white/10 p-6">
+    <div className="bg-caelens-surface/40 border-caelens-line space-y-6 rounded-2xl border p-6">
       <h3 className="text-base font-medium text-white">
         {id === 'new' ? 'New coupon' : 'Edit coupon'}
       </h3>
@@ -223,7 +223,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
         </Field>
 
         <div className="sm:col-span-2">
-          <p className="text-caelens-cream/70 mb-2 text-sm">Discount</p>
+          <p className="text-caelens-muted mb-2 text-sm">Discount</p>
           <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Discount kind">
             {(
               [
@@ -241,11 +241,11 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
                   'rounded-xl border px-4 py-3 text-left text-sm transition-colors',
                   draft.kind === kind
                     ? 'border-caelens-gold/60 bg-white/[0.06]'
-                    : 'border-white/12 hover:border-white/25',
+                    : 'border-caelens-line hover:border-white/25',
                 )}
               >
                 <span className="block font-medium text-white">{title}</span>
-                <span className="text-caelens-cream/50 mt-0.5 block text-xs">{description}</span>
+                <span className="text-caelens-muted mt-0.5 block text-xs">{description}</span>
               </button>
             ))}
           </div>
@@ -357,7 +357,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           )}
         </Field>
 
-        <label className="text-caelens-cream/70 flex items-start gap-3 text-sm sm:col-span-2">
+        <label className="text-caelens-muted flex items-start gap-3 text-sm sm:col-span-2">
           <input
             type="checkbox"
             className="accent-caelens-gold mt-0.5 size-4"
@@ -366,13 +366,13 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           />
           <span>
             Switched on
-            <span className="text-caelens-cream/40 block text-xs">
+            <span className="text-caelens-muted block text-xs">
               Off, the code reads as invalid to customers, exactly like one that never existed.
             </span>
           </span>
         </label>
 
-        <label className="text-caelens-cream/70 flex items-start gap-3 text-sm sm:col-span-2">
+        <label className="text-caelens-muted flex items-start gap-3 text-sm sm:col-span-2">
           <input
             type="checkbox"
             className="accent-caelens-gold mt-0.5 size-4"
@@ -381,7 +381,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           />
           <span>
             Show on the homepage
-            <span className="text-caelens-cream/40 block text-xs">
+            <span className="text-caelens-muted block text-xs">
               Advertised in the homepage banner, code and all, while it is live. Only one coupon at
               a time: choosing this one takes the banner from any other.
             </span>
@@ -389,7 +389,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
         </label>
       </div>
 
-      <div className="flex gap-3 border-t border-white/8 pt-5">
+      <div className="border-caelens-line flex gap-3 border-t pt-5">
         <Button
           disabled={busy !== null || !draft.code.trim() || draft.description.trim().length < 3}
           onClick={() =>
@@ -422,7 +422,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
       {editing === 'new' && form('new', false)}
 
       {coupons.length === 0 && editing !== 'new' && (
-        <p className="text-caelens-cream/50 text-sm">No coupons yet.</p>
+        <p className="text-caelens-muted text-sm">No coupons yet.</p>
       )}
 
       <ul className="space-y-3">
@@ -434,7 +434,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
               key={coupon.id}
               className={cn(
                 'bg-caelens-surface/40 rounded-2xl border p-5',
-                coupon.state === 'LIVE' ? 'border-caelens-gold/30' : 'border-white/10',
+                coupon.state === 'LIVE' ? 'border-caelens-gold/30' : 'border-caelens-line',
                 coupon.state === 'OFF' || coupon.state === 'EXPIRED' ? 'opacity-60' : '',
               )}
             >
@@ -460,10 +460,10 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
                     )}
                   </p>
 
-                  <p className="text-caelens-cream/60 mt-1 text-sm">{coupon.description}</p>
-                  <p className="text-caelens-cream/45 mt-0.5 text-xs">{valueOf(coupon)}</p>
+                  <p className="text-caelens-muted mt-1 text-sm">{coupon.description}</p>
+                  <p className="text-caelens-muted mt-0.5 text-xs">{valueOf(coupon)}</p>
 
-                  <dl className="text-caelens-cream/45 mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                  <dl className="text-caelens-muted mt-2 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                     <Detail label="Used">
                       {coupon.timesUsed}
                       {coupon.usageLimit !== null ? ` of ${coupon.usageLimit}` : ''}

@@ -28,7 +28,7 @@ export default async function LoginPage() {
       <AuthForm mode="login" redirectTo="/account" />
 
       <p className="mt-5 text-center text-sm">
-        <Link href="/forgot-password" className="text-caelens-cream/55 hover:text-caelens-cream">
+        <Link href="/forgot-password" className="text-caelens-muted hover:text-caelens-cream">
           Forgot your password?
         </Link>
       </p>

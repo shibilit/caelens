@@ -40,7 +40,7 @@ export default async function OrderPage({
     <main className="mx-auto min-h-dvh w-full max-w-5xl px-6 pt-36 pb-24">
       <Link
         href="/account/orders"
-        className="text-caelens-cream/45 hover:text-caelens-cream text-xs transition-colors"
+        className="text-caelens-muted hover:text-caelens-cream text-xs transition-colors"
       >
         ← All orders
       </Link>

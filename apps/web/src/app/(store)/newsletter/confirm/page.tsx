@@ -21,7 +21,7 @@ export default async function ConfirmNewsletterPage({
 
       {token ? (
         <>
-          <p className="text-caelens-cream/60 mt-3 text-sm">
+          <p className="text-caelens-muted mt-3 text-sm">
             One more step, so we know it was you who asked.
           </p>
           <div className="mt-8">
@@ -29,7 +29,7 @@ export default async function ConfirmNewsletterPage({
           </div>
         </>
       ) : (
-        <p className="text-caelens-cream/60 mt-3 text-sm">
+        <p className="text-caelens-muted mt-3 text-sm">
           This page is opened from the link in the email we sent you. Sign up again from the bottom
           of the homepage to get a new one.
         </p>

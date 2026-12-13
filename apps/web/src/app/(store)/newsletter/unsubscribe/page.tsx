@@ -21,7 +21,7 @@ export default async function UnsubscribeNewsletterPage({
 
       {token ? (
         <>
-          <p className="text-caelens-cream/60 mt-3 text-sm">
+          <p className="text-caelens-muted mt-3 text-sm">
             You will not be emailed the newsletter again. Order and account emails are separate and
             carry on.
           </p>
@@ -30,7 +30,7 @@ export default async function UnsubscribeNewsletterPage({
           </div>
         </>
       ) : (
-        <p className="text-caelens-cream/60 mt-3 text-sm">
+        <p className="text-caelens-muted mt-3 text-sm">
           This page is opened from the unsubscribe link at the bottom of a newsletter. If you cannot
           find one, write to us and we will remove you.
         </p>

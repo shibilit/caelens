@@ -29,11 +29,6 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
-  // The header is cream-on-transparent, which only reads over the hero
-  // photograph. Every other page has a light or plain background, so the bar
-  // is solid there from the start rather than waiting for a scroll.
-  const overlaysHero = pathname === '/';
-
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -61,13 +56,10 @@ export function SiteHeader() {
   return (
     <header
       className={cn(
-        // Always the coffee palette, framing the off-white pages between the
-        // header and the footer. Transparent only while it floats over the
-        // hero photograph, which is dark too.
-        'theme-dark fixed inset-x-0 top-0 z-50 transition-all duration-500',
-        scrolled || !overlaysHero
-          ? 'bg-caelens-bg/95 py-3 backdrop-blur-xl'
-          : 'bg-transparent py-5',
+        // Solid white everywhere, including over the hero photograph. No
+        // backdrop blur: it would trap the fixed mobile drawer inside the bar.
+        'bg-caelens-bg border-caelens-line fixed inset-x-0 top-0 z-50 border-b transition-all duration-500',
+        scrolled ? 'py-3' : 'py-5',
       )}
     >
       <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between px-6 lg:px-12">
@@ -85,7 +77,7 @@ export function SiteHeader() {
               href={item.href}
               className={cn(
                 'group relative flex items-center gap-1 text-sm transition-colors',
-                isCurrent(pathname, item) ? 'text-white' : 'text-caelens-cream/70 hover:text-white',
+                isCurrent(pathname, item) ? 'text-white' : 'text-caelens-muted hover:text-white',
               )}
             >
               {item.label}
@@ -160,7 +152,7 @@ export function SiteHeader() {
                 key={item.label}
                 href={item.href}
                 onClick={() => setMenuOpen(false)}
-                className="text-caelens-cream/85 border-b border-white/5 py-4 text-2xl font-medium transition-colors hover:text-white"
+                className="text-caelens-cream/85 border-caelens-line border-b py-4 text-2xl font-medium transition-colors hover:text-white"
               >
                 {item.label}
               </Link>

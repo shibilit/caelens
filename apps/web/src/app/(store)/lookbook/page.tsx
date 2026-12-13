@@ -35,21 +35,21 @@ function lookLink(campaign: ActiveCampaign): { href: string; label: string } {
  *
  * Built from the same campaigns as the homepage hero, so the dashboard's
  * Homepage Experience Manager is the one place this is edited: each live
- * campaign is a look, with its backdrop, its garment and its words. Coffee
- * throughout, like the hero — it is the brand speaking, not a list to shop.
+ * campaign is a look, with its backdrop, its garment and its words. The looks
+ * are dark, like the hero: white type over a photograph.
  */
 export default async function LookbookPage() {
   const campaigns = await getHeroCampaigns();
   const looks = campaigns.filter((campaign) => campaign.garment !== null);
 
   return (
-    <main className="theme-dark bg-caelens-bg text-caelens-cream min-h-dvh pt-32">
+    <main className="bg-caelens-bg text-caelens-cream min-h-dvh pt-32">
       <header className="mx-auto w-full max-w-[1600px] px-6 pb-16 lg:px-20">
         <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">Lookbook</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-white lg:text-6xl">
           How it&apos;s meant to be worn
         </h1>
-        <p className="text-caelens-cream/60 mt-5 max-w-xl text-base leading-relaxed">
+        <p className="text-caelens-muted mt-5 max-w-xl text-base leading-relaxed">
           {looks.length === 1
             ? 'The current campaign, and the piece at the centre of it.'
             : `${looks.length} looks from the current campaigns, and the pieces at the centre of them.`}
@@ -92,7 +92,7 @@ function Look({ campaign, index }: { campaign: ActiveCampaign; index: number }) 
   const scrim = Math.min(100, Math.max(0, backdrop?.scrimStrength ?? 70)) / 100;
 
   return (
-    <article className="relative isolate overflow-hidden border-t border-white/8">
+    <article className="theme-dark bg-caelens-bg text-caelens-cream border-caelens-line relative isolate overflow-hidden border-t">
       {backdrop && (
         <>
           <Image
@@ -115,7 +115,7 @@ function Look({ campaign, index }: { campaign: ActiveCampaign; index: number }) 
 
       <div className="mx-auto grid w-full max-w-[1600px] items-center gap-10 px-6 py-20 lg:min-h-[78vh] lg:grid-cols-2 lg:gap-16 lg:px-20">
         <div className={cn('max-w-md', flipped && 'lg:order-2 lg:justify-self-end')}>
-          <p className="text-caelens-cream/55 font-mono text-xs">
+          <p className="text-caelens-muted font-mono text-xs">
             Look {String(index + 1).padStart(2, '0')}
           </p>
           <p className="text-caelens-cream/75 mt-6 text-[11px] tracking-[0.38em] uppercase">
@@ -127,9 +127,7 @@ function Look({ campaign, index }: { campaign: ActiveCampaign; index: number }) 
             {campaign.headingBottom}
           </h2>
           {campaign.subtitle && (
-            <p className="text-caelens-cream/65 mt-6 text-base leading-relaxed">
-              {campaign.subtitle}
-            </p>
+            <p className="text-caelens-muted mt-6 text-base leading-relaxed">{campaign.subtitle}</p>
           )}
           <Link
             href={link.href}

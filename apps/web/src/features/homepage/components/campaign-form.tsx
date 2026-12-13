@@ -182,14 +182,14 @@ export function CampaignForm({
   return (
     <form
       onSubmit={onSubmit}
-      className="bg-caelens-surface/40 space-y-8 rounded-2xl border border-white/10 p-6"
+      className="bg-caelens-surface/40 border-caelens-line space-y-8 rounded-2xl border p-6"
     >
       <header className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h3 className="text-lg font-semibold text-white">
             {campaign ? `Edit "${campaign.name}"` : 'New campaign'}
           </h3>
-          <p className="text-caelens-cream/50 mt-1 text-sm">
+          <p className="text-caelens-muted mt-1 text-sm">
             {campaign
               ? 'Changes go live as soon as you save, if this campaign is the one showing.'
               : 'A new campaign starts as a draft. Nothing reaches the storefront until you publish it.'}
@@ -299,7 +299,7 @@ export function CampaignForm({
       </div>
 
       <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="text-caelens-cream/70 mb-4 text-xs tracking-wide">
+        <legend className="text-caelens-muted mb-4 text-xs tracking-wide">
           What the hero says
         </legend>
 
@@ -381,9 +381,7 @@ export function CampaignForm({
       </fieldset>
 
       <fieldset className="grid gap-5 sm:grid-cols-2">
-        <legend className="text-caelens-cream/70 mb-4 text-xs tracking-wide">
-          How it is chosen
-        </legend>
+        <legend className="text-caelens-muted mb-4 text-xs tracking-wide">How it is chosen</legend>
 
         <Field label="Priority" hint="Higher wins when two scheduled windows overlap.">
           {({ inputId, describedBy }) => (
@@ -413,7 +411,7 @@ export function CampaignForm({
           )}
         </Field>
 
-        <label className="text-caelens-cream/70 flex items-start gap-3 text-sm sm:col-span-2">
+        <label className="text-caelens-muted flex items-start gap-3 text-sm sm:col-span-2">
           <input
             type="checkbox"
             className="accent-caelens-gold mt-0.5 size-4"
@@ -422,7 +420,7 @@ export function CampaignForm({
           />
           <span>
             Include in rotation
-            <span className="text-caelens-cream/40 block text-xs">
+            <span className="text-caelens-muted block text-xs">
               Off means it only ever appears through a schedule or a pin — useful for a campaign
               tied to one date.
             </span>
@@ -430,7 +428,7 @@ export function CampaignForm({
         </label>
       </fieldset>
 
-      <div className="flex items-center gap-3 border-t border-white/8 pt-6">
+      <div className="border-caelens-line flex items-center gap-3 border-t pt-6">
         <Button type="submit" disabled={saving}>
           {saving && <Spinner />}
           {campaign ? 'Save changes' : 'Create campaign'}

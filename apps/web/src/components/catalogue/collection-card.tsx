@@ -32,7 +32,7 @@ export function CollectionCard({
   return (
     <Link
       href={`/collections/${category.slug}`}
-      className="group border-caelens-ink/10 hover:border-caelens-ink/25 flex h-full flex-col overflow-hidden rounded-2xl border bg-[#fbf8f4]/70 transition-colors"
+      className="group border-caelens-line hover:border-caelens-ink/25 bg-caelens-bg flex h-full flex-col overflow-hidden rounded-2xl border transition-colors"
     >
       {/* One large piece over two small ones; an empty tile when the
           collection has nothing in it yet. */}
@@ -56,19 +56,19 @@ export function CollectionCard({
             ))}
           </>
         ) : (
-          <div className="col-span-2 row-span-2 rounded-xl bg-[linear-gradient(180deg,#fbf8f4,#ece4d8)]" />
+          <div className="bg-caelens-surface col-span-2 row-span-2 rounded-xl" />
         )}
       </div>
 
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-baseline justify-between gap-3">
           <Title className="text-xl font-semibold tracking-tight">{category.name}</Title>
-          <span className="text-caelens-ink/45 shrink-0 text-xs">
+          <span className="text-caelens-muted shrink-0 text-xs">
             {category.productCount} {category.productCount === 1 ? 'piece' : 'pieces'}
           </span>
         </div>
         {category.description && (
-          <p className="text-caelens-ink/60 mt-2 text-sm leading-relaxed">{category.description}</p>
+          <p className="text-caelens-muted mt-2 text-sm leading-relaxed">{category.description}</p>
         )}
         <span className="mt-auto flex items-center gap-1.5 pt-5 text-sm font-medium">
           Explore
@@ -94,12 +94,7 @@ function Piece({
   sizes: string;
 }) {
   return (
-    <div
-      className={cn(
-        'relative overflow-hidden rounded-xl bg-[linear-gradient(180deg,#fbf8f4,#ece4d8)]',
-        className,
-      )}
-    >
+    <div className={cn('bg-caelens-surface relative overflow-hidden rounded-xl', className)}>
       {piece.imageUrl ? (
         <Image
           src={piece.imageUrl}

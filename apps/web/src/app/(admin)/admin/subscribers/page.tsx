@@ -17,7 +17,10 @@ const STATUS: Record<NewsletterStatus, { label: string; tone: string }> = {
     tone: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
   },
   PENDING: { label: 'Not confirmed', tone: 'border-amber-400/30 bg-amber-400/10 text-amber-200' },
-  UNSUBSCRIBED: { label: 'Unsubscribed', tone: 'border-white/15 bg-white/5 text-caelens-cream/50' },
+  UNSUBSCRIBED: {
+    label: 'Unsubscribed',
+    tone: 'border-caelens-line bg-white/5 text-caelens-muted',
+  },
 };
 
 const FILTERS: Array<{ label: string; status?: NewsletterStatus }> = [
@@ -48,7 +51,7 @@ export default async function AdminSubscribersPage({
     <div className="max-w-5xl space-y-10">
       <div>
         <h1 className="text-3xl font-semibold text-white">Newsletter</h1>
-        <p className="text-caelens-cream/55 mt-2 max-w-2xl text-sm">
+        <p className="text-caelens-muted mt-2 max-w-2xl text-sm">
           People who asked for it from the homepage. Each is emailed a link and counts as subscribed
           only once they follow it; only those may be mailed. Write and send to them under{' '}
           <Link href="/admin/campaigns" className="underline">
@@ -81,7 +84,7 @@ export default async function AdminSubscribersPage({
                 defaultValue={query.q ?? ''}
                 placeholder="Part of an email address"
                 aria-label="Search subscribers"
-                className="placeholder:text-caelens-cream/30 focus:border-caelens-gold/60 focus:ring-caelens-gold/40 w-full max-w-xs rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-sm text-white focus:ring-2 focus:outline-none"
+                className="placeholder:text-caelens-cream/30 focus:border-caelens-gold/60 focus:ring-caelens-gold/40 border-caelens-line w-full max-w-xs rounded-xl border bg-white/[0.04] px-4 py-2.5 text-sm text-white focus:ring-2 focus:outline-none"
               />
               {query.status && <input type="hidden" name="status" value={query.status} />}
               <button
@@ -110,7 +113,7 @@ export default async function AdminSubscribersPage({
                     'rounded-pill border px-4 py-1.5 text-xs transition-colors',
                     active
                       ? 'border-caelens-gold/50 text-caelens-gold'
-                      : 'text-caelens-cream/55 border-white/12 hover:border-white/30',
+                      : 'text-caelens-muted border-caelens-line hover:border-white/30',
                   )}
                 >
                   {filter.label}
@@ -120,7 +123,7 @@ export default async function AdminSubscribersPage({
           </nav>
 
           {result.items.length === 0 ? (
-            <p className="text-caelens-cream/45 rounded-2xl border border-dashed border-white/12 p-12 text-center text-sm">
+            <p className="text-caelens-muted border-caelens-line rounded-2xl border border-dashed p-12 text-center text-sm">
               {query.q || query.status ? 'No subscribers match.' : 'Nobody has signed up yet.'}
             </p>
           ) : (
@@ -128,7 +131,7 @@ export default async function AdminSubscribersPage({
               {result.items.map((subscriber) => (
                 <li
                   key={subscriber.id}
-                  className="bg-caelens-surface/40 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/10 p-5"
+                  className="bg-caelens-surface/40 border-caelens-line flex flex-wrap items-center justify-between gap-4 rounded-2xl border p-5"
                 >
                   <div className="min-w-0">
                     <p className="flex flex-wrap items-center gap-2">
@@ -142,7 +145,7 @@ export default async function AdminSubscribersPage({
                         {STATUS[subscriber.status].label}
                       </span>
                     </p>
-                    <p className="text-caelens-cream/40 mt-1 text-xs">
+                    <p className="text-caelens-muted mt-1 text-xs">
                       Asked {date(subscriber.createdAt)}
                       {subscriber.confirmedAt && ` · confirmed ${date(subscriber.confirmedAt)}`}
                       {subscriber.unsubscribedAt && ` · left ${date(subscriber.unsubscribedAt)}`}
@@ -159,7 +162,7 @@ export default async function AdminSubscribersPage({
           {result.meta.totalPages > 1 && (
             <nav className="flex items-center justify-between text-sm">
               <PageLink query={query} page={page - 1} disabled={page <= 1} label="Previous" />
-              <span className="text-caelens-cream/45 text-xs">
+              <span className="text-caelens-muted text-xs">
                 Page {result.meta.page} of {result.meta.totalPages}
               </span>
               <PageLink
@@ -178,8 +181,8 @@ export default async function AdminSubscribersPage({
 
 function Stat({ label, value, hint }: { label: string; value: number; hint?: string }) {
   return (
-    <div className="bg-caelens-surface/40 rounded-2xl border border-white/10 p-5">
-      <dt className="text-caelens-cream/45 text-xs tracking-wide">{label}</dt>
+    <div className="bg-caelens-surface/40 border-caelens-line rounded-2xl border p-5">
+      <dt className="text-caelens-muted text-xs tracking-wide">{label}</dt>
       <dd className="mt-2 text-2xl font-semibold text-white tabular-nums">{value}</dd>
       {hint && <p className="text-caelens-cream/30 mt-1 text-[11px]">{hint}</p>}
     </div>
@@ -197,7 +200,7 @@ function PageLink({
   disabled: boolean;
   label: string;
 }) {
-  const className = 'rounded-pill border border-white/15 px-5 py-2 text-xs';
+  const className = 'rounded-pill border border-caelens-line px-5 py-2 text-xs';
   if (disabled) {
     return <span className={cn(className, 'text-caelens-cream/25')}>{label}</span>;
   }

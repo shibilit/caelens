@@ -89,7 +89,7 @@ export function PayNow({ orderNumber, amountPaise }: { orderNumber: string; amou
         name: 'CAELENS',
         description: `Order ${session.orderNumber}`,
         prefill: { email: session.contactEmail, contact: session.contactPhone },
-        theme: { color: '#dda66d' },
+        theme: { color: '#111111' },
 
         handler: (response: RazorpayResponse) => {
           void (async () => {
@@ -152,7 +152,7 @@ export function PayNow({ orderNumber, amountPaise }: { orderNumber: string; amou
         Pay {formatPaise(amountPaise)}
       </Button>
 
-      <p className="text-caelens-cream/35 text-center text-[11px]">
+      <p className="text-caelens-muted text-center text-[11px]">
         Card and UPI details go straight to our payment provider. We never see them.
       </p>
     </div>

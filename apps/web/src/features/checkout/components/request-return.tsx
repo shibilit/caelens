@@ -81,8 +81,8 @@ export function RequestReturn({ orderNumber, items }: { orderNumber: string; ite
   }
 
   return (
-    <div className="space-y-4 rounded-xl border border-white/10 p-4">
-      <p className="text-caelens-cream/55 text-xs">
+    <div className="border-caelens-line space-y-4 rounded-xl border p-4">
+      <p className="text-caelens-muted text-xs">
         Returns can be requested within {RETURN_WINDOW_DAYS} days of delivery. Choose what you are
         sending back.
       </p>
@@ -94,7 +94,7 @@ export function RequestReturn({ orderNumber, items }: { orderNumber: string; ite
           <li key={item.id} className="flex items-center justify-between gap-3 text-sm">
             <span className="min-w-0 truncate text-white">
               {item.productName}
-              <span className="text-caelens-cream/45 block text-xs">
+              <span className="text-caelens-muted block text-xs">
                 {item.size} · {item.colorName}
               </span>
             </span>
@@ -108,7 +108,7 @@ export function RequestReturn({ orderNumber, items }: { orderNumber: string; ite
                   [item.id]: Number(event.target.value),
                 }))
               }
-              className="[&>option]:bg-caelens-bg rounded-lg border border-white/12 bg-white/[0.04] px-2 py-1.5 text-sm text-white"
+              className="[&>option]:bg-caelens-bg border-caelens-line rounded-lg border bg-white/[0.04] px-2 py-1.5 text-sm text-white"
             >
               {Array.from({ length: item.quantity + 1 }, (_unused, count) => (
                 <option key={count} value={count}>
@@ -121,11 +121,11 @@ export function RequestReturn({ orderNumber, items }: { orderNumber: string; ite
       </ul>
 
       <label className="block space-y-2">
-        <span className="text-caelens-cream/70 block text-xs">Why?</span>
+        <span className="text-caelens-muted block text-xs">Why?</span>
         <select
           value={reason}
           onChange={(event) => setReason(event.target.value)}
-          className="[&>option]:bg-caelens-bg w-full rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2.5 text-sm text-white"
+          className="[&>option]:bg-caelens-bg border-caelens-line w-full rounded-xl border bg-white/[0.04] px-3 py-2.5 text-sm text-white"
         >
           {REASONS.map((option) => (
             <option key={option} value={option}>

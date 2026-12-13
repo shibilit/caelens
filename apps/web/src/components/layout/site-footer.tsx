@@ -32,15 +32,13 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    // The coffee palette, like the header, so the off-white pages sit
-    // between two dark bands.
-    <footer className="theme-dark bg-caelens-bg border-t border-white/8">
+    <footer className="bg-caelens-bg border-caelens-footer-line border-t">
       <div className="mx-auto grid w-full max-w-[1600px] grid-cols-2 gap-10 px-6 py-16 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:px-20">
         <div className="col-span-2 lg:col-span-1">
           <p className="text-lg font-semibold tracking-[0.18em] text-white">
             CAELENS<sup className="ml-0.5 align-super text-[9px] tracking-normal">®</sup>
           </p>
-          <p className="text-caelens-cream/50 mt-4 max-w-xs text-sm leading-relaxed">
+          <p className="text-caelens-muted mt-4 max-w-xs text-sm leading-relaxed">
             Premium everyday wear for modern men. Designed in India, made to be worn often.
           </p>
         </div>
@@ -53,7 +51,7 @@ export function SiteFooter() {
                 <li key={link.label}>
                   <Link
                     href={link.href}
-                    className="text-caelens-cream/55 text-sm transition-colors hover:text-white"
+                    className="text-caelens-muted text-sm transition-colors hover:text-white"
                   >
                     {link.label}
                   </Link>
@@ -64,8 +62,8 @@ export function SiteFooter() {
         ))}
       </div>
 
-      <div className="border-t border-white/8">
-        <div className="text-caelens-cream/35 mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-6 text-xs sm:flex-row sm:items-center sm:justify-between lg:px-20">
+      <div className="border-caelens-footer-line border-t">
+        <div className="text-caelens-muted mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-6 text-xs sm:flex-row sm:items-center sm:justify-between lg:px-20">
           <p>&copy; {new Date().getFullYear()} CAELENS. All rights reserved.</p>
           <Link href="/status" className="hover:text-caelens-cream/70 transition-colors">
             System status

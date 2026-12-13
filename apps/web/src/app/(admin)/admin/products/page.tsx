@@ -19,7 +19,7 @@ const STATUS_TABS: Array<{ label: string; value?: ProductStatus }> = [
 
 const STATUS_STYLES: Record<ProductStatus, string> = {
   PUBLISHED: 'bg-emerald-400/15 text-emerald-300',
-  DRAFT: 'bg-white/10 text-caelens-cream/70',
+  DRAFT: 'bg-white/10 text-caelens-muted',
   ARCHIVED: 'bg-amber-400/15 text-amber-300',
 };
 
@@ -47,7 +47,7 @@ export default async function AdminProductsPage({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold text-white">Products</h1>
-          <p className="text-caelens-cream/55 mt-2 text-sm">
+          <p className="text-caelens-muted mt-2 text-sm">
             {products.meta.totalItems} in the catalogue.
           </p>
         </div>
@@ -69,12 +69,12 @@ export default async function AdminProductsPage({
           defaultValue={q ?? ''}
           placeholder="Search by name, slug or SKU"
           aria-label="Search products"
-          className="text-caelens-cream placeholder:text-caelens-cream/30 focus:border-caelens-gold/60 min-w-64 flex-1 rounded-xl border border-white/12 bg-white/[0.04] px-4 py-2.5 text-sm focus:outline-none"
+          className="text-caelens-cream placeholder:text-caelens-cream/30 focus:border-caelens-gold/60 border-caelens-line min-w-64 flex-1 rounded-xl border bg-white/[0.04] px-4 py-2.5 text-sm focus:outline-none"
         />
         {status && <input type="hidden" name="status" value={status} />}
         <button
           type="submit"
-          className="rounded-pill text-caelens-cream border border-white/15 px-5 py-2.5 text-sm transition-colors hover:border-white/40 hover:text-white"
+          className="rounded-pill text-caelens-cream border-caelens-line border px-5 py-2.5 text-sm transition-colors hover:border-white/40 hover:text-white"
         >
           Search
         </button>
@@ -97,7 +97,7 @@ export default async function AdminProductsPage({
                 'rounded-pill px-4 py-1.5 text-sm transition-colors',
                 isActive
                   ? 'bg-caelens-cream text-caelens-bg font-medium'
-                  : 'text-caelens-cream/60 hover:bg-white/5 hover:text-white',
+                  : 'text-caelens-muted hover:bg-white/5 hover:text-white',
               )}
             >
               {tab.label}
@@ -107,14 +107,14 @@ export default async function AdminProductsPage({
       </nav>
 
       {products.items.length === 0 ? (
-        <p className="text-caelens-cream/50 mt-12 text-sm">
+        <p className="text-caelens-muted mt-12 text-sm">
           Nothing here yet. Create your first product.
         </p>
       ) : (
         <div className="mt-8 overflow-x-auto">
           <table className="w-full min-w-3xl border-collapse text-left text-sm">
             <thead>
-              <tr className="text-caelens-cream/45 border-b border-white/10 text-xs tracking-wider uppercase">
+              <tr className="text-caelens-muted border-caelens-line border-b text-xs tracking-wider uppercase">
                 <th scope="col" className="py-3 pr-4 font-medium">
                   Product
                 </th>
@@ -137,7 +137,7 @@ export default async function AdminProductsPage({
             </thead>
             <tbody>
               {products.items.map((product) => (
-                <tr key={product.id} className="border-b border-white/5 last:border-b-0">
+                <tr key={product.id} className="border-caelens-line border-b last:border-b-0">
                   <td className="py-3.5 pr-4">
                     <Link
                       href={`/admin/products/${product.id}`}
@@ -145,19 +145,19 @@ export default async function AdminProductsPage({
                     >
                       {product.name}
                     </Link>
-                    <span className="text-caelens-cream/35 block font-mono text-xs">
+                    <span className="text-caelens-muted block font-mono text-xs">
                       {product.slug}
                     </span>
                   </td>
-                  <td className="text-caelens-cream/65 py-3.5 pr-4">{product.category.name}</td>
-                  <td className="text-caelens-cream/65 py-3.5 pr-4">
+                  <td className="text-caelens-muted py-3.5 pr-4">{product.category.name}</td>
+                  <td className="text-caelens-muted py-3.5 pr-4">
                     {formatPaise(product.basePrice)}
                   </td>
-                  <td className="text-caelens-cream/65 py-3.5 pr-4">{product.variantCount}</td>
+                  <td className="text-caelens-muted py-3.5 pr-4">{product.variantCount}</td>
                   <td
                     className={cn(
                       'py-3.5 pr-4',
-                      product.totalStock === 0 ? 'text-red-300' : 'text-caelens-cream/65',
+                      product.totalStock === 0 ? 'text-red-300' : 'text-caelens-muted',
                     )}
                   >
                     {product.totalStock}

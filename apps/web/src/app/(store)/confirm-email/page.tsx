@@ -22,7 +22,7 @@ export default async function ConfirmEmailPage({
 
       {token ? (
         <>
-          <p className="text-caelens-cream/60 mt-3 text-sm">
+          <p className="text-caelens-muted mt-3 text-sm">
             Your account will sign in with this address from now on, and every device will be signed
             out.
           </p>
@@ -31,7 +31,7 @@ export default async function ConfirmEmailPage({
           </div>
         </>
       ) : (
-        <p className="text-caelens-cream/60 mt-3 text-sm">
+        <p className="text-caelens-muted mt-3 text-sm">
           This page is opened from the link we email to your new address.
         </p>
       )}

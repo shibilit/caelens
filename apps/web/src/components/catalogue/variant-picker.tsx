@@ -59,19 +59,19 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
         <p className="flex items-baseline gap-3 text-2xl font-semibold text-white">
           {formatPaise(price)}
           {product.compareAtPrice && (
-            <span className="text-caelens-cream/40 text-base line-through">
+            <span className="text-caelens-muted text-base line-through">
               {formatPaise(product.compareAtPrice)}
             </span>
           )}
         </p>
-        <p className="text-caelens-cream/45 mt-1 text-xs">Inclusive of all taxes.</p>
+        <p className="text-caelens-muted mt-1 text-xs">Inclusive of all taxes.</p>
       </div>
 
       {colors.length > 0 && (
         <fieldset>
-          <legend className="text-caelens-cream/70 text-xs tracking-[0.2em] uppercase">
+          <legend className="text-caelens-muted text-xs tracking-[0.2em] uppercase">
             Colour
-            <span className="text-caelens-cream/45 ml-2 tracking-normal normal-case">
+            <span className="text-caelens-muted ml-2 tracking-normal normal-case">
               {colors.find((color) => color.slug === colorSlug)?.name}
             </span>
           </legend>
@@ -108,7 +108,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
       <fieldset>
         {/* The legend stays the fieldset's first child, or it stops naming the
             group; it floats left so the guide link can sit on the same line. */}
-        <legend className="text-caelens-cream/70 float-left text-xs tracking-[0.2em] uppercase">
+        <legend className="text-caelens-muted float-left text-xs tracking-[0.2em] uppercase">
           Size
         </legend>
         {sizeChart && (
@@ -130,9 +130,9 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
                 'relative min-w-14 rounded-lg border px-4 py-2.5 text-sm transition-colors',
                 option.size === size
                   ? 'border-caelens-cream bg-caelens-cream text-caelens-bg font-medium'
-                  : 'text-caelens-cream/75 border-white/15 hover:border-white/40',
+                  : 'text-caelens-cream/75 border-caelens-line hover:border-white/40',
                 !option.inStock &&
-                  'text-caelens-cream/25 cursor-not-allowed border-white/8 hover:border-white/8',
+                  'text-caelens-cream/25 border-caelens-line cursor-not-allowed hover:border-white/8',
               )}
             >
               {option.size}
@@ -147,7 +147,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
         </div>
 
         {!anyInStock && (
-          <p className="text-caelens-cream/50 mt-3 text-xs">
+          <p className="text-caelens-muted mt-3 text-xs">
             This colourway is out of stock. Try another colour.
           </p>
         )}
@@ -157,21 +157,21 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
         <div className="flex items-center gap-4">
           <span
             id="quantity-label"
-            className="text-caelens-cream/70 text-xs tracking-[0.2em] uppercase"
+            className="text-caelens-muted text-xs tracking-[0.2em] uppercase"
           >
             Quantity
           </span>
           <div
             role="group"
             aria-labelledby="quantity-label"
-            className="flex items-center rounded-lg border border-white/12"
+            className="border-caelens-line flex items-center rounded-lg border"
           >
             <button
               type="button"
               disabled={quantity <= 1}
               onClick={() => setQuantity((value) => Math.max(1, value - 1))}
               aria-label="One fewer"
-              className="text-caelens-cream/70 px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
+              className="text-caelens-muted px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
             >
               <Minus className="size-3.5" />
             </button>
@@ -183,7 +183,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
               disabled={quantity >= MAX_PER_LINE}
               onClick={() => setQuantity((value) => Math.min(MAX_PER_LINE, value + 1))}
               aria-label="One more"
-              className="text-caelens-cream/70 px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
+              className="text-caelens-muted px-3 py-2 transition-colors hover:text-white disabled:opacity-30"
             >
               <Plus className="size-3.5" />
             </button>
@@ -193,17 +193,17 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
         <AddToBag product={product} variant={selected} quantity={quantity} />
 
         {selected && (
-          <p className="text-caelens-cream/40 text-center font-mono text-xs">{selected.sku}</p>
+          <p className="text-caelens-muted text-center font-mono text-xs">{selected.sku}</p>
         )}
       </div>
 
-      <ul className="space-y-2 border-t border-white/8 pt-6">
+      <ul className="border-caelens-line space-y-2 border-t pt-6">
         {[
           'Free delivery on orders over ₹2,000',
           'Easy 7-day returns',
           'Secure payment via Razorpay',
         ].map((line) => (
-          <li key={line} className="text-caelens-cream/55 flex items-center gap-2.5 text-sm">
+          <li key={line} className="text-caelens-muted flex items-center gap-2.5 text-sm">
             <Check className="text-caelens-gold size-3.5" aria-hidden />
             {line}
           </li>

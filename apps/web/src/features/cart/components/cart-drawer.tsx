@@ -53,14 +53,14 @@ export function CartDrawer() {
         role="dialog"
         aria-modal="true"
         aria-label="Your bag"
-        className="bg-caelens-bg absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-white/10 shadow-2xl"
+        className="bg-caelens-bg border-caelens-line absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l shadow-2xl"
       >
-        <header className="flex items-center justify-between border-b border-white/8 px-6 py-5">
+        <header className="border-caelens-line flex items-center justify-between border-b px-6 py-5">
           <h2 className="flex items-center gap-2.5 text-lg font-semibold text-white">
             <ShoppingBag className="size-5" strokeWidth={1.6} aria-hidden />
             Your bag
             {count > 0 && (
-              <span className="text-caelens-cream/45 text-sm font-normal">
+              <span className="text-caelens-muted text-sm font-normal">
                 ({count} {count === 1 ? 'item' : 'items'})
               </span>
             )}
@@ -70,7 +70,7 @@ export function CartDrawer() {
             type="button"
             onClick={close}
             aria-label="Close the bag"
-            className="text-caelens-cream/60 transition-colors hover:text-white"
+            className="text-caelens-muted transition-colors hover:text-white"
           >
             <X className="size-5" />
           </button>
@@ -78,14 +78,14 @@ export function CartDrawer() {
 
         {lines.length === 0 ? (
           <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
-            <p className="text-caelens-cream/55 text-sm">Your bag is empty.</p>
+            <p className="text-caelens-muted text-sm">Your bag is empty.</p>
             <ButtonLink href="/shop" variant="outline" onClick={close}>
               Start shopping
             </ButtonLink>
           </div>
         ) : (
           <>
-            <ul className="flex-1 divide-y divide-white/5 overflow-y-auto px-6">
+            <ul className="divide-caelens-line flex-1 divide-y overflow-y-auto px-6">
               {lines.map((line) => (
                 <li key={line.variantId} className="flex gap-4 py-5">
                   <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-white/5">
@@ -114,17 +114,17 @@ export function CartDrawer() {
                     >
                       {line.productName}
                     </Link>
-                    <p className="text-caelens-cream/45 mt-0.5 text-xs">
+                    <p className="text-caelens-muted mt-0.5 text-xs">
                       {line.colorName} · Size {line.size}
                     </p>
 
                     <div className="mt-3 flex items-center justify-between gap-3">
-                      <div className="flex items-center rounded-lg border border-white/12">
+                      <div className="border-caelens-line flex items-center rounded-lg border">
                         <button
                           type="button"
                           onClick={() => setQuantity(line.variantId, line.quantity - 1)}
                           aria-label={`Reduce the quantity of ${line.productName}`}
-                          className="text-caelens-cream/70 px-2.5 py-1.5 transition-colors hover:text-white"
+                          className="text-caelens-muted px-2.5 py-1.5 transition-colors hover:text-white"
                         >
                           <Minus className="size-3.5" />
                         </button>
@@ -136,7 +136,7 @@ export function CartDrawer() {
                           disabled={line.quantity >= MAX_PER_LINE}
                           onClick={() => setQuantity(line.variantId, line.quantity + 1)}
                           aria-label={`Increase the quantity of ${line.productName}`}
-                          className="text-caelens-cream/70 px-2.5 py-1.5 transition-colors hover:text-white disabled:opacity-30"
+                          className="text-caelens-muted px-2.5 py-1.5 transition-colors hover:text-white disabled:opacity-30"
                         >
                           <Plus className="size-3.5" />
                         </button>
@@ -152,7 +152,7 @@ export function CartDrawer() {
                     type="button"
                     onClick={() => remove(line.variantId)}
                     aria-label={`Remove ${line.productName} from the bag`}
-                    className="text-caelens-cream/35 self-start transition-colors hover:text-red-300"
+                    className="text-caelens-muted self-start transition-colors hover:text-red-300"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -160,12 +160,12 @@ export function CartDrawer() {
               ))}
             </ul>
 
-            <footer className="space-y-4 border-t border-white/8 px-6 py-5">
+            <footer className="border-caelens-line space-y-4 border-t px-6 py-5">
               <div className="flex items-center justify-between text-sm">
-                <span className="text-caelens-cream/60">Subtotal</span>
+                <span className="text-caelens-muted">Subtotal</span>
                 <span className="text-lg font-semibold text-white">{formatPaise(total)}</span>
               </div>
-              <p className="text-caelens-cream/40 text-xs">
+              <p className="text-caelens-muted text-xs">
                 Delivery and any discounts are calculated at checkout.
               </p>
 

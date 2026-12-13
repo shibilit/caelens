@@ -56,7 +56,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
       {error && <Alert tone="error">{error}</Alert>}
       {sent && <Alert tone="success">{sent}</Alert>}
 
-      <p className="text-caelens-cream/70 text-sm">
+      <p className="text-caelens-muted text-sm">
         You sign in as <span className="text-white">{currentEmail}</span>.
       </p>
 

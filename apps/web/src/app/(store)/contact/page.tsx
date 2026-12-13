@@ -30,7 +30,7 @@ export default function ContactPage() {
       <InfoSection title="Write or call">
         <dl className="space-y-2">
           <div>
-            <dt className="text-caelens-cream/45 text-xs">Email</dt>
+            <dt className="text-caelens-muted text-xs">Email</dt>
             <dd className="text-white">
               {BUSINESS.supportEmail ? (
                 <a href={`mailto:${BUSINESS.supportEmail}`} className="underline">
@@ -42,7 +42,7 @@ export default function ContactPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-caelens-cream/45 text-xs">Phone</dt>
+            <dt className="text-caelens-muted text-xs">Phone</dt>
             <dd className="text-white">
               {BUSINESS.supportPhone ? (
                 <a
@@ -57,7 +57,7 @@ export default function ContactPage() {
             </dd>
           </div>
           <div>
-            <dt className="text-caelens-cream/45 text-xs">Hours</dt>
+            <dt className="text-caelens-muted text-xs">Hours</dt>
             <dd className="text-white">{orPending(BUSINESS.supportHours, 'support hours')}</dd>
           </div>
         </dl>

@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
 
 const STATUS_STYLES: Record<ProductStatus, string> = {
   PUBLISHED: 'bg-emerald-400/15 text-emerald-300',
-  DRAFT: 'bg-white/10 text-caelens-cream/70',
+  DRAFT: 'bg-white/10 text-caelens-muted',
   ARCHIVED: 'bg-amber-400/15 text-amber-300',
 };
 
@@ -85,7 +85,7 @@ export function StatusControls({
               href={`/products/${slug}`}
               target="_blank"
               rel="noreferrer"
-              className="text-caelens-cream/60 inline-flex items-center gap-1.5 text-sm transition-colors hover:text-white"
+              className="text-caelens-muted inline-flex items-center gap-1.5 text-sm transition-colors hover:text-white"
             >
               View on the storefront
               <ExternalLink className="size-3.5" />
@@ -110,7 +110,7 @@ export function StatusControls({
       </div>
 
       {!hasVariants && status !== 'PUBLISHED' && (
-        <p className="text-caelens-cream/45 text-xs">Add at least one size before publishing.</p>
+        <p className="text-caelens-muted text-xs">Add at least one size before publishing.</p>
       )}
     </div>
   );

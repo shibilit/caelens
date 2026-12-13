@@ -86,7 +86,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
     <section className="space-y-6">
       <header>
         <h2 className="text-xl font-semibold text-white">{title}</h2>
-        <p className="text-caelens-cream/55 mt-1 max-w-2xl text-sm">{description}</p>
+        <p className="text-caelens-muted mt-1 max-w-2xl text-sm">{description}</p>
       </header>
 
       {error && <Alert tone="error">{error}</Alert>}
@@ -94,7 +94,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
 
       <form
         onSubmit={onUpload}
-        className="bg-caelens-surface/50 grid gap-5 rounded-2xl border border-white/10 p-6 sm:grid-cols-2"
+        className="bg-caelens-surface/50 border-caelens-line grid gap-5 rounded-2xl border p-6 sm:grid-cols-2"
       >
         <Field label="Name">
           {({ inputId }) => (
@@ -145,9 +145,9 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
             </Field>
 
             <fieldset className="space-y-3 sm:col-span-2">
-              <legend className="text-caelens-cream/70 text-xs tracking-wide">Rendering</legend>
+              <legend className="text-caelens-muted text-xs tracking-wide">Rendering</legend>
 
-              <label className="text-caelens-cream/70 flex items-start gap-3 text-sm">
+              <label className="text-caelens-muted flex items-start gap-3 text-sm">
                 <input
                   type="checkbox"
                   name="showRings"
@@ -155,13 +155,13 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
                 />
                 <span>
                   Draw the halo and orbit rings
-                  <span className="text-caelens-cream/40 block text-xs">
+                  <span className="text-caelens-muted block text-xs">
                     Leave off when the artwork already contains them.
                   </span>
                 </span>
               </label>
 
-              <label className="text-caelens-cream/70 flex items-start gap-3 text-sm">
+              <label className="text-caelens-muted flex items-start gap-3 text-sm">
                 <input
                   type="checkbox"
                   name="maskEdges"
@@ -169,7 +169,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
                 />
                 <span>
                   Soften the edges
-                  <span className="text-caelens-cream/40 block text-xs">
+                  <span className="text-caelens-muted block text-xs">
                     For a photo on a solid backdrop rather than a transparent cutout.
                   </span>
                 </span>
@@ -221,7 +221,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
               accept="image/jpeg,image/png,image/webp,image/avif"
               required
               aria-describedby={describedBy}
-              className="text-caelens-cream/70 file:rounded-pill file:bg-caelens-cream file:text-caelens-bg w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
+              className="text-caelens-muted file:rounded-pill file:bg-caelens-cream file:text-caelens-bg w-full text-sm file:mr-4 file:border-0 file:px-4 file:py-2 file:text-sm file:font-medium"
             />
           )}
         </Field>
@@ -239,7 +239,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
       </form>
 
       {assets.length === 0 ? (
-        <p className="text-caelens-cream/50 text-sm">
+        <p className="text-caelens-muted text-sm">
           Nothing uploaded yet. The homepage is using the bundled image.
         </p>
       ) : (
@@ -249,7 +249,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
               key={asset.id}
               className={cn(
                 'overflow-hidden rounded-2xl border',
-                asset.isActive ? 'border-caelens-gold/70' : 'border-white/10',
+                asset.isActive ? 'border-caelens-gold/70' : 'border-caelens-line',
                 // A checkerboard shows whether a garment is really a cutout.
                 isGarment ? 'bg-[#2a2622]' : 'bg-black/20',
               )}
@@ -275,7 +275,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
               <div className="space-y-3 p-4">
                 <div>
                   <p className="truncate text-sm text-white">{asset.name}</p>
-                  <p className="text-caelens-cream/45 text-xs">
+                  <p className="text-caelens-muted text-xs">
                     {asset.width && asset.height
                       ? `${asset.width}x${asset.height}`
                       : 'Unknown size'}
@@ -327,10 +327,10 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
                 </div>
 
                 {isGarment && (
-                  <div className="border-t border-white/8 pt-3">
+                  <div className="border-caelens-line border-t pt-3">
                     {asset.modelUrl ? (
                       <div className="flex items-center justify-between gap-2">
-                        <p className="text-caelens-cream/55 text-xs">
+                        <p className="text-caelens-muted text-xs">
                           3D model attached
                           {asset.modelByteSize
                             ? ` · ${(asset.modelByteSize / (1024 * 1024)).toFixed(1)} MB`
@@ -357,7 +357,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
                         </Button>
                       </div>
                     ) : (
-                      <label className="text-caelens-cream/55 block text-xs">
+                      <label className="text-caelens-muted block text-xs">
                         Add a 3D model (.glb)
                         <input
                           type="file"
@@ -382,7 +382,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
                             setBusyId(null);
                             event.target.value = '';
                           }}
-                          className="text-caelens-cream/70 file:rounded-pill file:text-caelens-cream mt-2 w-full text-xs file:mr-3 file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs"
+                          className="text-caelens-muted file:rounded-pill file:text-caelens-cream mt-2 w-full text-xs file:mr-3 file:border-0 file:bg-white/10 file:px-3 file:py-1.5 file:text-xs"
                         />
                       </label>
                     )}

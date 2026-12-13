@@ -18,7 +18,7 @@ export default async function AdminCampaignsPage() {
     <div className="max-w-5xl space-y-10">
       <div>
         <h1 className="text-3xl font-semibold text-white">Campaigns</h1>
-        <p className="text-caelens-cream/55 mt-2 max-w-2xl text-sm">
+        <p className="text-caelens-muted mt-2 max-w-2xl text-sm">
           Newsletters to people who confirmed their subscription. Every message carries the
           reader&rsquo;s own unsubscribe link.
           {campaigns && ` Subscribed now: ${campaigns.subscriberCount}.`}
