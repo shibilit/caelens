@@ -9,7 +9,7 @@
  * campaign field — has no nonce and does not run.
  *
  * Styles allow inline. React renders `style="…"` attributes on the server
- * (the hero backdrop, the lookbook scrims), and a nonce cannot cover an
+ * (the hero backdrop, image focal points), and a nonce cannot cover an
  * attribute. CSS injection is a far smaller risk than script, and every
  * other directive here still holds.
  */

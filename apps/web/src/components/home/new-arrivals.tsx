@@ -5,7 +5,7 @@ export function NewArrivals({ products }: { products: ProductCardData[] }) {
   return (
     <ProductShelf
       id="new-arrivals"
-      title="New arrivals, new season."
+      title="New arrivals"
       href="/shop?sort=newest"
       products={products}
       empty="Nothing published yet. Add products from the dashboard."

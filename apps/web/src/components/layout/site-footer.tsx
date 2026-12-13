@@ -55,10 +55,10 @@ export function SiteFooter() {
         ))}
       </div>
 
-      {/* The wordmark, set across the width of the page. */}
+      {/* The wordmark, centred under the links. */}
       <p
         aria-hidden
-        className="font-display overflow-hidden px-5 text-center text-[13.5vw] leading-[0.9] font-light tracking-[0.12em] whitespace-nowrap select-none min-[1600px]:text-[216px] lg:px-12"
+        className="font-display overflow-hidden px-5 text-center text-[clamp(2.25rem,6vw,5.5rem)] leading-none font-light tracking-[0.12em] whitespace-nowrap select-none lg:px-12"
       >
         CAELENS
       </p>

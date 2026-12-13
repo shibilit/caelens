@@ -47,6 +47,23 @@ export function Hero({ campaigns }: { campaigns?: ActiveCampaign[] }) {
     film.current?.play().catch(() => {});
   }, []);
 
+  // A video picks its source only when it loads. When the screen turns between
+  // upright and wide, it has to be asked to pick again.
+  useEffect(() => {
+    const upright = window.matchMedia(UPRIGHT);
+    const reload = () => {
+      const video = film.current;
+      if (!video) return;
+      const wasPlaying = !video.paused;
+      video.load();
+      setPlaying(false);
+      if (wasPlaying) video.play().catch(() => {});
+    };
+
+    upright.addEventListener('change', reload);
+    return () => upright.removeEventListener('change', reload);
+  }, []);
+
   function toggle() {
     const video = film.current;
     if (!video) return;

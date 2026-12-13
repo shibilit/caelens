@@ -1,71 +1,102 @@
 import type { Metadata } from 'next';
 import Image from 'next/image';
-import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-import { SOFT_EDGE_MASK } from '@/components/home/hero-garment';
 import { ButtonLink } from '@/components/ui/button';
-import type { ActiveCampaign } from '@/features/homepage/campaign-types';
-import { getHeroCampaigns } from '@/features/homepage/get-campaigns';
-import { safePath } from '@/lib/safe-path';
 import { cn } from '@/lib/utils';
 
 export const metadata: Metadata = {
   title: 'Lookbook',
-  description: 'The current CAELENS campaigns: how the pieces are meant to be worn.',
+  description: 'A closer look at the cloth, stitch and finish behind CAELENS menswear.',
   alternates: { canonical: '/lookbook' },
 };
 
-/**
- * Where a look's button goes: the campaign's own product when it names one,
- * otherwise the campaign's button link, checked like the hero checks it.
- */
-function lookLink(campaign: ActiveCampaign): { href: string; label: string } {
-  if (campaign.product) {
-    return {
-      href: `/products/${campaign.product.slug}`,
-      label: `Shop the ${campaign.product.name}`,
-    };
-  }
-  return { href: safePath(campaign.buttonUrl), label: campaign.buttonText || 'Shop the look' };
+interface Picture {
+  file: string;
+  alt: string;
+  caption: string;
 }
 
-/**
- * The lookbook.
- *
- * Built from the same campaigns as the homepage hero, so the dashboard's
- * Homepage Experience Manager is the one place this is edited: each live
- * campaign is a look, with its backdrop, its garment and its words. The looks
- * are dark, like the hero: white type over a photograph.
- */
-export default async function LookbookPage() {
-  const campaigns = await getHeroCampaigns();
-  const looks = campaigns.filter((campaign) => campaign.garment !== null);
+const PICTURES = {
+  denim: {
+    file: 'denim-stitch',
+    alt: 'Gold stitching on the pocket of dark denim jeans',
+    caption: 'Contrast stitching on dark denim',
+  },
+  cutting: {
+    file: 'cutting-table',
+    alt: 'Scissors and loose threads on cut pieces of denim and canvas',
+    caption: 'Cloth and thread on the cutting table',
+  },
+  hem: {
+    file: 'hem',
+    alt: 'Hands guiding a folded hem under a sewing machine',
+    caption: 'Turning a hem at the machine',
+  },
+  button: {
+    file: 'button',
+    alt: 'A needle passing through a wooden button on dark cloth',
+    caption: 'A button, sewn by hand',
+  },
+  stack: {
+    file: 'folded-stack',
+    alt: 'A stack of folded clothes in neutral shades',
+    caption: 'Everyday layers, folded',
+  },
+  packaging: {
+    file: 'packaging',
+    alt: 'A folded black shirt with a CAELENS tag beside its box',
+    caption: 'Folded, tagged and boxed',
+  },
+} satisfies Record<string, Picture>;
 
+/**
+ * The lookbook: how the clothes are made, told in close-up pictures with a
+ * few quiet lines between them.
+ */
+export default function LookbookPage() {
   return (
-    <main className="bg-caelens-bg text-caelens-cream min-h-dvh pt-[calc(var(--header-h)+3rem)]">
-      <header className="mx-auto w-full max-w-[1600px] px-6 pb-16 lg:px-20">
+    <main className="bg-caelens-bg min-h-dvh pt-[calc(var(--header-h)+4rem)]">
+      <header className="mx-auto w-full max-w-[1600px] px-5 pb-16 text-center lg:px-12 lg:pb-24">
         <p className="eyebrow text-caelens-muted">Lookbook</p>
-        <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-white lg:text-6xl">
-          How it&apos;s meant to be worn
+        <h1 className="caps mt-5 text-3xl font-light tracking-[0.08em] uppercase lg:text-5xl">
+          Made with care
         </h1>
-        <p className="text-caelens-muted mt-5 max-w-xl text-base leading-relaxed">
-          {looks.length === 1
-            ? 'The current campaign, and the piece at the centre of it.'
-            : `${looks.length} looks from the current campaigns, and the pieces at the centre of them.`}
+        <p className="text-caelens-muted mx-auto mt-5 max-w-md text-sm leading-relaxed">
+          A closer look at cloth, stitch and finish.
         </p>
       </header>
 
-      <ol>
-        {looks.map((campaign, index) => (
-          <li key={campaign.campaignId ?? `look-${index}`}>
-            <Look campaign={campaign} index={index} />
-          </li>
-        ))}
-      </ol>
+      <div className="mx-auto w-full max-w-[1600px] px-5 lg:px-12">
+        <div className="grid gap-x-6 gap-y-12 md:grid-cols-2">
+          <Plate picture={PICTURES.denim} priority />
+          <Plate picture={PICTURES.cutting} priority />
+        </div>
 
-      <section className="mx-auto w-full max-w-[1600px] px-6 py-24 text-center lg:px-20">
-        <h2 className="text-2xl font-semibold tracking-tight text-white lg:text-3xl">
+        <Quote>Good clothes are not loud. They are simply well made.</Quote>
+
+        <div className="grid items-center gap-x-6 gap-y-16 md:grid-cols-12">
+          <Plate picture={PICTURES.hem} className="md:col-span-7" />
+          <div className="md:col-span-5 md:px-8">
+            <Line>Every seam has a job to do.</Line>
+            <Plate picture={PICTURES.button} className="mx-auto mt-12 max-w-[340px]" />
+          </div>
+        </div>
+
+        <div className="mt-24 grid items-center gap-x-6 gap-y-16 md:grid-cols-12 lg:mt-32">
+          <div className="text-center md:col-span-5 md:px-8">
+            <Line>Fewer pieces, worn far more often.</Line>
+          </div>
+          <Plate picture={PICTURES.stack} className="md:col-span-7" />
+        </div>
+
+        <Quote>The details you notice on the tenth wear, not the first.</Quote>
+
+        <Plate picture={PICTURES.packaging} shape="aspect-[3/2]" sizes="100vw" />
+      </div>
+
+      <section className="mx-auto w-full max-w-[1600px] px-5 py-24 text-center lg:px-12">
+        <h2 className="caps text-2xl font-light tracking-[0.08em] uppercase">
           See everything in the range
         </h2>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
@@ -82,84 +113,49 @@ export default async function LookbookPage() {
   );
 }
 
-function Look({ campaign, index }: { campaign: ActiveCampaign; index: number }) {
-  const garment = campaign.garment!;
-  const backdrop = campaign.backdrop;
-  const link = lookLink(campaign);
-  // Alternate sides, so a run of looks reads as a spread, not a list.
-  const flipped = index % 2 === 1;
-  // The campaign's own scrim strength, so its copy reads as well here as in the hero.
-  const scrim = Math.min(100, Math.max(0, backdrop?.scrimStrength ?? 70)) / 100;
-
+function Plate({
+  picture,
+  shape = 'aspect-[4/5]',
+  sizes = '(max-width: 768px) 100vw, 50vw',
+  priority = false,
+  className,
+}: {
+  picture: Picture;
+  shape?: string;
+  sizes?: string;
+  priority?: boolean;
+  className?: string;
+}) {
   return (
-    <article className="theme-dark bg-caelens-bg text-caelens-cream border-caelens-line relative isolate overflow-hidden border-t">
-      {backdrop && (
-        <>
-          <Image
-            src={backdrop.imageUrl}
-            alt=""
-            fill
-            sizes="100vw"
-            className="-z-20 object-cover"
-            style={{ objectPosition: backdrop.focalPoint }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-0 -z-10"
-            style={{
-              background: `linear-gradient(${flipped ? 270 : 90}deg, rgba(23,20,17,${scrim}) 0%, rgba(23,20,17,${scrim * 0.55}) 60%, rgba(23,20,17,${scrim * 0.35}) 100%)`,
-            }}
-          />
-        </>
-      )}
-
-      <div className="mx-auto grid w-full max-w-[1600px] items-center gap-10 px-6 py-20 lg:min-h-[78vh] lg:grid-cols-2 lg:gap-16 lg:px-20">
-        <div className={cn('max-w-md', flipped && 'lg:order-2 lg:justify-self-end')}>
-          <p className="text-caelens-muted font-mono text-xs">
-            Look {String(index + 1).padStart(2, '0')}
-          </p>
-          <p className="text-caelens-cream/75 mt-6 text-[11px] tracking-[0.38em] uppercase">
-            {campaign.overline}
-          </p>
-          <h2 className="mt-4 text-4xl leading-[0.95] font-semibold tracking-tight text-white lg:text-6xl">
-            {campaign.headingTop}
-            <br />
-            {campaign.headingBottom}
-          </h2>
-          {campaign.subtitle && (
-            <p className="text-caelens-muted mt-6 text-base leading-relaxed">{campaign.subtitle}</p>
-          )}
-          <Link
-            href={link.href}
-            className="group text-caelens-cream hover:text-caelens-gold mt-8 inline-flex items-center gap-2 text-sm font-medium transition-colors"
-          >
-            {link.label}
-            <ArrowRight
-              className="size-4 transition-transform group-hover:translate-x-1"
-              aria-hidden
-            />
-          </Link>
-        </div>
-
-        <div
-          className={cn('relative mx-auto aspect-square w-full max-w-xl', flipped && 'lg:order-1')}
-        >
-          <Image
-            src={garment.imageUrl}
-            alt={garment.altText}
-            fill
-            sizes="(max-width: 1024px) 90vw, 45vw"
-            className="object-contain drop-shadow-[0_30px_40px_rgba(0,0,0,0.45)]"
-            // The campaign's "soften edges" switch, honoured as the hero honours it.
-            style={
-              garment.maskEdges
-                ? { maskImage: SOFT_EDGE_MASK, WebkitMaskImage: SOFT_EDGE_MASK }
-                : undefined
-            }
-            priority={index === 0}
-          />
-        </div>
+    <figure className={cn('w-full', className)}>
+      <div className={cn('bg-caelens-line relative overflow-hidden', shape)}>
+        <Image
+          src={`/images/lookbook/${picture.file}.jpg`}
+          alt={picture.alt}
+          fill
+          sizes={sizes}
+          priority={priority}
+          className="object-cover"
+        />
       </div>
-    </article>
+      <figcaption className="text-caelens-muted mt-3 text-xs">{picture.caption}</figcaption>
+    </figure>
+  );
+}
+
+/** A line of its own, set large in the light display face. */
+function Line({ children }: { children: string }) {
+  return (
+    <p className="font-display text-center text-2xl leading-snug font-light text-balance lg:text-[34px]">
+      {children}
+    </p>
+  );
+}
+
+function Quote({ children }: { children: string }) {
+  return (
+    <div className="mx-auto max-w-2xl py-24 lg:py-32">
+      <Line>{children}</Line>
+    </div>
   );
 }

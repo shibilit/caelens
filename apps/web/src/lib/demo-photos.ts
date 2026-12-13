@@ -14,6 +14,14 @@ const POOLS = {
   other: ['jacket-1', 'jacket-2', 'jacket-3', 'jacket-4', 'jacket-5'],
 } as const;
 
+/** Pieces given a picture of their own, ahead of the pool. */
+const NAMED: Record<string, string> = {
+  'Essential Hoodie': 'arrival-1',
+  'Tapered Chino': 'arrival-2',
+  'Utility Cargo': 'arrival-3',
+  'Long Sleeve Crew': 'arrival-4',
+};
+
 type Pool = keyof typeof POOLS;
 
 function poolFor(name: string, categorySlug?: string): Pool {
@@ -35,7 +43,10 @@ export function demoPhotos(name: string, categorySlug?: string): string[] {
     hash = (hash * 151 + character.charCodeAt(0)) >>> 0;
   }
 
-  return pool.map((_, index) => `/images/placeholder/${pool[(hash + index) % pool.length]}.jpg`);
+  const picked: string[] = pool.map((_, index) => pool[(hash + index) % pool.length]!);
+  const own = NAMED[name];
+
+  return (own ? [own, ...picked] : picked).map((file) => `/images/placeholder/${file}.jpg`);
 }
 
 export function demoPhoto(name: string, categorySlug?: string): string {

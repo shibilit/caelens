@@ -210,31 +210,6 @@ h2:not(.eyebrow):not(.caps) {
   --color-sky-200: oklch(44.3% 0.11 240.79);
 }
 
-/*
- * The one dark palette left: the homepage hero and the lookbook's looks, which
- * are white type over photographs.
- */
-.theme-dark {
-  --color-caelens-bg: #171411;
-  --color-caelens-surface: #29221d;
-  --color-caelens-cream: #f5e9d9;
-  --color-white: #ffffff;
-  --color-caelens-gold: #dda66d;
-  --color-caelens-muted: rgb(245 233 217 / 0.6);
-  --color-caelens-line: rgb(255 255 255 / 0.1);
-
-  /* And the pale status shades, so they read on a dark surface. */
-  --color-red-200: oklch(88.5% 0.062 18.334);
-  --color-red-300: oklch(80.8% 0.114 19.571);
-  --color-emerald-200: oklch(90.5% 0.093 164.15);
-  --color-emerald-300: oklch(84.5% 0.143 164.978);
-  --color-amber-100: oklch(96.2% 0.059 95.617);
-  --color-amber-200: oklch(92.4% 0.12 95.746);
-  --color-amber-300: oklch(87.9% 0.169 91.605);
-  --color-sky-200: oklch(90.1% 0.058 230.902);
-  color-scheme: dark;
-}
-
 html {
   scroll-behavior: smooth;
 }
