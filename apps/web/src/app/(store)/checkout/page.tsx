@@ -20,9 +20,9 @@ export default async function CheckoutPage() {
   const savedAddresses = user ? ((await apiGetAsUser<Address[]>('/addresses')) ?? []) : [];
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-6xl px-6 pt-36 pb-24">
-      <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">Checkout</p>
-      <h1 className="mt-4 text-4xl font-semibold text-white">Almost yours</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-6xl px-6 pt-[calc(var(--header-h)+3rem)] pb-24">
+      <p className="eyebrow text-caelens-muted text-center">Checkout</p>
+      <h1 className="mt-4 text-center text-4xl lg:text-5xl">Almost yours</h1>
 
       <div className="mt-12">
         <CheckoutForm user={user ? { email: user.email } : null} savedAddresses={savedAddresses} />

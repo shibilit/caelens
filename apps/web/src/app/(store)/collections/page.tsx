@@ -18,20 +18,17 @@ export default async function CollectionsPage() {
   );
 
   return (
-    <main className="bg-caelens-light text-caelens-ink min-h-dvh pt-32 pb-24">
-      <div className="mx-auto w-full max-w-[1600px] px-6 lg:px-20">
-        <header className="mb-14 max-w-2xl">
-          <p className="text-caelens-muted text-[11px] tracking-[0.38em] uppercase">Collections</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight lg:text-5xl">
-            Shop by collection
-          </h1>
-          <p className="text-caelens-muted mt-4 text-base leading-relaxed">
-            Every piece, sorted by what it is. Open a collection to filter by colour and size.
-          </p>
-        </header>
+    <main className="min-h-dvh pt-[var(--header-h)] pb-24">
+      <header className="mx-auto max-w-2xl px-5 py-14 text-center lg:py-20">
+        <h1 className="text-4xl lg:text-6xl">Shop by collection</h1>
+        <p className="text-caelens-muted mt-5 text-sm leading-relaxed">
+          Every piece, sorted by what it is. Open a collection to filter by colour and size.
+        </p>
+      </header>
 
+      <div className="mx-auto w-full max-w-[1600px] px-3 lg:px-12">
         {collections.length === 0 ? (
-          <p className="text-caelens-muted text-sm">
+          <p className="text-caelens-muted text-center text-sm">
             The collections aren&apos;t available right now. Please try again shortly, or{' '}
             <Link href="/shop" className="underline underline-offset-4">
               browse the whole shop
@@ -39,7 +36,7 @@ export default async function CollectionsPage() {
             .
           </p>
         ) : (
-          <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-1 gap-y-12 xl:grid-cols-4">
             {collections.map(({ category, pieces }) => (
               <li key={category.id}>
                 <CollectionCard category={category} pieces={pieces} />

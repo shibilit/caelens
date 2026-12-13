@@ -27,7 +27,7 @@ export function ProductGrid({
   }
 
   return (
-    <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-4">
+    <ul className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5 lg:gap-y-14">
       {products.map((product) => (
         <li key={product.id}>
           <ProductCard product={product} theme={theme} />

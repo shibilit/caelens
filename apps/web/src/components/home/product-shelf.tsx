@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 
 import { ProductCard } from '@/components/catalogue/product-card';
+import { Reveal } from '@/components/motion/reveal';
 import type { ProductCard as ProductCardData } from '@/features/catalogue/types';
 import { cn } from '@/lib/utils';
 
@@ -28,36 +28,35 @@ export function ProductShelf({
     <section
       id={id}
       aria-labelledby={`${id}-heading`}
-      className={cn('bg-caelens-light text-caelens-ink relative z-10 pt-28 pb-24', className)}
+      className={cn('scroll-mt-[var(--header-h)] py-16 lg:py-24', className)}
     >
-      <div className="mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-10 px-6 lg:grid-cols-[260px_1fr] lg:gap-14 lg:px-20">
-        <header className="lg:pt-6">
-          <h2
-            id={`${id}-heading`}
-            className="text-caelens-ink text-4xl font-semibold tracking-tight lg:text-5xl"
-          >
-            {title}
-          </h2>
-          <p className="text-caelens-muted mt-3 text-sm">{subtitle}</p>
-          <Link
-            href={href}
-            className="group text-caelens-ink mt-6 inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
-          >
-            View All
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-          </Link>
-        </header>
+      <div className="mx-auto w-full max-w-[1600px] px-3 lg:px-12">
+        <Reveal>
+          <header className="mb-10 flex items-end justify-between gap-6 px-2 lg:mb-14 lg:px-0">
+            <div>
+              <h2 id={`${id}-heading`} className="text-3xl lg:text-5xl">
+                {title}
+              </h2>
+              <p className="text-caelens-muted mt-3 text-sm">{subtitle}</p>
+            </div>
+            <Link href={href} className="eyebrow link-rule shrink-0">
+              View All
+            </Link>
+          </header>
+        </Reveal>
 
         {products.length === 0 ? (
-          <p className="text-caelens-muted text-sm">{empty}</p>
+          <p className="text-caelens-muted px-2 text-sm">{empty}</p>
         ) : (
-          <ul className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
-            {products.map((product) => (
-              <li key={product.id}>
-                <ProductCard product={product} />
-              </li>
-            ))}
-          </ul>
+          <Reveal variant="stagger">
+            <ul className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
+              {products.map((product) => (
+                <li key={product.id}>
+                  <ProductCard product={product} />
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         )}
       </div>
     </section>

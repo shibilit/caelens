@@ -43,9 +43,9 @@ export default async function LookbookPage() {
   const looks = campaigns.filter((campaign) => campaign.garment !== null);
 
   return (
-    <main className="bg-caelens-bg text-caelens-cream min-h-dvh pt-32">
+    <main className="bg-caelens-bg text-caelens-cream min-h-dvh pt-[calc(var(--header-h)+3rem)]">
       <header className="mx-auto w-full max-w-[1600px] px-6 pb-16 lg:px-20">
-        <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">Lookbook</p>
+        <p className="eyebrow text-caelens-muted">Lookbook</p>
         <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-white lg:text-6xl">
           How it&apos;s meant to be worn
         </h1>

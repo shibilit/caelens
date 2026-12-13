@@ -18,7 +18,7 @@ export function BestSellers({ products }: { products: ProductCardData[] }) {
       href="/shop"
       products={products}
       empty=""
-      className="border-caelens-line border-t pt-20"
+      className="border-caelens-line border-t"
     />
   );
 }

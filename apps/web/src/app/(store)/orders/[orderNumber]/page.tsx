@@ -37,7 +37,7 @@ export default async function OrderPage({
   if (!order) notFound();
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-5xl px-6 pt-36 pb-24">
+    <main className="mx-auto min-h-dvh w-full max-w-5xl px-6 pt-[calc(var(--header-h)+3rem)] pb-24">
       <Link
         href="/account/orders"
         className="text-caelens-muted hover:text-caelens-cream text-xs transition-colors"

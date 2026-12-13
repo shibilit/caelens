@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ProductCard } from '@/components/catalogue/product-card';
+import { ProductGallery } from '@/components/catalogue/product-gallery';
 import { VariantPicker } from '@/components/catalogue/variant-picker';
 import { GarmentSilhouette, type GarmentShape } from '@/components/home/garment-silhouette';
+import { Reveal } from '@/components/motion/reveal';
 import { fetchProduct, fetchProducts, fetchRelated } from '@/features/catalogue/api';
 import { JsonLd, productJsonLd } from '@/features/catalogue/structured-data';
 import { siteUrl } from '@/lib/env';
@@ -59,129 +61,111 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const base = siteUrl.replace(/\/$/, '');
 
   return (
-    <main className="min-h-dvh pt-28 pb-24">
+    <main className="min-h-dvh pt-[var(--header-h)] pb-24">
       <JsonLd data={productJsonLd(product, `${base}/products/${product.slug}`, base)} />
 
-      <div className="mx-auto w-full max-w-[1400px] px-6 lg:px-20">
-        <nav aria-label="Breadcrumb" className="text-caelens-muted mb-10 text-xs">
+      <div className="mx-auto w-full max-w-[1600px] lg:px-12">
+        <nav aria-label="Breadcrumb" className="text-caelens-muted px-5 py-5 text-xs lg:px-0">
           <ol className="flex flex-wrap items-center gap-2">
             <li>
-              <Link href="/shop" className="hover:text-caelens-cream">
+              <Link href="/shop" className="link-line">
                 Shop
               </Link>
             </li>
             <li aria-hidden>/</li>
             <li>
-              <Link
-                href={`/collections/${product.category.slug}`}
-                className="hover:text-caelens-cream"
-              >
+              <Link href={`/collections/${product.category.slug}`} className="link-line">
                 {product.category.name}
               </Link>
             </li>
             <li aria-hidden>/</li>
-            <li className="text-caelens-muted">{product.name}</li>
+            <li className="text-caelens-ink">{product.name}</li>
           </ol>
         </nav>
 
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-20">
-          {/* Gallery */}
-          <div className="space-y-4">
-            <div className="bg-caelens-surface relative aspect-[4/5] overflow-hidden rounded-2xl">
-              {product.images[0] ? (
-                <Image
-                  src={product.images[0].url}
-                  alt={product.images[0].altText || product.name}
-                  fill
-                  priority
-                  sizes="(max-width: 1024px) 100vw, 640px"
-                  className="object-cover"
-                />
-              ) : (
-                <GarmentSilhouette
-                  shape={shape}
-                  color={product.colors[0]?.hexCode ?? '#9b8d7c'}
-                  className="absolute inset-0 size-full p-14 drop-shadow-[0_18px_30px_rgba(23,20,17,0.2)]"
-                />
-              )}
+        <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16 xl:gap-24">
+          {product.images.length > 0 ? (
+            <ProductGallery
+              images={product.images.map((image) => ({
+                id: image.id,
+                url: image.url,
+                alt: image.altText || product.name,
+              }))}
+            />
+          ) : (
+            <div className="bg-caelens-surface relative aspect-[4/5]">
+              <GarmentSilhouette
+                shape={shape}
+                color={product.colors[0]?.hexCode ?? '#9b8d7c'}
+                className="absolute inset-0 size-full p-14"
+              />
             </div>
+          )}
 
-            {product.images.length > 1 && (
-              <ul className="grid grid-cols-4 gap-3">
-                {product.images.slice(1, 5).map((image) => (
-                  <li
-                    key={image.id}
-                    className="relative aspect-square overflow-hidden rounded-xl bg-white/5"
-                  >
-                    <Image
-                      src={image.url}
-                      alt={image.altText || product.name}
-                      fill
-                      sizes="160px"
-                      className="object-cover"
-                    />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-
-          {/* Detail */}
-          <div>
-            <p className="text-caelens-gold text-[11px] tracking-[0.3em] uppercase">
-              {product.category.name}
-            </p>
-            <h1 className="mt-4 text-4xl font-semibold tracking-tight text-white lg:text-5xl">
-              {product.name}
-            </h1>
+          {/* Detail. Stays in view while the photographs are looked at. */}
+          <div className="px-5 lg:sticky lg:top-24 lg:px-0 lg:py-4">
+            <p className="eyebrow text-caelens-muted">{product.category.name}</p>
+            <h1 className="mt-3 text-3xl lg:text-5xl">{product.name}</h1>
             {product.shortDescription && (
-              <p className="text-caelens-muted mt-3 text-base">{product.shortDescription}</p>
+              <p className="text-caelens-muted mt-3 text-sm">{product.shortDescription}</p>
             )}
 
-            <div className="mt-10">
+            <div className="mt-8">
               <VariantPicker product={product} />
             </div>
 
-            <div className="border-caelens-line mt-12 space-y-8 border-t pt-10">
-              <section>
-                <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Details</h2>
-                <p className="text-caelens-muted mt-4 leading-relaxed whitespace-pre-line">
-                  {product.description}
-                </p>
-              </section>
-
-              {product.material && (
-                <section>
-                  <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Fabric</h2>
-                  <p className="text-caelens-muted mt-3 text-sm">{product.material}</p>
-                </section>
-              )}
-
+            <div className="border-caelens-line mt-8 border-t">
+              <Disclosure title="Details" open>
+                <p className="whitespace-pre-line">{product.description}</p>
+              </Disclosure>
+              {product.material && <Disclosure title="Fabric">{product.material}</Disclosure>}
               {product.careInstructions && (
-                <section>
-                  <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Care</h2>
-                  <p className="text-caelens-muted mt-3 text-sm">{product.careInstructions}</p>
-                </section>
+                <Disclosure title="Care">{product.careInstructions}</Disclosure>
               )}
             </div>
           </div>
         </div>
 
         {related.length > 0 && (
-          <section aria-labelledby="related-heading" className="mt-28">
-            <h2 id="related-heading" className="text-2xl font-semibold text-white">
+          <section aria-labelledby="related-heading" className="mt-24 px-3 lg:mt-36 lg:px-0">
+            <h2 id="related-heading" className="mb-10 px-2 text-2xl lg:px-0 lg:text-4xl">
               More from {product.category.name}
             </h2>
-            <ul className="mt-8 grid grid-cols-2 gap-5 sm:grid-cols-3 xl:grid-cols-4">
-              {related.map((item) => (
-                <li key={item.id}>
-                  <ProductCard product={item} />
-                </li>
-              ))}
-            </ul>
+            <Reveal variant="stagger">
+              <ul className="grid grid-cols-2 gap-x-3 gap-y-10 md:grid-cols-3 lg:grid-cols-4 lg:gap-x-5">
+                {related.map((item) => (
+                  <li key={item.id}>
+                    <ProductCard product={item} />
+                  </li>
+                ))}
+              </ul>
+            </Reveal>
           </section>
         )}
       </div>
     </main>
+  );
+}
+
+/** One heading that opens: the native element, so it needs no JavaScript. */
+function Disclosure({
+  title,
+  open,
+  children,
+}: {
+  title: string;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <details open={open} className="border-caelens-line group border-b">
+      <summary className="eyebrow flex cursor-pointer list-none items-center justify-between py-5 [&::-webkit-details-marker]:hidden">
+        {title}
+        <span aria-hidden className="text-base transition-transform group-open:rotate-45">
+          +
+        </span>
+      </summary>
+      <div className="text-caelens-muted pb-6 text-sm leading-7">{children}</div>
+    </details>
   );
 }

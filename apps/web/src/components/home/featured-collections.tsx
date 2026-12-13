@@ -1,7 +1,7 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 
 import { CollectionCard } from '@/components/catalogue/collection-card';
+import { Reveal } from '@/components/motion/reveal';
 import type { CollectionPreview } from '@/features/catalogue/collection-preview';
 
 /**
@@ -15,41 +15,36 @@ export function FeaturedCollections({ collections }: { collections: CollectionPr
     <section
       id="collections"
       aria-labelledby="collections-heading"
-      className="bg-caelens-light text-caelens-ink border-caelens-line relative z-10 border-t pt-20 pb-24"
+      className="border-caelens-line border-t py-16 lg:py-24"
     >
-      <div className="mx-auto w-full max-w-[1600px] px-6 lg:px-20">
-        <header className="mb-10 flex flex-wrap items-end justify-between gap-6">
+      <div className="mx-auto w-full max-w-[1600px] px-3 lg:px-12">
+        <header className="mb-10 flex flex-wrap items-end justify-between gap-6 px-2 lg:mb-14 lg:px-0">
           <div>
-            <h2
-              id="collections-heading"
-              className="text-4xl font-semibold tracking-tight lg:text-5xl"
-            >
+            <h2 id="collections-heading" className="text-3xl lg:text-5xl">
               Collections
             </h2>
             <p className="text-caelens-muted mt-3 text-sm">Every piece, by what it is.</p>
           </div>
 
-          <div className="flex items-center gap-6 text-sm font-medium">
-            <Link href="/lookbook" className="underline-offset-4 hover:underline">
+          <div className="flex items-center gap-8">
+            <Link href="/lookbook" className="eyebrow link-rule">
               Lookbook
             </Link>
-            <Link
-              href="/collections"
-              className="group inline-flex items-center gap-2 underline-offset-4 hover:underline"
-            >
+            <Link href="/collections" className="eyebrow link-rule">
               All collections
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
             </Link>
           </div>
         </header>
 
-        <ul className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-          {collections.map(({ category, pieces }) => (
-            <li key={category.id}>
-              <CollectionCard category={category} pieces={pieces} heading="h3" />
-            </li>
-          ))}
-        </ul>
+        <Reveal variant="image">
+          <ul className="grid grid-cols-2 gap-x-1 gap-y-10 xl:grid-cols-4">
+            {collections.map(({ category, pieces }) => (
+              <li key={category.id}>
+                <CollectionCard category={category} pieces={pieces} heading="h3" />
+              </li>
+            ))}
+          </ul>
+        </Reveal>
       </div>
     </section>
   );

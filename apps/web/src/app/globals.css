@@ -18,8 +18,18 @@
   --color-caelens-footer-line: #dddddd;
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-jost), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-  --radius-pill: 9999px;
+  /* Square edges throughout. Swatches and counters use `rounded-full`, which
+     these leave alone. */
+  --radius-xs: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-pill: 0px;
 
   /* Hero motion. Kept slow and continuous so the scene reads as ambient
      rather than animated. Replaced by the real 3D scene in M4. */
@@ -33,6 +43,79 @@
      timings so the hero reads as one scene re-dressing itself rather than
      a carousel sliding. */
   --animate-copy-in: copy-in 760ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* The storefront header: announcement line plus navigation. Pages that start
+   at the very top read it from here. */
+:root {
+  --header-h: 96px;
+}
+
+@media (min-width: 64rem) {
+  :root {
+    --header-h: 108px;
+  }
+}
+
+/* Headlines: the display face, light, in sentence case. Unlayered, so it wins
+   over the weight utilities written on individual headings. */
+h1:not(.eyebrow),
+h2:not(.eyebrow) {
+  font-family: var(--font-display);
+  font-weight: 300;
+  letter-spacing: -0.005em;
+}
+
+/* The small uppercase voice used for navigation, labels and links. */
+@utility eyebrow {
+  font-size: 0.6875rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+/* A hairline that draws itself under a link. */
+@utility link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  padding-bottom: 3px;
+  transition: background-size 400ms cubic-bezier(0.16, 1, 0.3, 1);
+  &:hover,
+  &:focus-visible,
+  &[aria-current='page'] {
+    background-size: 100% 1px;
+  }
+}
+
+/* The same hairline, shown at rest: a link that reads as one. */
+@utility link-rule {
+  border-bottom: 1px solid currentColor;
+  padding-bottom: 3px;
+  transition: opacity 200ms;
+  &:hover {
+    opacity: 0.6;
+  }
+}
+
+/* Entrances that happen on load are CSS, so nothing waits for JavaScript and
+   nothing flashes. Scroll reveals are GSAP's (components/motion). */
+@keyframes page-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: scale(1.08);
+  }
 }
 
 @keyframes copy-in {

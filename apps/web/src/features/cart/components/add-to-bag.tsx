@@ -49,12 +49,11 @@ export function AddToBag({
   const disabled = !variant || !variant.inStock || buying;
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
+    <div className="grid gap-2">
       <Button
         type="button"
-        variant="outline"
         disabled={disabled}
-        className="w-full py-4"
+        className="w-full py-4 active:scale-[0.99]"
         onClick={() => {
           if (!variant) return;
 
@@ -76,8 +75,9 @@ export function AddToBag({
 
       <Button
         type="button"
+        variant="outline"
         disabled={disabled}
-        className="w-full py-4"
+        className="w-full py-4 active:scale-[0.99]"
         onClick={() => {
           if (!variant) return;
           setBuying(true);

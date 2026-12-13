@@ -250,12 +250,15 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
         {/* --- Contact ------------------------------------------------- */}
         <section className="space-y-5">
-          <h2 className="text-lg font-medium text-white">Contact</h2>
+          <h2 className="eyebrow border-caelens-line border-b pb-4 text-white">Contact</h2>
 
           {!user && (
             <p className="text-caelens-muted text-sm">
               Checking out as a guest.{' '}
-              <Link href="/login?next=/checkout" className="text-caelens-gold underline">
+              <Link
+                href="/login?next=/checkout"
+                className="text-caelens-ink underline underline-offset-4"
+              >
                 Sign in
               </Link>{' '}
               to use a saved address and keep your orders together.
@@ -295,7 +298,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
         {/* --- Delivery address ---------------------------------------- */}
         <section className="space-y-5">
-          <h2 className="text-lg font-medium text-white">Delivery address</h2>
+          <h2 className="eyebrow border-caelens-line border-b pb-4 text-white">Delivery address</h2>
 
           {savedAddresses.length > 0 && (
             <div className="space-y-3" role="radiogroup" aria-label="Delivery address">
@@ -312,8 +315,8 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
                   className={cn(
                     'w-full rounded-xl border px-4 py-3 text-left text-sm transition-colors',
                     !useNewAddress && entry.id === addressId
-                      ? 'border-caelens-gold/60 bg-white/[0.06]'
-                      : 'border-caelens-line hover:border-white/25',
+                      ? 'border-caelens-cream bg-caelens-surface'
+                      : 'border-caelens-line hover:border-caelens-cream/50',
                   )}
                 >
                   <span className="block font-medium text-white">
@@ -338,7 +341,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
                 className={cn(
                   'w-full rounded-xl border border-dashed px-4 py-3 text-left text-sm transition-colors',
                   useNewAddress
-                    ? 'border-caelens-gold/60 bg-white/[0.06]'
+                    ? 'border-caelens-cream bg-caelens-surface'
                     : 'border-caelens-line hover:border-white/30',
                 )}
               >
@@ -355,7 +358,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
                 <label className="text-caelens-muted flex items-start gap-3 text-sm">
                   <input
                     type="checkbox"
-                    className="accent-caelens-gold mt-0.5 size-4"
+                    className="accent-caelens-cream mt-0.5 size-4"
                     checked={saveAddress}
                     onChange={(event) => setSaveAddress(event.target.checked)}
                   />
@@ -372,7 +375,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
         {/* --- Payment -------------------------------------------------- */}
         <section className="space-y-5">
-          <h2 className="text-lg font-medium text-white">Payment</h2>
+          <h2 className="eyebrow border-caelens-line border-b pb-4 text-white">Payment</h2>
 
           <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment method">
             <PaymentChoice
@@ -424,13 +427,13 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
       </div>
 
       {/* --- Summary --------------------------------------------------- */}
-      <aside className="border-caelens-line bg-caelens-surface h-fit space-y-5 rounded-2xl border p-6 lg:sticky lg:top-28">
-        <h2 className="text-base font-medium text-white">Your order</h2>
+      <aside className="bg-caelens-surface h-fit space-y-5 p-6 lg:sticky lg:top-24 lg:p-8">
+        <h2 className="eyebrow text-white">Your order</h2>
 
         <ul className="divide-caelens-line divide-y">
           {(quote?.lines ?? []).map((line) => (
             <li key={line.variantId} className="flex gap-3 py-3">
-              <div className="bg-caelens-surface relative size-14 shrink-0 overflow-hidden rounded-lg">
+              <div className="bg-caelens-bg relative h-16 w-13 shrink-0 overflow-hidden">
                 {line.imageUrl && (
                   <Image src={line.imageUrl} alt="" fill sizes="56px" className="object-cover" />
                 )}
@@ -484,9 +487,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
         <div className="border-caelens-line flex items-baseline justify-between border-t pt-4">
           <span className="text-sm text-white">Total</span>
-          <span className="text-xl font-semibold text-white">
-            {formatPaise(totals?.totalPaise ?? 0)}
-          </span>
+          <span className="text-lg text-white">{formatPaise(totals?.totalPaise ?? 0)}</span>
         </div>
 
         {quote?.delivery?.serviceable && (
@@ -500,7 +501,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
         <label className="text-caelens-muted flex items-start gap-3 text-xs">
           <input
             type="checkbox"
-            className="accent-caelens-gold mt-0.5 size-4"
+            className="accent-caelens-cream mt-0.5 size-4"
             checked={acceptedTerms}
             onChange={(event) => setAcceptedTerms(event.target.checked)}
           />
@@ -568,8 +569,8 @@ function PaymentChoice({
       className={cn(
         'rounded-xl border px-4 py-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-40',
         selected
-          ? 'border-caelens-gold/60 bg-white/[0.06]'
-          : 'border-caelens-line hover:border-white/25',
+          ? 'border-caelens-cream bg-caelens-surface'
+          : 'border-caelens-line hover:border-caelens-cream/50',
       )}
     >
       <span className="flex items-center gap-2 text-sm font-medium text-white">

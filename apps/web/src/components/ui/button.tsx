@@ -7,19 +7,19 @@ type Variant = 'primary' | 'outline' | 'ghost';
 type Size = 'sm' | 'md';
 
 const base =
-  'inline-flex items-center justify-center gap-2 rounded-pill font-medium transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caelens-gold disabled:pointer-events-none disabled:opacity-50';
+  'inline-flex items-center justify-center gap-2.5 border text-center font-medium uppercase transition-colors duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-caelens-cream disabled:pointer-events-none disabled:opacity-40';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-caelens-cream text-caelens-bg hover:opacity-90 hover:shadow-lg hover:shadow-black/20',
+    'border-caelens-cream bg-caelens-cream text-caelens-bg hover:bg-transparent hover:text-caelens-cream',
   outline:
-    'border border-caelens-cream/35 text-caelens-cream hover:border-caelens-gold/70 hover:bg-white/5 hover:text-white',
-  ghost: 'text-caelens-cream/80 hover:text-white',
+    'border-caelens-cream/45 text-caelens-cream hover:border-caelens-cream hover:bg-caelens-cream hover:text-caelens-bg',
+  ghost: 'border-transparent text-caelens-cream/80 hover:text-white',
 };
 
 const sizes: Record<Size, string> = {
-  sm: 'px-4 py-2 text-xs',
-  md: 'px-6 py-3 text-sm',
+  sm: 'px-4 py-2.5 text-[10px] tracking-[0.18em]',
+  md: 'px-7 py-3.5 text-[11px] tracking-[0.2em]',
 };
 
 interface CommonProps {

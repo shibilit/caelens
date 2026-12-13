@@ -99,7 +99,7 @@ export function CartPageContents() {
         <ul className="divide-caelens-line divide-y">
           {lines.map((line) => (
             <li key={line.variantId} className="flex gap-5 py-6">
-              <div className="relative size-28 shrink-0 overflow-hidden rounded-xl bg-white/5">
+              <div className="bg-caelens-surface relative aspect-[3/4] w-24 shrink-0 self-start overflow-hidden sm:w-28">
                 {line.imageUrl ? (
                   <Image
                     src={line.imageUrl}
@@ -186,8 +186,8 @@ export function CartPageContents() {
         </div>
       </div>
 
-      <aside className="border-caelens-line bg-caelens-surface h-fit space-y-5 rounded-2xl border p-6">
-        <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Summary</h2>
+      <aside className="bg-caelens-surface h-fit space-y-5 p-6 lg:sticky lg:top-24 lg:p-8">
+        <h2 className="eyebrow">Summary</h2>
 
         <dl className="space-y-3 text-sm">
           <div className="flex items-center justify-between">

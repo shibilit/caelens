@@ -50,32 +50,27 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
   ]);
 
   return (
-    <main className="bg-caelens-light text-caelens-ink min-h-dvh pt-32 pb-24">
-      <div className="mx-auto w-full max-w-[1600px] px-6 lg:px-20">
-        <header className="mb-12">
-          <p className="text-caelens-muted text-[11px] tracking-[0.38em] uppercase">Shop</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-tight lg:text-5xl">
-            {query.q ? `Results for "${query.q}"` : 'Everything'}
-          </h1>
-          <p className="text-caelens-muted mt-3 text-sm">
-            {products.meta.totalItems} {products.meta.totalItems === 1 ? 'piece' : 'pieces'}
-          </p>
-        </header>
+    <main className="min-h-dvh pt-[var(--header-h)] pb-24">
+      <header className="px-5 py-14 text-center lg:py-20">
+        <h1 className="text-4xl lg:text-6xl">
+          {query.q ? `Results for "${query.q}"` : 'Everything'}
+        </h1>
+        <p className="text-caelens-muted mt-4 text-sm">
+          {products.meta.totalItems} {products.meta.totalItems === 1 ? 'piece' : 'pieces'}
+        </p>
+      </header>
 
-        <div className="grid gap-12 lg:grid-cols-[220px_1fr] lg:gap-16">
-          {/* useSearchParams needs a Suspense boundary during prerender. */}
-          <Suspense fallback={<div className="h-96" />}>
-            <FilterPanel options={filters} categories={categories} />
-          </Suspense>
+      {/* useSearchParams needs a Suspense boundary during prerender. */}
+      <Suspense fallback={<div className="h-14" />}>
+        <FilterPanel options={filters} categories={categories} total={products.meta.totalItems} />
+      </Suspense>
 
-          <div>
-            <ProductGrid products={products.items} />
-            <Pagination
-              meta={products.meta}
-              buildHref={(page) => `/shop${buildProductQuery({ ...query, page })}`}
-            />
-          </div>
-        </div>
+      <div className="mx-auto w-full max-w-[1600px] px-3 lg:px-12">
+        <ProductGrid products={products.items} />
+        <Pagination
+          meta={products.meta}
+          buildHref={(page) => `/shop${buildProductQuery({ ...query, page })}`}
+        />
       </div>
     </main>
   );

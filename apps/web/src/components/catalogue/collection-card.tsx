@@ -1,19 +1,13 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
 
-import {
-  GarmentSilhouette,
-  shapeForCategory,
-  type GarmentShape,
-} from '@/components/home/garment-silhouette';
+import { GarmentSilhouette, shapeForCategory } from '@/components/home/garment-silhouette';
 import type { PreviewPiece } from '@/features/catalogue/collection-preview';
 import type { CategorySummary } from '@/features/catalogue/types';
-import { cn } from '@/lib/utils';
 
 /**
- * A collection, drawn from what is in it: one large piece over two small
- * ones. Used on /collections and on the homepage.
+ * A collection, shown by the first piece in it: a tall frame with its name
+ * underneath. Used on /collections and on the homepage.
  */
 export function CollectionCard({
   category,
@@ -26,90 +20,40 @@ export function CollectionCard({
   heading?: 'h2' | 'h3';
 }) {
   const Title = heading;
-  const [lead, ...rest] = pieces;
-  const shape = shapeForCategory(category.slug);
+  const [lead] = pieces;
 
   return (
-    <Link
-      href={`/collections/${category.slug}`}
-      className="group border-caelens-line hover:border-caelens-ink/25 bg-caelens-bg flex h-full flex-col overflow-hidden rounded-2xl border transition-colors"
-    >
-      {/* One large piece over two small ones; an empty tile when the
-          collection has nothing in it yet. */}
-      <div className="grid aspect-[4/5] grid-cols-2 grid-rows-[2fr_1fr] gap-1 p-1">
-        {lead ? (
-          <>
-            <Piece
-              piece={lead}
-              shape={shape}
-              className={rest.length > 0 ? 'col-span-2' : 'col-span-2 row-span-2'}
-              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
-            />
-            {rest.map((piece) => (
-              <Piece
-                key={piece.key}
-                piece={piece}
-                shape={shape}
-                className={rest.length === 1 ? 'col-span-2' : undefined}
-                sizes="(max-width: 640px) 50vw, (max-width: 1280px) 25vw, 12vw"
-              />
-            ))}
-          </>
-        ) : (
-          <div className="bg-caelens-surface col-span-2 row-span-2 rounded-xl" />
-        )}
+    <Link href={`/collections/${category.slug}`} className="group block">
+      {/* An empty tile when the collection has nothing in it yet. */}
+      <div className="bg-caelens-surface relative aspect-[3/4] overflow-hidden">
+        {lead?.imageUrl ? (
+          <Image
+            src={lead.imageUrl}
+            alt=""
+            fill
+            sizes="(max-width: 1280px) 50vw, 25vw"
+            className="object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+          />
+        ) : lead ? (
+          <GarmentSilhouette
+            shape={shapeForCategory(category.slug)}
+            color={lead.color}
+            className="absolute inset-0 size-full p-[12%] transition-transform duration-[900ms] ease-out group-hover:scale-[1.04]"
+          />
+        ) : null}
       </div>
 
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex items-baseline justify-between gap-3">
-          <Title className="text-xl font-semibold tracking-tight">{category.name}</Title>
-          <span className="text-caelens-muted shrink-0 text-xs">
-            {category.productCount} {category.productCount === 1 ? 'piece' : 'pieces'}
-          </span>
-        </div>
-        {category.description && (
-          <p className="text-caelens-muted mt-2 text-sm leading-relaxed">{category.description}</p>
-        )}
-        <span className="mt-auto flex items-center gap-1.5 pt-5 text-sm font-medium">
-          Explore
-          <ArrowRight
-            className="size-4 transition-transform group-hover:translate-x-1"
-            aria-hidden
-          />
+      <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2 lg:pr-4 lg:pl-0">
+        <Title className="eyebrow font-medium">{category.name}</Title>
+        <span className="text-caelens-muted text-xs">
+          {category.productCount} {category.productCount === 1 ? 'piece' : 'pieces'}
         </span>
       </div>
-    </Link>
-  );
-}
-
-function Piece({
-  piece,
-  shape,
-  className,
-  sizes,
-}: {
-  piece: PreviewPiece;
-  shape: GarmentShape;
-  className?: string;
-  sizes: string;
-}) {
-  return (
-    <div className={cn('bg-caelens-surface relative overflow-hidden rounded-xl', className)}>
-      {piece.imageUrl ? (
-        <Image
-          src={piece.imageUrl}
-          alt=""
-          fill
-          sizes={sizes}
-          className="object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-        />
-      ) : (
-        <GarmentSilhouette
-          shape={shape}
-          color={piece.color}
-          className="absolute inset-0 size-full p-4 drop-shadow-[0_10px_18px_rgba(23,20,17,0.18)] transition-transform duration-700 group-hover:scale-[1.03]"
-        />
+      {category.description && (
+        <p className="text-caelens-muted mt-2 hidden px-2 text-sm leading-relaxed sm:block lg:pr-4 lg:pl-0">
+          {category.description}
+        </p>
       )}
-    </div>
+    </Link>
   );
 }

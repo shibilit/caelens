@@ -15,9 +15,9 @@ export default async function UnsubscribeNewsletterPage({
   const { token } = await searchParams;
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-xl px-6 pt-36 pb-24">
-      <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">Newsletter</p>
-      <h1 className="mt-4 text-4xl font-semibold text-white">Unsubscribe</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-xl px-6 pt-[calc(var(--header-h)+3rem)] pb-24">
+      <p className="eyebrow text-caelens-muted">Newsletter</p>
+      <h1 className="mt-4 text-4xl text-white lg:text-5xl">Unsubscribe</h1>
 
       {token ? (
         <>

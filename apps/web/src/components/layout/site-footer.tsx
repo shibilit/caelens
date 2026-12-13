@@ -8,6 +8,7 @@ const COLUMNS = [
       { label: 'T-Shirts', href: '/collections/t-shirts' },
       { label: 'Trousers', href: '/collections/trousers' },
       { label: 'New Arrivals', href: '/shop?sort=newest' },
+      { label: 'Lookbook', href: '/lookbook' },
     ],
   },
   {
@@ -33,26 +34,18 @@ const COLUMNS = [
 export function SiteFooter() {
   return (
     <footer className="bg-caelens-bg border-caelens-footer-line border-t">
-      <div className="mx-auto grid w-full max-w-[1600px] grid-cols-2 gap-10 px-6 py-16 lg:grid-cols-[1.4fr_repeat(3,1fr)] lg:px-20">
-        <div className="col-span-2 lg:col-span-1">
-          <p className="text-lg font-semibold tracking-[0.18em] text-white">
-            CAELENS<sup className="ml-0.5 align-super text-[9px] tracking-normal">®</sup>
-          </p>
-          <p className="text-caelens-muted mt-4 max-w-xs text-sm leading-relaxed">
-            Premium everyday wear for modern men. Designed in India, made to be worn often.
-          </p>
-        </div>
+      <div className="mx-auto grid w-full max-w-[1600px] grid-cols-2 gap-x-6 gap-y-12 px-5 pt-20 pb-16 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(3,1fr)] lg:px-12">
+        <p className="text-caelens-muted col-span-2 max-w-xs text-sm leading-relaxed md:col-span-3 lg:col-span-1">
+          Premium everyday wear for modern men. Designed in India, made to be worn often.
+        </p>
 
         {COLUMNS.map((column) => (
           <nav key={column.title} aria-label={column.title}>
-            <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">{column.title}</h2>
-            <ul className="mt-5 space-y-3">
+            <p className="eyebrow">{column.title}</p>
+            <ul className="mt-6 space-y-3.5">
               {column.links.map((link) => (
                 <li key={link.label}>
-                  <Link
-                    href={link.href}
-                    className="text-caelens-muted text-sm transition-colors hover:text-white"
-                  >
+                  <Link href={link.href} className="text-caelens-muted link-line text-sm">
                     {link.label}
                   </Link>
                 </li>
@@ -62,13 +55,19 @@ export function SiteFooter() {
         ))}
       </div>
 
-      <div className="border-caelens-footer-line border-t">
-        <div className="text-caelens-muted mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-6 py-6 text-xs sm:flex-row sm:items-center sm:justify-between lg:px-20">
-          <p>&copy; {new Date().getFullYear()} CAELENS. All rights reserved.</p>
-          <Link href="/status" className="hover:text-caelens-cream/70 transition-colors">
-            System status
-          </Link>
-        </div>
+      {/* The wordmark, set across the width of the page. */}
+      <p
+        aria-hidden
+        className="font-display overflow-hidden px-5 text-center text-[13.5vw] leading-[0.9] font-light tracking-[0.12em] whitespace-nowrap select-none min-[1600px]:text-[216px] lg:px-12"
+      >
+        CAELENS
+      </p>
+
+      <div className="text-caelens-muted mx-auto flex w-full max-w-[1600px] flex-col gap-3 px-5 py-8 text-xs sm:flex-row sm:items-center sm:justify-between lg:px-12">
+        <p>&copy; {new Date().getFullYear()} CAELENS®. All rights reserved.</p>
+        <Link href="/status" className="link-line self-start">
+          System status
+        </Link>
       </div>
     </footer>
   );

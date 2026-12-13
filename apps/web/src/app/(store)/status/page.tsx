@@ -24,7 +24,7 @@ export default function StatusPage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-10 px-6 py-32">
       <div className="text-center">
-        <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">CAELENS</p>
+        <p className="eyebrow text-caelens-muted">CAELENS</p>
         <h1 className="mt-4 text-3xl font-semibold text-white sm:text-4xl">System status</h1>
       </div>
 

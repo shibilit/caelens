@@ -22,7 +22,7 @@ export default async function HomePage() {
   const [campaigns, categories, newArrivals, bestSellers, offer] = await Promise.all([
     getHeroCampaigns(),
     fetchCategories(),
-    fetchProducts({ sort: 'newest', pageSize: 5 }),
+    fetchProducts({ sort: 'newest', pageSize: 4 }),
     fetchBestSellers(),
     fetchFeaturedCoupon(),
   ]);

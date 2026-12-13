@@ -27,9 +27,9 @@ export function InfoPage({
   const missing = isPolicy ? missingBusinessDetails() : [];
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl px-6 pt-36 pb-24">
-      <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">{eyebrow}</p>
-      <h1 className="mt-4 text-4xl font-semibold text-white">{title}</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-3xl px-6 pt-[calc(var(--header-h)+3rem)] pb-24">
+      <p className="eyebrow text-caelens-muted">{eyebrow}</p>
+      <h1 className="mt-4 text-4xl text-white lg:text-5xl">{title}</h1>
 
       {lastUpdated && (
         <p className="text-caelens-muted mt-3 text-xs">

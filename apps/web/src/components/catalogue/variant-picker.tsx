@@ -56,7 +56,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
   return (
     <div className="space-y-8">
       <div>
-        <p className="flex items-baseline gap-3 text-2xl font-semibold text-white">
+        <p className="flex items-baseline gap-3 text-lg text-white">
           {formatPaise(price)}
           {product.compareAtPrice && (
             <span className="text-caelens-muted text-base line-through">
@@ -69,7 +69,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
 
       {colors.length > 0 && (
         <fieldset>
-          <legend className="text-caelens-muted text-xs tracking-[0.2em] uppercase">
+          <legend className="eyebrow">
             Colour
             <span className="text-caelens-muted ml-2 tracking-normal normal-case">
               {colors.find((color) => color.slug === colorSlug)?.name}
@@ -108,16 +108,18 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
       <fieldset>
         {/* The legend stays the fieldset's first child, or it stops naming the
             group; it floats left so the guide link can sit on the same line. */}
-        <legend className="text-caelens-muted float-left text-xs tracking-[0.2em] uppercase">
-          Size
-        </legend>
+        <legend className="eyebrow float-left">Size</legend>
         {sizeChart && (
           <div className="flex justify-end">
             <SizeGuide chart={sizeChart} selectedSize={size} />
           </div>
         )}
 
-        <div className="clear-both mt-4 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+        <div
+          className="clear-both mt-4 grid grid-cols-5 gap-px pt-4"
+          role="radiogroup"
+          aria-label="Size"
+        >
           {sizesForColor.map((option) => (
             <button
               key={option.id}
@@ -127,12 +129,12 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
               disabled={!option.inStock}
               onClick={() => setSize(option.size)}
               className={cn(
-                'relative min-w-14 rounded-lg border px-4 py-2.5 text-sm transition-colors',
+                'relative -mr-px border py-3.5 text-xs transition-colors',
                 option.size === size
                   ? 'border-caelens-cream bg-caelens-cream text-caelens-bg font-medium'
-                  : 'text-caelens-cream/75 border-caelens-line hover:border-white/40',
+                  : 'border-caelens-line hover:border-caelens-cream hover:z-10',
                 !option.inStock &&
-                  'text-caelens-cream/25 border-caelens-line cursor-not-allowed hover:border-white/8',
+                  'text-caelens-muted/60 hover:border-caelens-line cursor-not-allowed',
               )}
             >
               {option.size}
@@ -155,10 +157,7 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
 
       <div className="space-y-3">
         <div className="flex items-center gap-4">
-          <span
-            id="quantity-label"
-            className="text-caelens-muted text-xs tracking-[0.2em] uppercase"
-          >
+          <span id="quantity-label" className="eyebrow">
             Quantity
           </span>
           <div
@@ -193,18 +192,20 @@ export function VariantPicker({ product }: { product: ProductDetail }) {
         <AddToBag product={product} variant={selected} quantity={quantity} />
 
         {selected && (
-          <p className="text-caelens-muted text-center font-mono text-xs">{selected.sku}</p>
+          <p className="text-caelens-muted text-center text-[11px] tracking-[0.18em]">
+            {selected.sku}
+          </p>
         )}
       </div>
 
-      <ul className="border-caelens-line space-y-2 border-t pt-6">
+      <ul className="space-y-2">
         {[
           'Free delivery on orders over ₹2,000',
           'Easy 7-day returns',
           'Secure payment via Razorpay',
         ].map((line) => (
-          <li key={line} className="text-caelens-muted flex items-center gap-2.5 text-sm">
-            <Check className="text-caelens-gold size-3.5" aria-hidden />
+          <li key={line} className="text-caelens-muted flex items-center gap-2.5 text-xs">
+            <Check className="size-3.5" strokeWidth={1.3} aria-hidden />
             {line}
           </li>
         ))}

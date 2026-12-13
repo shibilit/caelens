@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, Jost } from 'next/font/google';
 import { connection } from 'next/server';
 
 import { siteUrl } from '@/lib/env';
@@ -10,6 +10,13 @@ const inter = Inter({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-inter',
+});
+
+const jost = Jost({
+  subsets: ['latin'],
+  display: 'swap',
+  weight: ['300', '400', '500'],
+  variable: '--font-jost',
 });
 
 export const metadata: Metadata = {
@@ -48,7 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   await connection();
 
   return (
-    <html lang="en" className={inter.variable} data-scroll-behavior="smooth">
+    <html lang="en" className={`${inter.variable} ${jost.variable}`} data-scroll-behavior="smooth">
       <body className="bg-caelens-bg text-caelens-cream min-h-dvh font-sans antialiased">
         {children}
       </body>

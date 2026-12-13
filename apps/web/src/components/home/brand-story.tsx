@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+
+import { Reveal } from '@/components/motion/reveal';
 
 /**
  * Who CAELENS is, in the About page's own words.
@@ -12,25 +13,20 @@ export function BrandStory() {
   return (
     <section
       aria-labelledby="brand-story-heading"
-      className="bg-caelens-surface text-caelens-cream relative z-10 py-24 lg:py-32"
+      className="border-caelens-line border-t px-5 py-24 lg:px-12 lg:py-40"
     >
-      <div className="mx-auto grid w-full max-w-[1600px] gap-12 px-6 lg:grid-cols-[1fr_1.2fr] lg:gap-20 lg:px-20">
-        <div>
-          <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">
-            The CAELENS way
-          </p>
-          <h2
-            id="brand-story-heading"
-            className="mt-5 text-4xl font-semibold tracking-tight text-white lg:text-5xl"
-          >
-            Made to be worn often.
-          </h2>
-        </div>
+      <Reveal className="mx-auto max-w-4xl text-center">
+        <p className="eyebrow text-caelens-muted">The CAELENS way</p>
+        <h2 id="brand-story-heading" className="mt-6 text-4xl leading-[1.1] lg:text-7xl">
+          Made to be worn often.
+        </h2>
+      </Reveal>
 
-        <div className="space-y-8">
+      <Reveal variant="stagger" className="mx-auto mt-16 max-w-6xl lg:mt-24">
+        <div className="grid gap-12 md:grid-cols-3">
           <div>
-            <h3 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">The name</h3>
-            <p className="text-caelens-cream/75 mt-3 text-lg leading-relaxed">
+            <h3 className="eyebrow">The name</h3>
+            <p className="text-caelens-muted mt-4 text-sm leading-7">
               From the Latin <em>caelum</em>, the sky or limitless horizon, and <em>lens</em>,
               perspective and focus. CAELENS is about framing your identity without limits — clarity
               in style, with the noise stripped away so your presence stands out.
@@ -38,30 +34,28 @@ export function BrandStory() {
           </div>
 
           <div>
-            <h3 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">What we make</h3>
-            <p className="text-caelens-cream/75 mt-3 text-lg leading-relaxed">
+            <h3 className="eyebrow">What we make</h3>
+            <p className="text-caelens-muted mt-4 text-sm leading-7">
               The pieces a man actually wears — shirts, overshirts, t-shirts, hoodies and trousers —
               cut well and made to last past a season.
             </p>
           </div>
 
           <div>
-            <h3 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">How we work</h3>
-            <p className="text-caelens-cream/75 mt-3 text-lg leading-relaxed">
+            <h3 className="eyebrow">How we work</h3>
+            <p className="text-caelens-muted mt-4 text-sm leading-7">
               A manufacturing partner in Bengaluru packs and dispatches every order. That keeps us
               small, and it keeps prices honest.
             </p>
           </div>
-
-          <Link
-            href="/about"
-            className="group text-caelens-cream inline-flex items-center gap-2 text-sm font-medium underline-offset-4 hover:underline"
-          >
-            About CAELENS
-            <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-          </Link>
         </div>
-      </div>
+      </Reveal>
+
+      <p className="mt-16 text-center">
+        <Link href="/about" className="eyebrow link-rule">
+          About CAELENS
+        </Link>
+      </p>
     </section>
   );
 }

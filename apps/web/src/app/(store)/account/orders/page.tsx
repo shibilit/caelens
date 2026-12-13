@@ -25,9 +25,9 @@ export default async function AccountOrdersPage() {
   const orders = await getMyOrders();
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl px-6 pt-36 pb-24">
-      <p className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase">Your account</p>
-      <h1 className="mt-4 text-4xl font-semibold text-white">Orders</h1>
+    <main className="mx-auto min-h-dvh w-full max-w-3xl px-6 pt-[calc(var(--header-h)+3rem)] pb-24">
+      <p className="eyebrow text-caelens-muted">Your account</p>
+      <h1 className="mt-4 text-4xl text-white lg:text-5xl">Orders</h1>
 
       {orders.length === 0 ? (
         <div className="mt-12 space-y-6">
@@ -35,14 +35,14 @@ export default async function AccountOrdersPage() {
           <ButtonLink href="/shop">Start shopping</ButtonLink>
         </div>
       ) : (
-        <ul className="mt-12 space-y-4">
+        <ul className="border-caelens-line mt-12 border-t">
           {orders.map((order) => (
             <li key={order.id}>
               <Link
                 href={`/orders/${order.orderNumber}`}
-                className="border-caelens-line flex items-center gap-5 rounded-2xl border bg-white/[0.03] p-5 transition-colors hover:border-white/25"
+                className="border-caelens-line hover:bg-caelens-surface flex items-center gap-5 border-b py-5 transition-colors"
               >
-                <div className="bg-caelens-surface relative size-16 shrink-0 overflow-hidden rounded-lg">
+                <div className="bg-caelens-surface relative h-20 w-16 shrink-0 overflow-hidden">
                   {order.firstItemImageUrl ? (
                     <Image
                       src={order.firstItemImageUrl}

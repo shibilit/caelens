@@ -1,15 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import {
-  ArrowRight,
-  ChevronsDown,
-  Images,
-  Play,
-  RotateCcw,
-  ShieldCheck,
-  Truck,
-} from 'lucide-react';
+import { RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import {
@@ -20,7 +12,6 @@ import {
 import { DEFAULT_HERO_GARMENT, type HeroGarment } from '@/components/home/hero-garment';
 import { HeroStage } from '@/components/home/hero-stage';
 import { ButtonLink } from '@/components/ui/button';
-import { HERO_SWATCHES } from '@/data/storefront-placeholders';
 import { FALLBACK_CAMPAIGN } from '@/features/homepage/campaign-fallback';
 import type { ActiveCampaign } from '@/features/homepage/campaign-types';
 import { safePath } from '@/lib/safe-path';
@@ -100,7 +91,6 @@ export function Hero({ campaigns }: HeroProps) {
   }, [campaigns]);
 
   const [activeSlide, setActiveSlide] = useState(0);
-  const [activeSwatch, setActiveSwatch] = useState(0);
 
   // A revalidation can shorten the rail under a visitor who has clicked
   // along it, so the index is never trusted on its own.
@@ -115,179 +105,110 @@ export function Hero({ campaigns }: HeroProps) {
   const garmentKey = `${active.campaignId ?? 'fallback'}:${active.garment?.imageUrl ?? ''}`;
 
   return (
-    // theme-dark: the rest of the site is white, but this section is a
-    // photograph with white type over it, and keeps the dark palette.
-    <section className="theme-dark relative min-h-[760px] w-full overflow-hidden lg:h-[86vh] lg:min-h-[700px]">
-      <HeroBackdropStack backdrops={backdrops} activeIndex={activeIndex} />
+    <>
+      {/* theme-dark: the rest of the site is white, but this section is a
+          photograph with white type over it, and keeps the dark palette. */}
+      <section className="theme-dark relative mt-[var(--header-h)] flex min-h-[640px] w-full overflow-hidden lg:h-[calc(100svh-var(--header-h))] lg:min-h-[600px]">
+        <div className="absolute inset-0 animate-[settle_2.2s_cubic-bezier(0.16,1,0.3,1)_both]">
+          <HeroBackdropStack backdrops={backdrops} activeIndex={activeIndex} />
+        </div>
 
-      {/* Slide counter rail. Hidden with a single campaign: a rail of one is
-          a control that does nothing. */}
-      {rail.length > 1 && (
-        <div className="absolute top-1/2 left-6 z-20 hidden -translate-y-1/2 flex-col gap-4 lg:flex">
-          {rail.map((campaign, index) => (
-            <button
-              key={campaign.campaignId ?? `campaign-${index}`}
-              type="button"
-              onClick={() => setActiveSlide(index)}
-              aria-label={`Show campaign ${index + 1}: ${campaign.headingTop} ${campaign.headingBottom}`}
-              aria-current={index === activeIndex}
-              className={cn(
-                'flex items-center gap-2 font-mono text-xs transition-colors',
-                index === activeIndex
-                  ? 'text-white'
-                  : 'text-caelens-cream/35 hover:text-caelens-cream/70',
-              )}
-            >
-              {String(index + 1).padStart(2, '0')}
-              <span
-                className={cn(
-                  'h-px bg-current transition-all duration-300',
-                  index === activeIndex ? 'w-5' : 'w-0',
-                )}
+        <div className="relative z-10 mx-auto grid w-full max-w-[1600px] grid-cols-1 content-end gap-2 px-5 pt-6 pb-20 lg:grid-cols-12 lg:content-stretch lg:items-end lg:gap-6 lg:px-12 lg:pt-10">
+          {/* Garment. First on a phone, to the right on a desk. */}
+          <div className="order-1 flex min-w-0 items-center justify-center self-center lg:order-2 lg:col-span-6">
+            <div className="w-full max-w-[min(340px,40svh)] lg:max-w-[min(620px,68svh)]">
+              <HeroStage
+                garmentKey={garmentKey}
+                garment={toGarment(active)}
+                ringTheme={toRingTheme(active)}
+                lightIntensity={active.theme.lightIntensity}
               />
-            </button>
-          ))}
-        </div>
-      )}
-
-      <div className="relative z-10 mx-auto grid h-full w-full max-w-[1600px] grid-cols-1 items-center gap-10 px-6 pt-32 pb-44 lg:grid-cols-12 lg:gap-6 lg:px-20 lg:pt-28 lg:pb-40">
-        {/* Copy. Keyed on the campaign so a change replays the entrance
-            rather than snapping the words to new ones. */}
-        <div key={garmentKey} className="animate-copy-in lg:col-span-4">
-          <p className="text-caelens-cream/75 text-[11px] tracking-[0.38em] uppercase">
-            {active.overline}
-          </p>
-
-          <h1 className="mt-5 text-5xl leading-[0.95] font-semibold tracking-tight text-white sm:text-6xl lg:text-[52px] xl:text-[68px] 2xl:text-[84px]">
-            {active.headingTop}
-            <br />
-            {active.headingBottom}
-          </h1>
-
-          <p className="text-caelens-cream/65 mt-6 max-w-xs text-base leading-relaxed">
-            {active.subtitle}
-          </p>
-
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <ButtonLink href={safePath(active.buttonUrl)} className="group pr-5 pl-7">
-              {active.buttonText || 'Shop Now'}
-              <ArrowRight className="size-4 transition-transform group-hover:translate-x-1" />
-            </ButtonLink>
-
-            <ButtonLink href="/lookbook" variant="outline" className="pr-6 pl-5">
-              <Images className="size-3.5" />
-              View Lookbook
-            </ButtonLink>
+            </div>
           </div>
 
-          <ul className="mt-12 flex flex-wrap items-center gap-x-7 gap-y-3">
-            {TRUST_POINTS.map(({ icon: Icon, label }) => (
-              <li key={label} className="text-caelens-cream/60 flex items-center gap-2 text-xs">
-                <Icon className="text-caelens-cream/45 size-4" strokeWidth={1.5} aria-hidden />
-                {label}
-              </li>
-            ))}
-          </ul>
+          {/* Copy. Keyed on the campaign so a change replays the entrance
+              rather than snapping the words to new ones. */}
+          <div key={garmentKey} className="order-2 lg:order-1 lg:col-span-6">
+            <p className="eyebrow animate-copy-in text-white">{active.overline}</p>
+
+            <h1 className="mt-4 text-[13vw] leading-[1.02] text-white sm:text-7xl lg:text-[80px] xl:text-[104px]">
+              <HeadingLine delay="120ms">{active.headingTop}</HeadingLine>
+              <HeadingLine delay="240ms">{active.headingBottom}</HeadingLine>
+            </h1>
+
+            <div className="animate-copy-in">
+              <p className="text-caelens-cream/80 mt-5 max-w-sm text-sm leading-relaxed lg:text-base">
+                {active.subtitle}
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
+                <ButtonLink href={safePath(active.buttonUrl)} className="min-w-44">
+                  {active.buttonText || 'Shop Now'}
+                </ButtonLink>
+                <Link href="/lookbook" className="eyebrow link-rule text-white">
+                  View Lookbook
+                </Link>
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Garment, with its colourways alongside. */}
-        <div className="flex items-center gap-5 lg:col-span-5">
-          <div className="min-w-0 flex-1">
-            <HeroStage
-              garmentKey={garmentKey}
-              garment={toGarment(active)}
-              ringTheme={toRingTheme(active)}
-              lightIntensity={active.theme.lightIntensity}
-            />
-          </div>
+        {active.product && (
+          <Link
+            href={`/products/${active.product.slug}`}
+            className="eyebrow link-rule absolute right-12 bottom-7 z-20 hidden text-white lg:block"
+          >
+            {active.product.name}
+          </Link>
+        )}
 
-          <div className="flex shrink-0 flex-col gap-4" role="radiogroup" aria-label="Colourway">
-            {HERO_SWATCHES.map((swatch, index) => (
+        {/* Campaign rail. Hidden with a single campaign: a rail of one is a
+            control that does nothing. */}
+        {rail.length > 1 && (
+          <div className="absolute bottom-6 left-5 z-20 flex gap-5 lg:left-1/2 lg:-translate-x-1/2">
+            {rail.map((campaign, index) => (
               <button
-                key={swatch.id}
+                key={campaign.campaignId ?? `campaign-${index}`}
                 type="button"
-                role="radio"
-                aria-checked={index === activeSwatch}
-                aria-label={swatch.label}
-                onClick={() => setActiveSwatch(index)}
+                onClick={() => setActiveSlide(index)}
+                aria-label={`Show campaign ${index + 1}: ${campaign.headingTop} ${campaign.headingBottom}`}
+                aria-current={index === activeIndex}
                 className={cn(
-                  'size-6 rounded-full transition-all duration-300',
-                  index === activeSwatch
-                    ? 'ring-caelens-cream ring-2 ring-offset-4 ring-offset-[#171411]'
-                    : 'opacity-70 hover:opacity-100',
+                  'border-b py-1 text-[11px] tracking-[0.2em] transition-colors',
+                  index === activeIndex
+                    ? 'border-white text-white'
+                    : 'text-caelens-cream/55 hover:text-caelens-cream border-transparent',
                 )}
-                style={{ backgroundColor: swatch.hex }}
-              />
+              >
+                {String(index + 1).padStart(2, '0')}
+              </button>
             ))}
           </div>
-        </div>
+        )}
+      </section>
 
-        {/* Collection card. */}
-        <div className="flex justify-center lg:col-span-3 lg:justify-end">
-          <CollectionCard product={active.product} overline={active.overline} />
-        </div>
-      </div>
-
-      {/* Scroll cue. */}
-      <Link
-        href="#new-arrivals"
-        className="text-caelens-cream/55 hover:text-caelens-cream absolute bottom-[136px] left-1/2 z-20 hidden -translate-x-1/2 flex-col items-center gap-1.5 transition-colors lg:flex"
-      >
-        <span className="flex h-6 w-4 items-start justify-center rounded-full border border-current pt-1">
-          <span className="animate-scroll-cue block h-1 w-px bg-current" />
-        </span>
-        <span className="text-[10px] tracking-wide">Scroll to Explore</span>
-        <ChevronsDown className="animate-scroll-cue size-3.5" aria-hidden />
-      </Link>
-    </section>
+      <ul className="border-caelens-line flex flex-wrap items-center justify-center gap-x-10 gap-y-3 border-b px-5 py-5">
+        {TRUST_POINTS.map(({ icon: Icon, label }) => (
+          <li key={label} className="eyebrow text-caelens-ink flex items-center gap-2.5">
+            <Icon className="size-4" strokeWidth={1.2} aria-hidden />
+            {label}
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
-/**
- * The card beside the garment.
- *
- * Points at the campaign's product when it has one, so the card is a real
- * route into the catalogue rather than decoration; otherwise it falls back
- * to the shop.
- */
-function CollectionCard({
-  product,
-  overline,
-}: {
-  product: ActiveCampaign['product'];
-  overline: string;
-}) {
-  const title = product?.name ?? 'Overshirt Collection';
-  const href = product ? `/products/${product.slug}` : '/shop';
-
+/** One line of the headline, rising out of its own mask. */
+function HeadingLine({ children, delay }: { children: string; delay: string }) {
   return (
-    <article className="w-full max-w-[230px] shrink-0 overflow-hidden rounded-2xl border border-white/12 bg-white/8 p-4 backdrop-blur-xl lg:mt-6">
-      <h2 className="line-clamp-2 text-lg leading-snug font-medium text-white">{title}</h2>
-      <p className="text-caelens-cream/55 mt-1 text-xs">{overline}</p>
-
-      <div className="mt-4 flex items-end gap-3">
-        <Link
-          href={href}
-          aria-label={product ? `View ${product.name}` : 'Browse the shop'}
-          className="text-caelens-cream hover:border-caelens-gold hover:bg-caelens-gold hover:text-caelens-bg flex size-9 shrink-0 items-center justify-center rounded-full border border-white/25 transition-colors"
-        >
-          <ArrowRight className="size-4" />
-        </Link>
-
-        {/* Collection film thumbnail. Swap the gradient for the poster frame
-            once the lookbook video exists. */}
-        <div className="relative h-20 flex-1 overflow-hidden rounded-xl">
-          <div className="absolute inset-0 bg-[linear-gradient(135deg,#ad8f6b,#6b5540)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,rgba(255,255,255,0.25),transparent_55%)]" />
-          <button
-            type="button"
-            aria-label="Play the collection film"
-            className="text-caelens-ink absolute inset-0 m-auto flex size-9 items-center justify-center rounded-full bg-white/90 transition-transform hover:scale-110"
-          >
-            <Play className="size-3.5 fill-current" />
-          </button>
-        </div>
-      </div>
-    </article>
+    <span className="-mb-[0.1em] block overflow-hidden pb-[0.1em]">
+      <span
+        className="block animate-[rise_1.1s_cubic-bezier(0.16,1,0.3,1)_both]"
+        style={{ animationDelay: delay }}
+      >
+        {children}
+      </span>
+    </span>
   );
 }

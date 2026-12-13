@@ -1,33 +1,55 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { ChevronDown, Menu, Search, ShoppingBag, User, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
+import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { AnimatePresence, m } from 'framer-motion';
 
 import { CartCount } from '@/features/cart/components/cart-count';
 import { useCart } from '@/features/cart/store';
+import { WishlistLink } from '@/features/wishlist/components/wishlist-link';
 import { cn } from '@/lib/utils';
 
-interface NavItem {
-  label: string;
-  href: string;
-  hasMenu?: boolean;
-}
-
-const NAV_ITEMS: NavItem[] = [
-  { label: 'Home', href: '/' },
-  { label: 'Shop', href: '/shop', hasMenu: true },
-  { label: 'Collections', href: '/collections', hasMenu: true },
+const NAV_ITEMS = [
+  { label: 'Shop', href: '/shop' },
+  { label: 'Collections', href: '/collections' },
   { label: 'New Arrivals', href: '/shop?sort=newest' },
   { label: 'About', href: '/about' },
 ];
 
-export function SiteHeader() {
+const MENU_LINKS = [
+  { label: 'Lookbook', href: '/lookbook' },
+  { label: 'Wishlist', href: '/wishlist' },
+  { label: 'Your account', href: '/account' },
+  { label: 'Track order', href: '/track-order' },
+];
+
+const ICON_BUTTON =
+  'relative flex size-9 items-center justify-center transition-opacity hover:opacity-60';
+
+type Panel = 'menu' | 'search' | null;
+
+export function SiteHeader({
+  announcement,
+  categories,
+}: {
+  announcement: string;
+  categories: Array<{ name: string; slug: string }>;
+}) {
   const pathname = usePathname();
+  const router = useRouter();
   const openBag = useCart((state) => state.open);
   const [scrolled, setScrolled] = useState(false);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [openedOn, setOpenedOn] = useState(pathname);
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  // A panel never outlives the page it was opened on.
+  if (openedOn !== pathname) {
+    setOpenedOn(pathname);
+    setPanel(null);
+  }
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
@@ -36,136 +58,224 @@ export function SiteHeader() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  // Close the drawer on Escape, and stop the page scrolling behind it.
+  // Close on Escape, and stop the page scrolling behind the menu.
   useEffect(() => {
-    if (!menuOpen) return;
+    if (!panel) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMenuOpen(false);
+      if (event.key === 'Escape') setPanel(null);
     };
 
-    document.body.style.overflow = 'hidden';
+    if (panel === 'menu') {
+      document.body.style.overflow = 'hidden';
+      closeRef.current?.focus();
+    }
     window.addEventListener('keydown', onKeyDown);
 
     return () => {
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [menuOpen]);
+  }, [panel]);
+
+  function search(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
+    setPanel(null);
+    router.push(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
+  }
 
   return (
-    <header
-      className={cn(
-        // Solid white everywhere, including over the hero photograph. No
-        // backdrop blur: it would trap the fixed mobile drawer inside the bar.
-        'bg-caelens-bg border-caelens-line fixed inset-x-0 top-0 z-50 border-b transition-all duration-500',
-        scrolled ? 'py-3' : 'py-5',
-      )}
-    >
-      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between px-6 lg:px-12">
-        <Link
-          href="/"
-          className="text-xl font-semibold tracking-[0.18em] text-white transition-opacity hover:opacity-80"
-        >
-          CAELENS<sup className="ml-0.5 align-super text-[9px] tracking-normal">®</sup>
-        </Link>
+    <>
+      <header
+        className={cn(
+          'bg-caelens-bg fixed inset-x-0 top-0 z-50 border-b transition-[transform,border-color] duration-500 ease-out',
+          // Scrolling slides the announcement away and keeps the navigation.
+          scrolled ? 'border-caelens-line -translate-y-8' : 'border-transparent',
+        )}
+      >
+        <p className="bg-caelens-ink text-caelens-light eyebrow flex h-8 items-center justify-center truncate px-4 !text-[10px]">
+          <span className="truncate">{announcement}</span>
+        </p>
 
-        <nav aria-label="Primary" className="hidden items-center gap-9 lg:flex">
-          {NAV_ITEMS.map((item) => (
-            <Link
-              key={item.label}
-              href={item.href}
-              className={cn(
-                'group relative flex items-center gap-1 text-sm transition-colors',
-                isCurrent(pathname, item) ? 'text-white' : 'text-caelens-muted hover:text-white',
-              )}
-            >
-              {item.label}
-              {item.hasMenu && <ChevronDown className="size-3.5 opacity-60" aria-hidden />}
-              <span
-                className={cn(
-                  'bg-caelens-cream absolute -bottom-1.5 left-0 h-px transition-all duration-300',
-                  isCurrent(pathname, item) ? 'w-5' : 'w-0 group-hover:w-5',
-                )}
-              />
-            </Link>
-          ))}
-        </nav>
-
-        <div className="flex items-center gap-5">
-          <button
-            type="button"
-            aria-label="Search products"
-            className="text-caelens-cream/80 transition-colors hover:text-white"
-          >
-            <Search className="size-[19px]" strokeWidth={1.6} />
-          </button>
-
-          <Link
-            href="/account"
-            aria-label="Your account"
-            className="text-caelens-cream/80 transition-colors hover:text-white"
-          >
-            <User className="size-[19px]" strokeWidth={1.6} />
-          </Link>
-
-          <button
-            type="button"
-            onClick={openBag}
-            aria-label="Open your bag"
-            className="text-caelens-cream/80 relative transition-colors hover:text-white"
-          >
-            <ShoppingBag className="size-[19px]" strokeWidth={1.6} />
-            <CartCount />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-label="Open menu"
-            aria-expanded={menuOpen}
-            className="text-caelens-cream/80 transition-colors hover:text-white lg:hidden"
-          >
-            <Menu className="size-[21px]" strokeWidth={1.6} />
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile drawer. */}
-      {menuOpen && (
-        <div className="bg-caelens-bg/97 fixed inset-0 z-50 backdrop-blur-xl lg:hidden">
-          <div className="flex items-center justify-between px-6 py-5">
-            <span className="text-xl font-semibold tracking-[0.18em] text-white">CAELENS</span>
+        <div className="mx-auto grid h-16 w-full max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 lg:h-19 lg:px-12">
+          <div className="flex items-center">
             <button
               type="button"
-              onClick={() => setMenuOpen(false)}
-              aria-label="Close menu"
-              className="text-caelens-cream/80 transition-colors hover:text-white"
+              onClick={() => setPanel('menu')}
+              aria-label="Open menu"
+              aria-expanded={panel === 'menu'}
+              className={cn(ICON_BUTTON, 'lg:hidden')}
             >
-              <X className="size-6" strokeWidth={1.6} />
+              <Menu className="size-5" strokeWidth={1.3} />
             </button>
+            <button
+              type="button"
+              onClick={() => setPanel(panel === 'search' ? null : 'search')}
+              aria-label="Search products"
+              aria-expanded={panel === 'search'}
+              className={cn(ICON_BUTTON, 'lg:hidden')}
+            >
+              <Search className="size-[18px]" strokeWidth={1.3} />
+            </button>
+
+            <nav aria-label="Primary" className="hidden items-center gap-6 lg:flex xl:gap-9">
+              {NAV_ITEMS.map((item) => (
+                <Link
+                  key={item.label}
+                  href={item.href}
+                  aria-current={pathname === item.href ? 'page' : undefined}
+                  className="eyebrow link-line whitespace-nowrap"
+                >
+                  {item.label}
+                </Link>
+              ))}
+            </nav>
           </div>
 
-          <nav aria-label="Mobile" className="flex flex-col gap-1 px-6 pt-6">
-            {NAV_ITEMS.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                onClick={() => setMenuOpen(false)}
-                className="text-caelens-cream/85 border-caelens-line border-b py-4 text-2xl font-medium transition-colors hover:text-white"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      )}
-    </header>
-  );
-}
+          <Link
+            href="/"
+            className="font-display pl-[0.34em] text-lg font-normal tracking-[0.34em] transition-opacity hover:opacity-60 lg:text-[22px]"
+          >
+            CAELENS
+            <sup className="ml-[-0.2em] align-super text-[8px] tracking-normal">®</sup>
+          </Link>
 
-/** Underlines the nav item that matches the page being viewed. */
-function isCurrent(pathname: string, item: NavItem): boolean {
-  if (item.href === '/') return pathname === '/';
-  return pathname === item.href || pathname.startsWith(`${item.href}/`);
+          <div className="flex items-center justify-end lg:gap-2">
+            <button
+              type="button"
+              onClick={() => setPanel(panel === 'search' ? null : 'search')}
+              aria-label="Search products"
+              aria-expanded={panel === 'search'}
+              className={cn(ICON_BUTTON, 'hidden lg:flex')}
+            >
+              <Search className="size-[18px]" strokeWidth={1.3} />
+            </button>
+            <Link href="/account" aria-label="Your account" className={ICON_BUTTON}>
+              <User className="size-[18px]" strokeWidth={1.3} />
+            </Link>
+            <WishlistLink />
+            <button
+              type="button"
+              onClick={openBag}
+              aria-label="Open your bag"
+              className={ICON_BUTTON}
+            >
+              <ShoppingBag className="size-[18px]" strokeWidth={1.3} />
+              <CartCount />
+            </button>
+          </div>
+        </div>
+
+        <AnimatePresence>
+          {panel === 'search' && (
+            <m.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25 }}
+              className="bg-caelens-bg border-caelens-line absolute inset-x-0 top-full border-y"
+            >
+              <form
+                role="search"
+                onSubmit={search}
+                className="mx-auto flex w-full max-w-3xl items-center gap-4 px-5 py-6"
+              >
+                <Search className="size-4 shrink-0" strokeWidth={1.3} aria-hidden />
+                <input
+                  name="q"
+                  type="search"
+                  autoFocus
+                  aria-label="Search for a product"
+                  placeholder="Search"
+                  className="placeholder:text-caelens-muted border-caelens-line focus:border-caelens-ink w-full border-b bg-transparent py-2 text-base focus:outline-none"
+                />
+                <button type="submit" className="eyebrow link-rule shrink-0">
+                  Search
+                </button>
+              </form>
+            </m.div>
+          )}
+        </AnimatePresence>
+      </header>
+
+      {/* Outside the header: its transform would otherwise trap a fixed panel. */}
+      <AnimatePresence>
+        {panel === 'menu' && (
+          <m.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu"
+            initial={{ x: '-100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '-100%' }}
+            className="bg-caelens-bg fixed inset-0 z-[70] overflow-y-auto lg:hidden"
+          >
+            <div className="flex h-16 items-center px-3">
+              <button
+                ref={closeRef}
+                type="button"
+                onClick={() => setPanel(null)}
+                aria-label="Close menu"
+                className={ICON_BUTTON}
+              >
+                <X className="size-5" strokeWidth={1.3} />
+              </button>
+            </div>
+
+            <nav aria-label="Mobile" className="px-6 pt-4 pb-16">
+              <ul>
+                {[{ label: 'Home', href: '/' }, ...NAV_ITEMS].map((item, index) => (
+                  <m.li
+                    key={item.label}
+                    initial={{ opacity: 0, y: 12 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.12 + index * 0.05 }}
+                  >
+                    <Link
+                      href={item.href}
+                      onClick={() => setPanel(null)}
+                      className="font-display block py-2.5 text-3xl font-light"
+                    >
+                      {item.label}
+                    </Link>
+                  </m.li>
+                ))}
+              </ul>
+
+              {categories.length > 0 && (
+                <ul className="border-caelens-line mt-8 grid grid-cols-2 gap-x-4 border-t pt-6">
+                  {categories.map((category) => (
+                    <li key={category.slug}>
+                      <Link
+                        href={`/collections/${category.slug}`}
+                        onClick={() => setPanel(null)}
+                        className="eyebrow block py-3"
+                      >
+                        {category.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <ul className="border-caelens-line mt-6 border-t pt-4">
+                {MENU_LINKS.map((item) => (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setPanel(null)}
+                      className="text-caelens-muted block py-2.5 text-sm"
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+          </m.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
 }

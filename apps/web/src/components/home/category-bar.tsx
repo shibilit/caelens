@@ -2,83 +2,33 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import {
-  Footprints,
-  Glasses,
-  Layers,
-  Shirt,
-  ShoppingBag,
-  Sparkles,
-  Wind,
-  type LucideIcon,
-} from 'lucide-react';
 
 import type { CategorySummary } from '@/features/catalogue/types';
-import { cn } from '@/lib/utils';
-
-/**
- * Icons are chosen per category slug. A category the shop adds later simply
- * falls back to the generic one rather than breaking the rail.
- */
-const ICONS: Record<string, LucideIcon> = {
-  shirts: Shirt,
-  't-shirts': Shirt,
-  trousers: Footprints,
-  pants: Footprints,
-  jackets: Wind,
-  hoodies: Layers,
-  shorts: ShoppingBag,
-  accessories: Glasses,
-};
 
 export function CategoryBar({ categories }: { categories: CategorySummary[] }) {
   const pathname = usePathname();
+  const items = [
+    { href: '/shop', label: 'All' },
+    ...categories.map((category) => ({
+      href: `/collections/${category.slug}`,
+      label: category.name,
+    })),
+  ];
 
   return (
-    <nav
-      aria-label="Shop by category"
-      className="relative z-30 mx-auto -mt-24 w-full max-w-[1600px] px-6 lg:px-20"
-    >
-      <ul className="rounded-pill bg-caelens-surface/75 border-caelens-line mx-auto flex w-fit max-w-full [scrollbar-width:none] items-center gap-1 overflow-x-auto border p-2 backdrop-blur-xl [&::-webkit-scrollbar]:hidden">
-        <li>
-          <Link
-            href="/shop"
-            aria-current={pathname === '/shop' ? 'page' : undefined}
-            className={cn(
-              'rounded-pill flex items-center gap-2 px-5 py-2.5 text-sm whitespace-nowrap transition-colors duration-300',
-              pathname === '/shop'
-                ? 'bg-caelens-cream text-caelens-bg font-medium'
-                : 'text-caelens-muted hover:bg-white/5 hover:text-white',
-            )}
-          >
-            <Sparkles className="size-4" strokeWidth={1.5} aria-hidden />
-            All
-          </Link>
-        </li>
-
-        {categories.map((category) => {
-          const Icon = ICONS[category.slug] ?? Sparkles;
-          const href = `/collections/${category.slug}`;
-          const isActive = pathname === href;
-
-          return (
-            <li key={category.id}>
-              <Link
-                href={href}
-                aria-current={isActive ? 'page' : undefined}
-                className={cn(
-                  'rounded-pill flex items-center gap-2 px-5 py-2.5 text-sm whitespace-nowrap transition-colors duration-300',
-                  isActive
-                    ? 'bg-caelens-cream text-caelens-bg font-medium'
-                    : 'text-caelens-muted hover:bg-white/5 hover:text-white',
-                )}
-              >
-                <Icon className="size-4" strokeWidth={1.5} aria-hidden />
-                {category.name}
-              </Link>
-            </li>
-          );
-        })}
+    <nav aria-label="Shop by category" className="mx-auto w-full max-w-[1600px] px-5 lg:px-12">
+      <ul className="flex [scrollbar-width:none] justify-start gap-8 overflow-x-auto py-7 sm:justify-center lg:gap-14 [&::-webkit-scrollbar]:hidden">
+        {items.map((item) => (
+          <li key={item.href}>
+            <Link
+              href={item.href}
+              aria-current={pathname === item.href ? 'page' : undefined}
+              className="eyebrow link-line block whitespace-nowrap"
+            >
+              {item.label}
+            </Link>
+          </li>
+        ))}
       </ul>
     </nav>
   );

@@ -19,14 +19,11 @@ export default async function AccountProfilePage() {
   if (!user) redirect('/login?next=/account/profile');
 
   return (
-    <main className="mx-auto min-h-dvh w-full max-w-3xl px-6 pt-36 pb-24">
-      <Link
-        href="/account"
-        className="text-caelens-gold text-[11px] tracking-[0.38em] uppercase hover:underline"
-      >
+    <main className="mx-auto min-h-dvh w-full max-w-3xl px-6 pt-[calc(var(--header-h)+3rem)] pb-24">
+      <Link href="/account" className="eyebrow text-caelens-muted hover:underline">
         Your account
       </Link>
-      <h1 className="mt-4 text-4xl font-semibold text-white">Your details</h1>
+      <h1 className="mt-4 text-4xl text-white lg:text-5xl">Your details</h1>
 
       <section
         aria-labelledby="details-heading"

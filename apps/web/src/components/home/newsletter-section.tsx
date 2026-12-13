@@ -14,19 +14,19 @@ export function NewsletterSection() {
     <section
       id="newsletter"
       aria-labelledby="newsletter-heading"
-      className="bg-caelens-light text-caelens-ink relative z-10 py-24"
+      className="border-caelens-line border-t px-5 py-24 text-center"
     >
-      <div className="mx-auto grid w-full max-w-[1600px] gap-8 px-6 lg:grid-cols-[1fr_1.1fr] lg:items-center lg:gap-20 lg:px-20">
+      <div className="mx-auto w-full max-w-xl">
         <div>
-          <h2 id="newsletter-heading" className="text-4xl font-semibold tracking-tight lg:text-5xl">
+          <h2 id="newsletter-heading" className="text-3xl lg:text-4xl">
             New pieces, by email.
           </h2>
-          <p className="text-caelens-muted mt-4 max-w-md text-sm">
+          <p className="text-caelens-muted mt-4 text-sm">
             Word of new arrivals and offers, when there is something to say.
           </p>
         </div>
 
-        <div className="max-w-xl">
+        <div className="mt-10">
           <NewsletterSignup />
           <p className="text-caelens-muted mt-4 text-xs">
             We email a link to confirm it is you, and nothing is sent until you follow it.
