@@ -20,7 +20,7 @@ export function WishlistContents() {
       <div className="space-y-8 py-4 text-center">
         <div className="bg-caelens-surface relative mx-auto aspect-[4/5] w-full max-w-xs">
           <Image
-            src="/images/demo/editorial-1.jpg"
+            src="/images/placeholder/jacket-4.jpg"
             alt=""
             fill
             sizes="320px"

@@ -162,7 +162,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
   if (lines.length === 0) {
     return (
-      <EmptyState image="hoodie-1" message="There is nothing to check out. Your bag is empty.">
+      <EmptyState image="knit-1" message="There is nothing to check out. Your bag is empty.">
         <ButtonLink href="/shop">Start shopping</ButtonLink>
       </EmptyState>
     );

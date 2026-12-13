@@ -7,7 +7,7 @@ export function EmptyState({
   message,
   children,
 }: {
-  /** A file name from public/images/demo, without the extension. */
+  /** A file name from public/images/placeholder, without the extension. */
   image: string;
   message: string;
   children: ReactNode;
@@ -16,7 +16,7 @@ export function EmptyState({
     <div className="flex flex-col items-center gap-6 text-center">
       <div className="bg-caelens-surface relative aspect-[4/5] w-full max-w-[16rem]">
         <Image
-          src={`/images/demo/${image}.jpg`}
+          src={`/images/placeholder/${image}.jpg`}
           alt=""
           fill
           sizes="256px"

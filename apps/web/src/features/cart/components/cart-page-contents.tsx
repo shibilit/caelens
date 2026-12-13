@@ -84,7 +84,7 @@ export function CartPageContents() {
 
   if (lines.length === 0) {
     return (
-      <EmptyState image="hoodie-1" message="Your bag is empty.">
+      <EmptyState image="knit-1" message="Your bag is empty.">
         <ButtonLink href="/shop">Start shopping</ButtonLink>
       </EmptyState>
     );

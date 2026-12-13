@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default function AboutPage() {
   return (
     <InfoPage
-      image="/images/demo/editorial-3.jpg"
+      image="/images/placeholder/jacket-4.jpg"
       eyebrow="About"
       title="Premium everyday wear for modern men"
     >

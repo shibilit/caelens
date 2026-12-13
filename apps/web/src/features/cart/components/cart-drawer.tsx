@@ -87,7 +87,7 @@ export function CartDrawer() {
 
             {lines.length === 0 ? (
               <div className="flex flex-1 flex-col justify-center overflow-y-auto px-6 py-6">
-                <EmptyState image="hoodie-1" message="Your bag is empty.">
+                <EmptyState image="knit-1" message="Your bag is empty.">
                   <ButtonLink href="/shop" variant="outline" onClick={close}>
                     Start shopping
                   </ButtonLink>

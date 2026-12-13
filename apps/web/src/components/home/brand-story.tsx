@@ -20,11 +20,11 @@ export function BrandStory() {
         <Reveal variant="image">
           <div className="bg-caelens-surface relative aspect-[4/5] overflow-hidden">
             <Image
-              src="/images/demo/editorial-2.jpg"
+              src="/images/placeholder/look-4.jpg"
               alt=""
               fill
               sizes="(max-width: 1024px) 100vw, 50vw"
-              className="object-cover object-top"
+              className="object-cover"
             />
           </div>
         </Reveal>

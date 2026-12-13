@@ -20,7 +20,7 @@ export function AuthShell({
     <main className="bg-caelens-bg grid min-h-dvh lg:grid-cols-2">
       <div className="bg-caelens-surface relative hidden lg:block">
         <Image
-          src="/images/demo/editorial-1.jpg"
+          src="/images/placeholder/knit-3.jpg"
           alt=""
           fill
           priority

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <InfoPage image="/images/demo/editorial-2.jpg" eyebrow="Help" title="Contact us" isPolicy>
+    <InfoPage image="/images/placeholder/look-3.jpg" eyebrow="Help" title="Contact us" isPolicy>
       <InfoSection title="About an order">
         <p>
           Most questions are answered on your order page. Find it under{' '}
