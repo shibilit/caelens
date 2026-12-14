@@ -31,11 +31,11 @@ export const BUSINESS: BusinessDetails = {
   legalName: 'Muhammed Shibili',
   // TODO: the full street address and PIN code are still needed.
   address: ['Bangalore, India'],
-  supportEmail: 'caelenswear@gmail.com',
+  supportEmail: 'support@caelens.com',
   supportPhone: '+91 98478 56903',
   supportHours: '24×7, every day',
   gstin: null,
-  grievanceOfficer: { name: 'Muhammed Shibili', email: 'caelenswear@gmail.com' },
+  grievanceOfficer: { name: 'Muhammed Shibili', email: 'support@caelens.com' },
   jurisdiction: 'Kochi',
 };
 

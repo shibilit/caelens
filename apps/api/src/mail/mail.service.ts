@@ -17,6 +17,9 @@ export interface OutgoingMail {
   headers?: Record<string, string>;
 }
 
+/** Where a customer's reply goes. The sending address has no inbox of its own. */
+const REPLY_TO = 'support@caelens.com';
+
 /**
  * Transactional email.
  *
@@ -83,6 +86,7 @@ export class MailService {
         body: JSON.stringify({
           from: this.from,
           to: [mail.to],
+          reply_to: REPLY_TO,
           subject: mail.subject,
           text: mail.text,
           html: mail.html,

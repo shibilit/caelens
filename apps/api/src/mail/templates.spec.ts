@@ -194,6 +194,17 @@ describe('MailService', () => {
     );
   });
 
+  it('sends replies to the support inbox, not to the sending address', async () => {
+    const fetchSpy = jest
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValue(new Response('{"id":"x"}', { status: 200 }));
+
+    await service({ EMAIL_PROVIDER: 'resend', EMAIL_PROVIDER_API_KEY: 're_x' }).send(MESSAGE);
+
+    const body = JSON.parse(fetchSpy.mock.calls[0]![1]!.body as string) as Record<string, unknown>;
+    expect(body.reply_to).toBe('support@caelens.com');
+  });
+
   it('redacts addresses for logs', () => {
     expect(redact('arun@example.com')).toBe('a***@example.com');
   });
