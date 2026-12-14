@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Menu, Search, ShoppingBag, User, X } from 'lucide-react';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m } from 'framer-motion';
 
 import { CartCount } from '@/features/cart/components/cart-count';
 import { useCart } from '@/features/cart/store';
+import { SearchPanel } from '@/features/catalogue/components/search-panel';
 import { WishlistLink } from '@/features/wishlist/components/wishlist-link';
 import { cn } from '@/lib/utils';
 
@@ -38,7 +39,6 @@ export function SiteHeader({
   categories: Array<{ name: string; slug: string }>;
 }) {
   const pathname = usePathname();
-  const router = useRouter();
   const openBag = useCart((state) => state.open);
   const [scrolled, setScrolled] = useState(false);
   const [panel, setPanel] = useState<Panel>(null);
@@ -77,13 +77,6 @@ export function SiteHeader({
       window.removeEventListener('keydown', onKeyDown);
     };
   }, [panel]);
-
-  function search(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const q = String(new FormData(event.currentTarget).get('q') ?? '').trim();
-    setPanel(null);
-    router.push(q ? `/shop?q=${encodeURIComponent(q)}` : '/shop');
-  }
 
   return (
     <>
@@ -176,24 +169,7 @@ export function SiteHeader({
               transition={{ duration: 0.25 }}
               className="bg-caelens-bg border-caelens-line absolute inset-x-0 top-full border-y"
             >
-              <form
-                role="search"
-                onSubmit={search}
-                className="mx-auto flex w-full max-w-3xl items-center gap-4 px-5 py-6"
-              >
-                <Search className="size-4 shrink-0" strokeWidth={1.3} aria-hidden />
-                <input
-                  name="q"
-                  type="search"
-                  autoFocus
-                  aria-label="Search for a product"
-                  placeholder="Search"
-                  className="placeholder:text-caelens-muted border-caelens-line focus:border-caelens-ink w-full border-b bg-transparent py-2 text-base focus:outline-none"
-                />
-                <button type="submit" className="eyebrow link-rule shrink-0">
-                  Search
-                </button>
-              </form>
+              <SearchPanel onClose={() => setPanel(null)} />
             </m.div>
           )}
         </AnimatePresence>
