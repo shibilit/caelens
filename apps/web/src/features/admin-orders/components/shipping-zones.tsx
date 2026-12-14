@@ -20,8 +20,13 @@ interface Draft {
   freeAboveRupees: string;
   codAvailable: boolean;
   codFeeRupees: string;
+  codMaxRupees: string;
   minDays: string;
   maxDays: string;
+  express: boolean;
+  expressExtraRupees: string;
+  expressMinDays: string;
+  expressMaxDays: string;
   isDefault: boolean;
 }
 
@@ -31,9 +36,14 @@ const EMPTY: Draft = {
   feeRupees: '99',
   freeAboveRupees: '',
   codAvailable: true,
-  codFeeRupees: '59',
+  codFeeRupees: '49',
+  codMaxRupees: '',
   minDays: '3',
   maxDays: '7',
+  express: false,
+  expressExtraRupees: '99',
+  expressMinDays: '1',
+  expressMaxDays: '3',
   isDefault: false,
 };
 
@@ -45,8 +55,16 @@ function draftFrom(zone: ShippingZone): Draft {
     freeAboveRupees: zone.freeAbovePaise === null ? '' : String(zone.freeAbovePaise / 100),
     codAvailable: zone.codAvailable,
     codFeeRupees: String(zone.codFeePaise / 100),
+    codMaxRupees: zone.codMaxPaise === null ? '' : String(zone.codMaxPaise / 100),
     minDays: String(zone.minDays),
     maxDays: String(zone.maxDays),
+    express: zone.expressExtraPaise !== null,
+    expressExtraRupees:
+      zone.expressExtraPaise === null
+        ? EMPTY.expressExtraRupees
+        : String(zone.expressExtraPaise / 100),
+    expressMinDays: String(zone.expressMinDays ?? EMPTY.expressMinDays),
+    expressMaxDays: String(zone.expressMaxDays ?? EMPTY.expressMaxDays),
     isDefault: zone.isDefault,
   };
 }
@@ -70,8 +88,12 @@ function toPayload(draft: Draft) {
     freeAbovePaise: draft.freeAboveRupees.trim() === '' ? null : toPaise(draft.freeAboveRupees),
     codAvailable: draft.codAvailable,
     codFeePaise: toPaise(draft.codFeeRupees),
+    codMaxPaise: draft.codMaxRupees.trim() === '' ? null : toPaise(draft.codMaxRupees),
     minDays: Number.parseInt(draft.minDays, 10) || 0,
     maxDays: Number.parseInt(draft.maxDays, 10) || 0,
+    expressExtraPaise: draft.express ? toPaise(draft.expressExtraRupees) : null,
+    expressMinDays: draft.express ? Number.parseInt(draft.expressMinDays, 10) || 0 : null,
+    expressMaxDays: draft.express ? Number.parseInt(draft.expressMaxDays, 10) || 0 : null,
     isDefault: draft.isDefault,
   };
 }
@@ -122,7 +144,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Field label="Name">
+          <Field label="Name" name="name">
             {({ inputId }) => (
               <Input
                 id={inputId}
@@ -138,6 +160,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
         <div className="sm:col-span-2">
           <Field
             label="PIN code prefixes"
+            name="pincodePrefixes"
             hint="Leading digits, separated by commas — 56, 57. Leave empty on the default zone."
           >
             {({ inputId, describedBy }) => (
@@ -153,7 +176,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           </Field>
         </div>
 
-        <Field label="Delivery charge (₹)">
+        <Field label="Delivery charge (₹)" name="feePaise">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -166,7 +189,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           )}
         </Field>
 
-        <Field label="Free above (₹)" hint="Leave empty to always charge.">
+        <Field label="Free above (₹)" name="freeAbovePaise" hint="Leave empty to always charge.">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -180,7 +203,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           )}
         </Field>
 
-        <Field label="Earliest delivery (days)">
+        <Field label="Earliest delivery (days)" name="minDays">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -193,7 +216,7 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           )}
         </Field>
 
-        <Field label="Latest delivery (days)">
+        <Field label="Latest delivery (days)" name="maxDays">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -221,7 +244,26 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
           </span>
         </label>
 
-        <Field label="Cash handling charge (₹)">
+        <Field
+          label="Cash on delivery up to (₹)"
+          name="codMaxPaise"
+          hint="Leave empty for no limit."
+        >
+          {({ inputId, describedBy }) => (
+            <Input
+              id={inputId}
+              aria-describedby={describedBy}
+              type="number"
+              min={0}
+              step="1"
+              disabled={!draft.codAvailable}
+              value={draft.codMaxRupees}
+              onChange={(event) => set('codMaxRupees', event.target.value)}
+            />
+          )}
+        </Field>
+
+        <Field label="Cash on delivery charge (₹)" name="codFeePaise">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -234,6 +276,62 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
             />
           )}
         </Field>
+
+        <label className="text-caelens-muted flex items-start gap-3 text-sm sm:col-span-2">
+          <input
+            type="checkbox"
+            className="accent-caelens-gold mt-0.5 size-4"
+            checked={draft.express}
+            onChange={(event) => set('express', event.target.checked)}
+          />
+          <span>
+            Offer express delivery
+            <span className="text-caelens-muted block text-xs">
+              The extra charge is added to the delivery charge, even when delivery is free.
+            </span>
+          </span>
+        </label>
+
+        {draft.express && (
+          <div className="grid gap-5 sm:col-span-2 sm:grid-cols-3">
+            <Field label="Express extra (₹)" name="expressExtraPaise">
+              {({ inputId }) => (
+                <Input
+                  id={inputId}
+                  type="number"
+                  min={0}
+                  step="1"
+                  value={draft.expressExtraRupees}
+                  onChange={(event) => set('expressExtraRupees', event.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Express earliest (days)" name="expressMinDays">
+              {({ inputId }) => (
+                <Input
+                  id={inputId}
+                  type="number"
+                  min={0}
+                  max={90}
+                  value={draft.expressMinDays}
+                  onChange={(event) => set('expressMinDays', event.target.value)}
+                />
+              )}
+            </Field>
+            <Field label="Express latest (days)" name="expressMaxDays">
+              {({ inputId }) => (
+                <Input
+                  id={inputId}
+                  type="number"
+                  min={0}
+                  max={90}
+                  value={draft.expressMaxDays}
+                  onChange={(event) => set('expressMaxDays', event.target.value)}
+                />
+              )}
+            </Field>
+          </div>
+        )}
 
         <label className="text-caelens-muted flex items-start gap-3 text-sm sm:col-span-2">
           <input
@@ -328,10 +426,21 @@ export function ShippingZones({ zones }: { zones: ShippingZone[] }) {
                       {zone.freeAbovePaise === null ? 'never' : formatPaise(zone.freeAbovePaise)}
                     </Detail>
                     <Detail label="COD">
-                      {zone.codAvailable ? `${formatPaise(zone.codFeePaise)} handling` : 'off'}
+                      {zone.codAvailable
+                        ? `${formatPaise(zone.codFeePaise)} extra${
+                            zone.codMaxPaise === null
+                              ? ''
+                              : `, up to ${formatPaise(zone.codMaxPaise)}`
+                          }`
+                        : 'off'}
                     </Detail>
                     <Detail label="Arrives">
                       {zone.minDays}–{zone.maxDays} days
+                    </Detail>
+                    <Detail label="Express">
+                      {zone.expressExtraPaise === null
+                        ? 'off'
+                        : `+${formatPaise(zone.expressExtraPaise)}, ${zone.expressMinDays}–${zone.expressMaxDays} days`}
                     </Detail>
                   </dl>
                 </div>

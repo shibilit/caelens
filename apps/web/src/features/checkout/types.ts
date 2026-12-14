@@ -3,6 +3,7 @@ export type OrderStatus =
 
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED' | 'REFUNDED' | 'PARTIALLY_REFUNDED';
 export type PaymentMethod = 'PREPAID' | 'COD';
+export type DeliverySpeed = 'STANDARD' | 'EXPRESS';
 
 export interface Address {
   id: string;
@@ -70,6 +71,22 @@ export interface DeliveryEstimate {
   minDays: number;
   maxDays: number;
   codAvailable: boolean;
+  /** Paise. What paying in cash adds, whichever method is selected. */
+  codFeePaise: number;
+  /** Paise. Cash is refused above this. Null where there is no limit. */
+  codMaxPaise: number | null;
+  /** The speed the totals were worked out for. */
+  speed: DeliverySpeed;
+  standard: DeliveryOption;
+  /** Null where express is not offered. */
+  express: DeliveryOption | null;
+}
+
+export interface DeliveryOption {
+  /** Paise, for this bag. */
+  paise: number;
+  minDays: number;
+  maxDays: number;
 }
 
 /** What the server made of a coupon code. */
@@ -89,6 +106,8 @@ export interface CheckoutQuote {
   totals: OrderTotals;
   delivery: DeliveryEstimate | null;
   canPlaceOrder: boolean;
+  /** False until the shop can take money online. */
+  onlinePayments: boolean;
   /** Null when no code was sent. */
   coupon: CouponQuote | null;
 }
@@ -115,12 +134,33 @@ export interface OrderEvent {
   createdAt: string;
 }
 
+export interface TrackingUpdate {
+  id: string;
+  status: 'PENDING' | 'IN_TRANSIT' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'FAILED' | 'RTO';
+  description: string;
+  location: string | null;
+  occurredAt: string;
+}
+
+/** Where the parcel has got to. */
+export interface OrderTracking {
+  packedAt: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  expectedAt: string | null;
+  courierName: string | null;
+  trackingNumber: string | null;
+  trackingUrl: string | null;
+  updates: TrackingUpdate[];
+}
+
 export interface Order {
   id: string;
   orderNumber: string;
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  deliverySpeed: DeliverySpeed;
   contactEmail: string;
   contactPhone: string;
   totals: OrderTotals;
@@ -145,6 +185,7 @@ export interface Order {
   cancellationReason: string | null;
   items: OrderItem[];
   events: OrderEvent[];
+  tracking: OrderTracking;
   placedAt: string;
   confirmedAt: string | null;
   cancelledAt: string | null;

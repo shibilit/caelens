@@ -6,7 +6,7 @@ import { useState, type FormEvent } from 'react';
 
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { Field, Input } from '@/components/ui/field';
+import { Field, Input, Select } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { adminFetch } from '@/features/admin-catalogue/client';
 import type { AdminProductImage } from '@/features/admin-catalogue/types';
@@ -16,9 +16,12 @@ import { cn } from '@/lib/utils';
 export function ImageManager({
   productId,
   images,
+  colors,
 }: {
   productId: string;
   images: AdminProductImage[];
+  /** The colours this product comes in. */
+  colors: Array<{ id: string; name: string; slug: string }>;
 }) {
   const router = useRouter();
   const [uploading, setUploading] = useState(false);
@@ -49,6 +52,9 @@ export function ImageManager({
       return;
     }
 
+    // An empty choice means no colour, which the API takes as the field left out.
+    if (!data.get('colorId')) data.delete('colorId');
+
     setUploading(true);
     await run(async () => {
       // FormData, not JSON: the browser sets the multipart boundary itself.
@@ -71,7 +77,8 @@ export function ImageManager({
       <header>
         <h2 className="text-lg font-semibold text-white">Photography</h2>
         <p className="text-caelens-muted mt-1 text-sm">
-          The main image is the one shown on cards. Without any, the storefront draws a silhouette.
+          The main image is the one shown on cards. Give a photograph a colour and it shows when
+          that colour is chosen. Without any, the shop says “Photo coming soon”.
         </p>
       </header>
 
@@ -80,9 +87,9 @@ export function ImageManager({
 
       <form
         onSubmit={onUpload}
-        className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-[1fr_1fr_auto]"
+        className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-[1fr_1fr_1fr_auto]"
       >
-        <Field label="Alt text" hint="Describe the shot for screen readers.">
+        <Field label="Alt text" name="altText" hint="Describe the shot for screen readers.">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -91,6 +98,19 @@ export function ImageManager({
               aria-describedby={describedBy}
               placeholder="Sand overshirt, front"
             />
+          )}
+        </Field>
+
+        <Field label="Colour shown" name="colorId">
+          {({ inputId }) => (
+            <Select id={inputId} name="colorId" defaultValue="">
+              <option value="">Any colour</option>
+              {colors.map((color) => (
+                <option key={color.id} value={color.id}>
+                  {color.name}
+                </option>
+              ))}
+            </Select>
           )}
         </Field>
 
@@ -147,6 +167,33 @@ export function ImageManager({
                   </span>
                 )}
               </div>
+
+              <select
+                aria-label="Colour this photograph shows"
+                value={colors.find((color) => color.slug === image.colorSlug)?.id ?? ''}
+                disabled={busy === image.id}
+                onChange={async (event) => {
+                  const colorId = event.target.value || null;
+                  setBusy(image.id);
+                  await run(
+                    () =>
+                      adminFetch(`/admin/catalogue/images/${image.id}`, {
+                        method: 'PATCH',
+                        json: { colorId },
+                      }),
+                    'Photograph colour saved.',
+                  );
+                  setBusy(null);
+                }}
+                className="border-caelens-line w-full border-t bg-transparent px-2 py-2 text-xs"
+              >
+                <option value="">Any colour</option>
+                {colors.map((color) => (
+                  <option key={color.id} value={color.id}>
+                    {color.name}
+                  </option>
+                ))}
+              </select>
 
               <div className="flex items-center justify-between gap-1 p-2">
                 <Button

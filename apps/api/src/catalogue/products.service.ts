@@ -1,16 +1,18 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
+  InventoryReason,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
   Prisma,
   ProductStatus,
+  ReservationStatus,
 } from '@caelens/database';
 import type { PaginatedResult } from '@caelens/shared';
 
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
-import type { ProductQueryDto, UpsertProductDto } from './dto/catalogue.dto';
+import type { ProductQueryDto, CreateProductDto, UpsertProductDto } from './dto/catalogue.dto';
 import { slugify, uniqueSlug } from './slug';
 
 interface ActorContext {
@@ -59,6 +61,8 @@ export interface ProductDetail extends Omit<ProductCard, 'primaryImage'> {
     size: string;
     price: number;
     inStock: boolean;
+    /** How many are left, said only once they are few. Null otherwise. */
+    remaining: number | null;
     color: { id: string; name: string; slug: string; hexCode: string };
   }>;
 }
@@ -66,7 +70,10 @@ export interface ProductDetail extends Omit<ProductCard, 'primaryImage'> {
 /** Variants and images needed to build a card or a detail payload. */
 const PRODUCT_INCLUDE = {
   category: { select: { name: true, slug: true } },
-  images: { orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }] },
+  images: {
+    orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }],
+    include: { color: { select: { slug: true } } },
+  },
   variants: {
     where: { isActive: true },
     orderBy: { position: 'asc' },
@@ -145,6 +152,8 @@ export class ProductsService {
       }),
     ]);
 
+    await this.setAsideHeld(rows);
+
     return {
       items: rows.map((row) => toCard(row)),
       meta: {
@@ -165,7 +174,35 @@ export class ProductsService {
 
     if (!product) throw new NotFoundException('Product not found');
 
+    await this.setAsideHeld([product]);
+
     return toDetail(product);
+  }
+
+  /**
+   * Takes what other orders are holding off the stock of each size, so a piece
+   * is not offered as available when checkout would turn it away. Counted as
+   * checkout counts it.
+   */
+  private async setAsideHeld(products: ProductWithRelations[]): Promise<void> {
+    const variants = products.flatMap((product) => product.variants);
+    if (variants.length === 0) return;
+
+    const holds = await this.prisma.inventoryReservation.groupBy({
+      by: ['variantId'],
+      where: {
+        variantId: { in: variants.map((variant) => variant.id) },
+        status: ReservationStatus.HELD,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+      },
+      orderBy: { variantId: 'asc' },
+      _sum: { quantity: true },
+    });
+    const held = new Map(holds.map((row) => [row.variantId, row._sum?.quantity ?? 0]));
+
+    for (const variant of variants) {
+      variant.stockQuantity = Math.max(0, variant.stockQuantity - (held.get(variant.id) ?? 0));
+    }
   }
 
   /**
@@ -230,6 +267,8 @@ export class ProductsService {
       include: PRODUCT_INCLUDE,
     });
 
+    await this.setAsideHeld(products);
+
     const byId = new Map(products.map((product) => [product.id, product]));
 
     return ranked
@@ -259,6 +298,8 @@ export class ProductsService {
       orderBy: { publishedAt: 'desc' },
       take: limit,
     });
+
+    await this.setAsideHeld(rows);
 
     return rows.map((row) => toCard(row));
   }
@@ -380,8 +421,14 @@ export class ProductsService {
       where: { id },
       include: {
         category: { select: { name: true, slug: true } },
-        images: { orderBy: [{ isPrimary: 'desc' }, { position: 'asc' }] },
-        variants: { orderBy: { position: 'asc' }, include: { color: true } },
+        images: PRODUCT_INCLUDE.images,
+        variants: {
+          orderBy: { position: 'asc' },
+          include: {
+            color: true,
+            _count: { select: { stockAlerts: { where: { notifiedAt: null } } } },
+          },
+        },
       },
     });
 
@@ -396,7 +443,9 @@ export class ProductsService {
         size: variant.size,
         price: priceOf(product, variant.price),
         inStock: variant.stockQuantity > 0,
+        remaining: null,
         stockQuantity: variant.stockQuantity,
+        waiting: variant._count.stockAlerts,
         lowStockThreshold: variant.lowStockThreshold,
         isActive: variant.isActive,
         color: {
@@ -409,8 +458,15 @@ export class ProductsService {
     };
   }
 
-  async create(dto: UpsertProductDto, actor: ActorContext): Promise<{ id: string; slug: string }> {
+  async create(dto: CreateProductDto, actor: ActorContext): Promise<{ id: string; slug: string }> {
     this.assertPricing(dto.basePrice, dto.compareAtPrice ?? null);
+
+    const wanted = dto.variants ?? [];
+    this.assertNoRepeats(wanted);
+
+    if (dto.status === ProductStatus.PUBLISHED && wanted.length === 0) {
+      throw new BadRequestException('Add at least one size before publishing this product.');
+    }
 
     const slug = await uniqueSlug(dto.slug ?? slugify(dto.name), (candidate) =>
       this.prisma.product.count({ where: { slug: candidate } }),
@@ -418,8 +474,31 @@ export class ProductsService {
 
     const status = dto.status ?? ProductStatus.DRAFT;
 
+    const variants = await this.newVariants(slug, wanted);
+
     const product = await this.prisma.product.create({
       data: {
+        // Made in the same write as the product, so there is never a product
+        // with half its sizes. Opening stock is recorded like any other arrival.
+        variants: {
+          create: variants.map(({ stock, ...variant }) => ({
+            ...variant,
+            stockQuantity: stock,
+            ...(stock > 0
+              ? {
+                  movements: {
+                    create: {
+                      delta: stock,
+                      balance: stock,
+                      reason: InventoryReason.RECEIPT,
+                      note: 'Opening stock',
+                      actorId: actor.actorId,
+                    },
+                  },
+                }
+              : {}),
+          })),
+        },
         name: dto.name,
         slug,
         description: dto.description,
@@ -541,6 +620,65 @@ export class ProductsService {
     await this.setStatus(id, ProductStatus.ARCHIVED, actor);
   }
 
+  private assertNoRepeats(variants: ReadonlyArray<{ colorId: string; size: string }>): void {
+    const seen = new Set<string>();
+
+    for (const variant of variants) {
+      const key = `${variant.colorId}|${variant.size.trim().toUpperCase()}`;
+      if (seen.has(key)) {
+        throw new BadRequestException(`Size ${variant.size} is listed twice for one colour.`);
+      }
+      seen.add(key);
+    }
+  }
+
+  /** Gives each new colour and size a stock code nothing else is using. */
+  private async newVariants(
+    slug: string,
+    wanted: ReadonlyArray<{ colorId: string; size: string; stock: number }>,
+  ) {
+    if (wanted.length === 0) return [];
+
+    const colors = await this.prisma.color.findMany({
+      where: { id: { in: wanted.map((variant) => variant.colorId) } },
+      select: { id: true, slug: true },
+    });
+    const codeOf = (value: string, length?: number) =>
+      value
+        .toUpperCase()
+        .replace(/[^A-Z0-9]/g, '')
+        .slice(0, length);
+    const colorCode = new Map(colors.map((color) => [color.id, codeOf(color.slug, 3)]));
+
+    const prefix = `CAE-${codeOf(slug, 6)}-`;
+    const taken = new Set(
+      (
+        await this.prisma.productVariant.findMany({
+          where: { sku: { startsWith: prefix } },
+          select: { sku: true },
+        })
+      ).map((row) => row.sku),
+    );
+
+    return wanted.map((variant, position) => {
+      const code = colorCode.get(variant.colorId);
+      if (!code) throw new BadRequestException('Choose a colour from the list.');
+
+      const stem = `${prefix}${code}-${codeOf(variant.size) || position}`;
+      let sku = stem;
+      for (let n = 2; taken.has(sku); n += 1) sku = `${stem}-${n}`;
+      taken.add(sku);
+
+      return {
+        sku,
+        size: variant.size.trim(),
+        colorId: variant.colorId,
+        stock: variant.stock,
+        position,
+      };
+    });
+  }
+
   private assertPricing(basePrice: number, compareAtPrice: number | null): void {
     if (compareAtPrice !== null && compareAtPrice <= basePrice) {
       throw new BadRequestException(
@@ -569,6 +707,8 @@ export interface AdminProductDetail extends Omit<ProductDetail, 'variants'> {
   status: ProductStatus;
   variants: Array<
     ProductDetail['variants'][number] & {
+      /** People who asked to be told when it is back. */
+      waiting: number;
       stockQuantity: number;
       lowStockThreshold: number;
       isActive: boolean;
@@ -666,7 +806,7 @@ function toDetail(product: ProductWithRelations): ProductDetail {
       altText: image.altText,
       position: image.position,
       isPrimary: image.isPrimary,
-      colorSlug: null,
+      colorSlug: image.color?.slug ?? null,
     })),
     variants: product.variants.map((variant) => ({
       id: variant.id,
@@ -674,6 +814,11 @@ function toDetail(product: ProductWithRelations): ProductDetail {
       size: variant.size,
       price: priceOf(product, variant.price),
       inStock: variant.stockQuantity > 0,
+      // The same line the dashboard calls "running low".
+      remaining:
+        variant.stockQuantity > 0 && variant.stockQuantity <= variant.lowStockThreshold
+          ? variant.stockQuantity
+          : null,
       color: {
         id: variant.color.id,
         name: variant.color.name,

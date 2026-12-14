@@ -5,11 +5,11 @@ import { SiteFooter } from '@/components/layout/site-footer';
 import { SiteHeader } from '@/components/layout/site-header';
 import { MotionProvider } from '@/components/motion/motion-provider';
 import { CartDrawer } from '@/features/cart/components/cart-drawer';
-import { fetchCategories, fetchFeaturedCoupon } from '@/features/catalogue/api';
+import { fetchFeaturedCoupon, fetchShopCategories } from '@/features/catalogue/api';
 
 /** Storefront chrome. The dashboard and the auth pages deliberately skip it. */
 export default async function StoreLayout({ children }: { children: ReactNode }) {
-  const [offer, categories] = await Promise.all([fetchFeaturedCoupon(), fetchCategories()]);
+  const [offer, categories] = await Promise.all([fetchFeaturedCoupon(), fetchShopCategories()]);
 
   // The announcement line only ever says something true: the offer the shop is
   // advertising from its dashboard, otherwise the return window.
@@ -21,12 +21,10 @@ export default async function StoreLayout({ children }: { children: ReactNode })
     <MotionProvider>
       <SiteHeader
         announcement={announcement}
-        categories={categories
-          .filter((category) => category.isActive)
-          .map(({ name, slug }) => ({ name, slug }))}
+        categories={categories.map(({ name, slug }) => ({ name, slug }))}
       />
       {children}
-      <SiteFooter />
+      <SiteFooter categories={categories} />
       {/* Rendered once for the whole storefront, so the bag survives
           navigation between pages. */}
       <CartDrawer />

@@ -14,8 +14,9 @@ import {
   saveAddress,
   updateAddress,
 } from '@/features/checkout/client';
+import { markFields, summarise } from '@/components/ui/field-errors';
 import type { Address } from '@/features/checkout/types';
-import { AddressFields, emptyAddress, type AddressDraft } from './address-fields';
+import { addressProblems, AddressFields, emptyAddress, type AddressDraft } from './address-fields';
 import { cn } from '@/lib/utils';
 
 function draftFrom(address: Address): AddressDraft {
@@ -82,12 +83,18 @@ export function AddressBook({ addresses }: { addresses: Address[] }) {
       <div className="border-caelens-line flex gap-3 border-t pt-5">
         <Button
           disabled={busy !== null}
-          onClick={() =>
+          onClick={() => {
+            const problems = addressProblems(draft);
+            if (!markFields(problems)) {
+              setError(summarise(problems));
+              return;
+            }
+
             void run(id, () => {
               const input = { ...draft, label: draft.label || undefined };
               return id === 'new' ? saveAddress(input) : updateAddress(id, input);
-            })
-          }
+            });
+          }}
         >
           {busy === id && <Spinner />}
           Save address

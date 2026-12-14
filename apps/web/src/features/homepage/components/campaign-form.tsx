@@ -207,7 +207,11 @@ export function CampaignForm({
 
       <div className="grid gap-5 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Field label="Internal name" hint="Only the dashboard sees this. Shoppers never do.">
+          <Field
+            label="Internal name"
+            name="name"
+            hint="Only the dashboard sees this. Shoppers never do."
+          >
             {({ inputId, describedBy }) => (
               <Input
                 id={inputId}
@@ -221,7 +225,11 @@ export function CampaignForm({
           </Field>
         </div>
 
-        <Field label="Garment" hint="The piece that floats at the centre of the hero.">
+        <Field
+          label="Garment"
+          name="garmentAssetId"
+          hint="The piece that floats at the centre of the hero."
+        >
           {({ inputId, describedBy }) => (
             <Select
               id={inputId}
@@ -241,7 +249,11 @@ export function CampaignForm({
           )}
         </Field>
 
-        <Field label="Backdrop" hint="Leave as-is to use whichever backdrop is live.">
+        <Field
+          label="Backdrop"
+          name="backdropAssetId"
+          hint="Leave as-is to use whichever backdrop is live."
+        >
           {({ inputId, describedBy }) => (
             <Select
               id={inputId}
@@ -260,7 +272,11 @@ export function CampaignForm({
           )}
         </Field>
 
-        <Field label="Scene theme" hint="Ring colour, speed and how bright the scene is lit.">
+        <Field
+          label="Scene theme"
+          name="themeId"
+          hint="Ring colour, speed and how bright the scene is lit."
+        >
           {({ inputId, describedBy }) => (
             <Select
               id={inputId}
@@ -279,7 +295,11 @@ export function CampaignForm({
           )}
         </Field>
 
-        <Field label="Featured product" hint="Shown on the card beside the garment.">
+        <Field
+          label="Featured product"
+          name="productId"
+          hint="Shown on the card beside the garment."
+        >
           {({ inputId, describedBy }) => (
             <Select
               id={inputId}
@@ -304,7 +324,7 @@ export function CampaignForm({
         </legend>
 
         <div className="sm:col-span-2">
-          <Field label="Overline" hint="The small spaced line above the headline.">
+          <Field label="Overline" name="overline" hint="The small spaced line above the headline.">
             {({ inputId, describedBy }) => (
               <Input
                 id={inputId}
@@ -318,7 +338,7 @@ export function CampaignForm({
           </Field>
         </div>
 
-        <Field label="Headline, first line">
+        <Field label="Headline, first line" name="headingTop">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -330,7 +350,7 @@ export function CampaignForm({
           )}
         </Field>
 
-        <Field label="Headline, second line">
+        <Field label="Headline, second line" name="headingBottom">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -343,7 +363,7 @@ export function CampaignForm({
         </Field>
 
         <div className="sm:col-span-2">
-          <Field label="Subtitle">
+          <Field label="Subtitle" name="subtitle">
             {({ inputId }) => (
               <Textarea
                 id={inputId}
@@ -356,7 +376,7 @@ export function CampaignForm({
           </Field>
         </div>
 
-        <Field label="Button text">
+        <Field label="Button text" name="buttonText">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -367,7 +387,11 @@ export function CampaignForm({
           )}
         </Field>
 
-        <Field label="Button link" hint="A path on this site, such as /collections/overshirts.">
+        <Field
+          label="Button link"
+          name="buttonUrl"
+          hint="A path on this site, such as /collections/overshirts."
+        >
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -383,7 +407,11 @@ export function CampaignForm({
       <fieldset className="grid gap-5 sm:grid-cols-2">
         <legend className="text-caelens-muted mb-4 text-xs tracking-wide">How it is chosen</legend>
 
-        <Field label="Priority" hint="Higher wins when two scheduled windows overlap.">
+        <Field
+          label="Priority"
+          name="priority"
+          hint="Higher wins when two scheduled windows overlap."
+        >
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -397,7 +425,11 @@ export function CampaignForm({
           )}
         </Field>
 
-        <Field label="Rotation weight" hint="Only used by the weighted strategy. 1 is normal.">
+        <Field
+          label="Rotation weight"
+          name="rotationWeight"
+          hint="Only used by the weighted strategy. 1 is normal."
+        >
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}

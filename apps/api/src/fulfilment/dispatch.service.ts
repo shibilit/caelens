@@ -366,6 +366,7 @@ export class DispatchService {
         courierName: result.courierName,
         trackingNumber: result.trackingNumber,
         trackingUrl: result.trackingUrl,
+        codDuePaise: order.paymentMethod === 'COD' ? order.totalPaise - order.paidPaise : undefined,
       }),
     });
 
@@ -514,7 +515,7 @@ export class DispatchService {
       data: {
         orderId,
         kind: OrderEventKind.NOTE,
-        message: `The parcel was returned to the supplier: ${description}`,
+        message: `The parcel was returned to the sender: ${description}`,
         isCustomerVisible: false,
         actorId,
       },

@@ -116,9 +116,7 @@ export function SearchPanel({ onClose }: { onClose: () => void }) {
                 >
                   <span className="bg-caelens-surface relative aspect-[2/3] w-12 shrink-0 overflow-hidden">
                     <Image
-                      src={
-                        product.primaryImage?.url ?? demoPhoto(product.name, product.category.slug)
-                      }
+                      src={product.primaryImage?.url ?? demoPhoto(product.name)}
                       alt=""
                       fill
                       sizes="48px"

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 import { CollectionCard } from '@/components/catalogue/collection-card';
-import { fetchCategories } from '@/features/catalogue/api';
+import { fetchShopCategories } from '@/features/catalogue/api';
 import { previewCollection } from '@/features/catalogue/collection-preview';
 
 export const metadata: Metadata = {
@@ -12,10 +12,8 @@ export const metadata: Metadata = {
 };
 
 export default async function CollectionsPage() {
-  const categories = await fetchCategories();
-  const collections = await Promise.all(
-    categories.filter((category) => category.isActive).map(previewCollection),
-  );
+  const categories = await fetchShopCategories();
+  const collections = await Promise.all(categories.map(previewCollection));
 
   return (
     <main className="min-h-dvh pt-[var(--header-h)] pb-24">

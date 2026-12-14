@@ -79,6 +79,8 @@ export const envSchema = z
 
     // --- Email --------------------------------------------------------------
     /** 'log' writes messages to the console. Refused in production. */
+    /** Cash on delivery orders one phone number may have on the way at once. */
+    COD_OPEN_ORDER_LIMIT: z.coerce.number().int().positive().optional(),
     EMAIL_PROVIDER: z.enum(['log', 'resend']).default('log'),
     EMAIL_PROVIDER_API_KEY: z.string().optional(),
     /** e.g. "CAELENS <orders@caelens.com>" — the domain must be verified. */

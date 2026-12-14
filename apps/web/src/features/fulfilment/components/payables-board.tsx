@@ -125,7 +125,11 @@ export function PayablesBoard({
           </h2>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Bank reference" hint="The UTR, so a dispute can be traced.">
+            <Field
+              label="Bank reference"
+              name="reference"
+              hint="The UTR, so a dispute can be traced."
+            >
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -137,7 +141,7 @@ export function PayablesBoard({
               )}
             </Field>
 
-            <Field label="Method">
+            <Field label="Method" name="method">
               {({ inputId }) => (
                 <Input
                   id={inputId}
@@ -285,7 +289,7 @@ export function PayablesBoard({
 
                 {holdingId === row.id && (
                   <div className="border-caelens-line mt-4 flex items-end gap-3 border-t pt-4">
-                    <Field label="Why is it being withheld?">
+                    <Field label="Why is it being withheld?" name="reason">
                       {({ inputId }) => (
                         <Input
                           id={inputId}

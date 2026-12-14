@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 
+import { Alert } from '@/components/ui/alert';
 import { ImageManager } from '@/features/admin-catalogue/components/image-manager';
 import { ProductForm } from '@/features/admin-catalogue/components/product-form';
 import { StatusControls } from '@/features/admin-catalogue/components/status-controls';
@@ -62,6 +63,14 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
             hasVariants={product.variants.some((variant) => variant.isActive)}
           />
         </div>
+        {/* Published but with nothing on the shelf looks like a fault on the shop. */}
+        {product.status === 'PUBLISHED' &&
+          !product.variants.some((variant) => variant.isActive && variant.stockQuantity > 0) && (
+            <Alert tone="info" className="mt-4">
+              This product is on the shop with no stock, so it shows as sold out. Add stock with
+              “Adjust” under Sizes and stock.
+            </Alert>
+          )}
       </div>
 
       <section>
@@ -76,7 +85,13 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         colors={colors}
       />
 
-      <ImageManager productId={product.id} images={product.images} />
+      <ImageManager
+        productId={product.id}
+        images={product.images}
+        colors={[
+          ...new Map(product.variants.map((variant) => [variant.color.id, variant.color])).values(),
+        ]}
+      />
     </div>
   );
 }

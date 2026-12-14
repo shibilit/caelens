@@ -129,6 +129,104 @@ h2:not(.eyebrow):not(.caps) {
   }
 }
 
+/* The track-order page: a line that travels the four stages of an order. */
+@keyframes journey-line {
+  0% {
+    transform: scaleX(0);
+  }
+  72%,
+  92% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
+@keyframes journey-2 {
+  0%,
+  19%,
+  100% {
+    background-color: var(--color-caelens-bg);
+    border-color: var(--color-caelens-line);
+    color: var(--color-caelens-muted);
+  }
+  24%,
+  92% {
+    background-color: var(--color-caelens-ink);
+    border-color: var(--color-caelens-ink);
+    color: var(--color-caelens-light);
+  }
+}
+
+@keyframes journey-3 {
+  0%,
+  43%,
+  100% {
+    background-color: var(--color-caelens-bg);
+    border-color: var(--color-caelens-line);
+    color: var(--color-caelens-muted);
+  }
+  48%,
+  92% {
+    background-color: var(--color-caelens-ink);
+    border-color: var(--color-caelens-ink);
+    color: var(--color-caelens-light);
+  }
+}
+
+@keyframes journey-4 {
+  0%,
+  67%,
+  100% {
+    background-color: var(--color-caelens-bg);
+    border-color: var(--color-caelens-line);
+    color: var(--color-caelens-muted);
+  }
+  72%,
+  92% {
+    background-color: var(--color-caelens-ink);
+    border-color: var(--color-caelens-ink);
+    color: var(--color-caelens-light);
+  }
+}
+
+/* An order's progress: the line draws down to where the order is, each stage
+   appears as the line reaches it, and the current one gives off a slow ring. */
+@keyframes timeline-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes timeline-arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes timeline-pulse {
+  from {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+/* The notice at the top of the screen. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
 @keyframes ring-spin {
   from {
     transform: rotate(0deg);
@@ -236,6 +334,7 @@ body {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

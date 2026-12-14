@@ -65,6 +65,16 @@ export class UpsertShippingZoneDto {
   @Max(10_000_000)
   codFeePaise?: number;
 
+  @ApiPropertyOptional({
+    description: 'Paise. Orders worth more than this cannot be paid in cash. Omit for no limit.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(1_000_000_000)
+  codMaxPaise?: number | null;
+
   @ApiPropertyOptional({ default: 3 })
   @IsOptional()
   @Type(() => Number)
@@ -80,6 +90,32 @@ export class UpsertShippingZoneDto {
   @Min(0)
   @Max(90)
   maxDays?: number;
+
+  @ApiPropertyOptional({
+    description: 'Paise added for express delivery. Omit or null where express is not offered.',
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(10_000_000)
+  expressExtraPaise?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(90)
+  expressMinDays?: number | null;
+
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(90)
+  expressMaxDays?: number | null;
 
   @ApiPropertyOptional({
     description: 'The catch-all for PIN codes no other zone claims. Only one zone may be it.',

@@ -22,8 +22,10 @@ export interface AdminVariant {
   /** Paise. */
   price: number;
   inStock: boolean;
-  /** The real count. The storefront only ever sees `inStock`. */
+  /** The real count. The storefront sees it only once few are left. */
   stockQuantity: number;
+  /** People who asked to be told when it is back. */
+  waiting: number;
   lowStockThreshold: number;
   isActive: boolean;
   color: { id: string; name: string; slug: string; hexCode: string };
@@ -35,6 +37,7 @@ export interface AdminProductImage {
   altText: string;
   position: number;
   isPrimary: boolean;
+  colorSlug: string | null;
 }
 
 export interface AdminProductDetail {

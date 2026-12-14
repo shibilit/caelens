@@ -23,6 +23,56 @@ function line(unitPricePaise: number, quantity: number) {
   return { unitPricePaise, quantity };
 }
 
+describe('express delivery', () => {
+  const WITH_EXPRESS = { ...FREE_OVER_2000, expressExtraPaise: 7900 };
+
+  it('adds the extra to the standard charge', () => {
+    const totals = calculateTotals({
+      lines: [line(150000, 1)],
+      delivery: WITH_EXPRESS,
+      isCashOnDelivery: false,
+      isExpress: true,
+    });
+
+    expect(totals.shippingPaise).toBe(4900 + 7900);
+    expect(totals.totalPaise).toBe(150000 + 4900 + 7900);
+  });
+
+  it('is still paid for when standard delivery would be free', () => {
+    const totals = calculateTotals({
+      lines: [line(250000, 1)],
+      delivery: WITH_EXPRESS,
+      isCashOnDelivery: false,
+      isExpress: true,
+    });
+
+    expect(totals.shippingPaise).toBe(7900);
+    expect(totals.freeShippingApplied).toBe(false);
+  });
+
+  it('costs nothing unless it was asked for', () => {
+    const totals = calculateTotals({
+      lines: [line(250000, 1)],
+      delivery: WITH_EXPRESS,
+      isCashOnDelivery: false,
+    });
+
+    expect(totals.shippingPaise).toBe(0);
+    expect(totals.freeShippingApplied).toBe(true);
+  });
+
+  it('charges nothing for an empty bag', () => {
+    const totals = calculateTotals({
+      lines: [],
+      delivery: WITH_EXPRESS,
+      isCashOnDelivery: false,
+      isExpress: true,
+    });
+
+    expect(totals.totalPaise).toBe(0);
+  });
+});
+
 describe('order arithmetic', () => {
   describe('lines', () => {
     it('multiplies before it adds, so rounding never creeps in', () => {

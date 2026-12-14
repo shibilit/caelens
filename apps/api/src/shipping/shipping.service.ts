@@ -23,8 +23,28 @@ export interface DeliveryQuote {
   freeAbovePaise: number | null;
   codAvailable: boolean;
   codFeePaise: number;
+  /** Null where cash on delivery has no upper limit. */
+  codMaxPaise: number | null;
   minDays: number;
   maxDays: number;
+  /** Null where express is not offered. */
+  express: ExpressTerms | null;
+}
+
+export interface ExpressTerms {
+  /** Paise, on top of the standard charge. */
+  extraPaise: number;
+  minDays: number;
+  maxDays: number;
+}
+
+/** A zone's express terms, which the database holds as all three or none. */
+function expressOf(zone: ShippingZone): ExpressTerms | null {
+  const { expressExtraPaise, expressMinDays, expressMaxDays } = zone;
+
+  return expressExtraPaise !== null && expressMinDays !== null && expressMaxDays !== null
+    ? { extraPaise: expressExtraPaise, minDays: expressMinDays, maxDays: expressMaxDays }
+    : null;
 }
 
 const UNSERVICEABLE: DeliveryQuote = {
@@ -35,8 +55,10 @@ const UNSERVICEABLE: DeliveryQuote = {
   freeAbovePaise: null,
   codAvailable: false,
   codFeePaise: 0,
+  codMaxPaise: null,
   minDays: 0,
   maxDays: 0,
+  express: null,
 };
 
 /**
@@ -92,8 +114,10 @@ export class ShippingService {
       freeAbovePaise: best.freeAbovePaise,
       codAvailable: best.codAvailable,
       codFeePaise: best.codFeePaise,
+      codMaxPaise: best.codMaxPaise,
       minDays: best.minDays,
       maxDays: best.maxDays,
+      express: expressOf(best),
     };
   }
 
@@ -117,8 +141,10 @@ export class ShippingService {
       freeAbovePaise: zone.freeAbovePaise,
       codAvailable: zone.codAvailable,
       codFeePaise: zone.codFeePaise,
+      codMaxPaise: zone.codMaxPaise,
       minDays: zone.minDays,
       maxDays: zone.maxDays,
+      express: expressOf(zone),
       isDefault: zone.isDefault,
     }));
   }
@@ -244,6 +270,33 @@ export class ShippingService {
     if (maxDays < minDays) {
       throw new BadRequestException('The latest delivery day cannot come before the earliest.');
     }
+
+    if (dto.expressExtraPaise === undefined || dto.expressExtraPaise === null) return;
+
+    const { expressMinDays, expressMaxDays } = dto;
+
+    if (typeof expressMinDays !== 'number' || typeof expressMaxDays !== 'number') {
+      throw new BadRequestException('Say how many days express delivery takes.');
+    }
+
+    if (expressMaxDays < expressMinDays) {
+      throw new BadRequestException('The latest express day cannot come before the earliest.');
+    }
+
+    if (expressMaxDays > maxDays) {
+      throw new BadRequestException('Express delivery cannot be slower than standard delivery.');
+    }
+  }
+
+  /** No express charge means no express at all, so its day counts go too. */
+  private expressFields(dto: UpsertShippingZoneDto) {
+    const offered = dto.expressExtraPaise !== undefined && dto.expressExtraPaise !== null;
+
+    return {
+      expressExtraPaise: offered ? dto.expressExtraPaise : null,
+      expressMinDays: offered ? (dto.expressMinDays ?? null) : null,
+      expressMaxDays: offered ? (dto.expressMaxDays ?? null) : null,
+    };
   }
 
   private writableFields(dto: UpsertShippingZoneDto) {
@@ -258,8 +311,10 @@ export class ShippingService {
       freeAbovePaise: dto.freeAbovePaise ?? null,
       codAvailable: dto.codAvailable ?? true,
       codFeePaise: dto.codFeePaise ?? 0,
+      codMaxPaise: dto.codMaxPaise ?? null,
       minDays: dto.minDays ?? 3,
       maxDays: dto.maxDays ?? 7,
+      ...this.expressFields(dto),
       isDefault: dto.isDefault ?? false,
       isActive: dto.isActive ?? true,
     };

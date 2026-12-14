@@ -1,11 +1,14 @@
 'use client';
 
+import { markFields } from '@/components/ui/field-errors';
 import { publicApiUrl } from '@/lib/env';
+import { readErrors } from '@/lib/form-errors';
 import type {
   Address,
   AddressInput,
   CartLinePayload,
   CheckoutQuote,
+  DeliverySpeed,
   Order,
   PaymentMethod,
   QuoteAdjustment,
@@ -48,15 +51,14 @@ async function call<T>(path: string, init: RequestInit & { json?: unknown } = {}
   if (!response.ok) {
     const body = (payload ?? {}) as {
       message?: string | string[];
+      details?: unknown;
       adjustments?: QuoteAdjustment[];
     };
+    const { fields, message } = readErrors(body.message, body.details);
+    if (Object.keys(fields).length > 0) markFields(fields);
 
     throw new CheckoutError(
-      // Validation failures arrive as an array of messages; the first is the
-      // one worth putting in front of a shopper.
-      Array.isArray(body.message)
-        ? (body.message[0] ?? 'Something went wrong.')
-        : (body.message ?? `Request failed with status ${response.status}`),
+      message ?? 'Something went wrong. Please try again.',
       response.status,
       body.adjustments,
     );
@@ -70,6 +72,7 @@ export async function quoteCheckout(input: {
   postalCode?: string;
   paymentMethod?: PaymentMethod;
   couponCode?: string;
+  deliverySpeed?: DeliverySpeed;
 }): Promise<CheckoutQuote> {
   return call<CheckoutQuote>('/checkout/quote', { method: 'POST', json: input });
 }
@@ -77,6 +80,7 @@ export async function quoteCheckout(input: {
 export async function placeOrder(input: {
   items: CartLinePayload[];
   paymentMethod: PaymentMethod;
+  deliverySpeed?: DeliverySpeed;
   addressId?: string;
   address?: AddressInput;
   contactEmail: string;
@@ -167,6 +171,16 @@ export async function requestReturn(
     method: 'POST',
     json: input,
   });
+}
+
+/** One of the signed-in customer's orders, as it stands now. */
+export async function fetchOrder(orderNumber: string): Promise<Order> {
+  return call<Order>(`/orders/${encodeURIComponent(orderNumber)}`, { cache: 'no-store' });
+}
+
+/** A guest's order from the token in their link, as it stands now. */
+export async function fetchTrackedOrder(token: string): Promise<Order> {
+  return call<Order>(`/orders/tracked?token=${encodeURIComponent(token)}`, { cache: 'no-store' });
 }
 
 export async function trackOrder(orderNumber: string, contactEmail: string): Promise<Order> {

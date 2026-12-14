@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { looksLikeEmail, markFields, summarise } from '@/components/ui/field-errors';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -16,9 +17,18 @@ export function ForgotPasswordForm() {
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setPending(true);
 
     const email = String(new FormData(event.currentTarget).get('email') ?? '');
+
+    const problems = {
+      email: !looksLikeEmail(email.trim()) && 'Please enter your email address.',
+    };
+    if (!markFields(problems)) {
+      setError(summarise(problems));
+      return;
+    }
+
+    setPending(true);
 
     try {
       await authRequest<{ message: string }>('/auth/forgot-password', { email });
@@ -47,7 +57,7 @@ export function ForgotPasswordForm() {
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {error && <Alert tone="error">{error}</Alert>}
 
-      <Field label="Email" hint="We will send a reset link to this address.">
+      <Field label="Email" name="email" hint="We will send a reset link to this address.">
         {({ inputId, describedBy }) => (
           <Input
             id={inputId}

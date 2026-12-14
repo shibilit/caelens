@@ -231,7 +231,11 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
               {/* --- Approve ----------------------------------------------- */}
               {open === `approve-${request.id}` && (
                 <div className="mt-4 flex items-end gap-3">
-                  <Field label="Refund (₹)" hint="What the customer will be given back.">
+                  <Field
+                    label="Refund (₹)"
+                    name="approvedRefundPaise"
+                    hint="What the customer will be given back."
+                  >
                     {({ inputId, describedBy }) => (
                       <Input
                         id={inputId}
@@ -272,7 +276,7 @@ export function ReturnsBoard({ returns }: { returns: ReturnRequest[] }) {
               {/* --- Decline ----------------------------------------------- */}
               {open === `reject-${request.id}` && (
                 <div className="mt-4 flex items-end gap-3">
-                  <Field label="Why?" hint="The customer sees this.">
+                  <Field label="Why?" name="reason" hint="The customer sees this.">
                     {({ inputId, describedBy }) => (
                       <Input
                         id={inputId}

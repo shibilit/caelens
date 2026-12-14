@@ -2,11 +2,13 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { ProductStatus } from '@caelens/database';
 import { Transform, Type } from 'class-transformer';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsEnum,
   IsHexColor,
   IsIn,
+  IsEmail,
   IsInt,
   IsOptional,
   IsString,
@@ -15,6 +17,9 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
+  ValidateIf,
+  ValidateNested,
 } from 'class-validator';
 
 /** Lower-case, hyphenated, no leading or trailing hyphen. */
@@ -211,6 +216,7 @@ export class ColorDto {
 export class UpsertProductDto {
   @ApiProperty()
   @IsString()
+  @MinLength(2)
   @MaxLength(200)
   name!: string;
 
@@ -239,7 +245,8 @@ export class UpsertProductDto {
   @ApiProperty({ description: 'Price in paise.' })
   @Type(() => Number)
   @IsInt()
-  @Min(0)
+  // Zero is a slip of the keyboard, not a price.
+  @Min(100)
   basePrice!: number;
 
   @ApiPropertyOptional({ description: 'Was-price in paise. Must exceed basePrice.' })
@@ -274,6 +281,36 @@ export class UpsertProductDto {
 
 // ---------------------------------------------------------------------------
 // Variants
+/** A colour and size made along with its product, with what is on the shelf. */
+export class NewVariantDto {
+  @ApiProperty()
+  @IsUUID()
+  colorId!: string;
+
+  @ApiProperty({ example: 'M' })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(20)
+  size!: string;
+
+  @ApiProperty({ description: 'Pieces in stock to begin with.' })
+  @Type(() => Number)
+  @IsInt()
+  @Min(0)
+  @Max(100_000)
+  stock!: number;
+}
+
+export class CreateProductDto extends UpsertProductDto {
+  @ApiPropertyOptional({ type: [NewVariantDto] })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(120)
+  @ValidateNested({ each: true })
+  @Type(() => NewVariantDto)
+  variants?: NewVariantDto[];
+}
+
 // ---------------------------------------------------------------------------
 
 export class UpsertVariantDto {
@@ -345,6 +382,11 @@ export class CreateProductImageDto {
 }
 
 export class UpdateProductImageDto {
+  @ApiPropertyOptional({ nullable: true, description: 'Null ties it to no colour.' })
+  @ValidateIf((_object, value) => value !== null && value !== undefined)
+  @IsUUID()
+  colorId?: string | null;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
@@ -362,4 +404,15 @@ export class UpdateProductImageDto {
   @IsOptional()
   @IsBoolean()
   isPrimary?: boolean;
+}
+
+export class StockAlertDto {
+  @ApiProperty()
+  @IsUUID()
+  variantId!: string;
+
+  @ApiProperty({ description: 'Where to say it is back.' })
+  @IsEmail({}, { message: 'Enter a valid email address' })
+  @MaxLength(320)
+  email!: string;
 }

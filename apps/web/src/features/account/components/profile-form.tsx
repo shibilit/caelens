@@ -4,13 +4,12 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { markFields } from '@/components/ui/field-errors';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { AuthRequestError, authRequest } from '@/features/auth/client';
 import type { SessionUser } from '@/features/auth/session';
-
-const FIELDS = ['firstName', 'lastName', 'phone'] as const;
 
 /** The API's rule for a mobile number: ten digits from 6–9, optionally +91. */
 const INDIAN_MOBILE = /^(?:\+?91[- ]?)?[6-9][0-9]{9}$/;
@@ -21,12 +20,10 @@ export function ProfileForm({ user }: { user: SessionUser }) {
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string | undefined>>({});
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setFieldErrors({});
     setSaved(false);
 
     const data = new FormData(event.currentTarget);
@@ -38,7 +35,8 @@ export function ProfileForm({ user }: { user: SessionUser }) {
 
     // The API checks this too; here it can sit under the field it is about.
     if (body.phone.trim() && !INDIAN_MOBILE.test(body.phone.trim())) {
-      setFieldErrors({ phone: 'Enter a ten-digit Indian mobile number' });
+      markFields({ phone: 'Please enter a 10-digit mobile number.' });
+      setError('Please enter a 10-digit mobile number.');
       return;
     }
 
@@ -49,20 +47,12 @@ export function ProfileForm({ user }: { user: SessionUser }) {
       // The header and account page read the name on the server.
       router.refresh();
     } catch (err) {
-      if (err instanceof AuthRequestError) {
-        // Messages the API ties to one of these fields go under it; anything
-        // else, including form-wide ones, goes in the alert.
-        const fields = Object.fromEntries(
-          FIELDS.flatMap((field) => {
-            const message = err.fieldErrors?.[field]?.[0];
-            return message ? [[field, message]] : [];
-          }),
-        );
-        setFieldErrors(fields);
-        setError(Object.keys(fields).length ? null : err.message);
-      } else {
-        setError('Could not reach the server. Please try again.');
-      }
+      // The boxes the server objected to are already marked.
+      setError(
+        err instanceof AuthRequestError
+          ? err.message
+          : 'Could not reach the server. Please try again.',
+      );
     } finally {
       setPending(false);
     }
@@ -74,7 +64,7 @@ export function ProfileForm({ user }: { user: SessionUser }) {
       {saved && <Alert tone="success">Your details are saved.</Alert>}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="First name" error={fieldErrors.firstName}>
+        <Field label="First name" name="firstName">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -87,7 +77,7 @@ export function ProfileForm({ user }: { user: SessionUser }) {
           )}
         </Field>
 
-        <Field label="Last name" error={fieldErrors.lastName}>
+        <Field label="Last name" name="lastName">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -104,7 +94,7 @@ export function ProfileForm({ user }: { user: SessionUser }) {
       <Field
         label="Mobile number"
         hint="Ten digits. Optional; your addresses keep their own number for delivery."
-        error={fieldErrors.phone}
+        name="phone"
       >
         {({ inputId, describedBy }) => (
           <Input
@@ -116,7 +106,6 @@ export function ProfileForm({ user }: { user: SessionUser }) {
             maxLength={16}
             defaultValue={user.phone ?? ''}
             aria-describedby={describedBy}
-            invalid={Boolean(fieldErrors.phone)}
           />
         )}
       </Field>

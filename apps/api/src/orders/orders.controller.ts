@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { Throttle } from '@nestjs/throttler';
 import type { Request } from 'express';
@@ -21,7 +22,22 @@ import { OrdersService } from './orders.service';
 @ApiTags('checkout')
 @Controller('checkout')
 export class CheckoutController {
-  constructor(private readonly checkout: CheckoutService) {}
+  constructor(
+    private readonly checkout: CheckoutService,
+    private readonly config: ConfigService,
+  ) {}
+
+  /** True once the payment provider's keys are in place. */
+  private get onlinePayments(): boolean {
+    return Boolean(this.config.get('RAZORPAY_KEY_ID') && this.config.get('RAZORPAY_KEY_SECRET'));
+  }
+
+  @Public()
+  @Get('options')
+  @ApiOperation({ summary: 'What checkout can offer at the moment' })
+  options() {
+    return { onlinePayments: this.onlinePayments };
+  }
 
   /**
    * Prices a bag.
@@ -35,11 +51,14 @@ export class CheckoutController {
   @ApiOperation({ summary: 'Price a bag, with delivery and any changes to it' })
   @ApiOkResponse({ type: CheckoutQuoteDto })
   async quote(@Body() dto: CheckoutQuoteRequestDto): Promise<CheckoutQuoteDto> {
-    return this.checkout.quote(dto.items, {
+    const quote = await this.checkout.quote(dto.items, {
       postalCode: dto.postalCode,
       paymentMethod: dto.paymentMethod,
       couponCode: dto.couponCode,
+      deliverySpeed: dto.deliverySpeed,
     });
+
+    return { ...quote, onlinePayments: this.onlinePayments };
   }
 }
 

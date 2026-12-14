@@ -18,7 +18,7 @@ export default function PrivacyPolicyPage() {
   const officer = BUSINESS.grievanceOfficer;
 
   return (
-    <InfoPage eyebrow="Legal" title="Privacy policy" lastUpdated="2026-12-12" isPolicy>
+    <InfoPage eyebrow="Legal" title="Privacy policy" lastUpdated="2026-12-15" isPolicy>
       <InfoSection title="Who we are">
         <p>
           This shop is run by {orPending(BUSINESS.legalName, 'legal name')}. Questions about your
@@ -40,6 +40,10 @@ export default function PrivacyPolicyPage() {
             <strong className="text-white">If you sign up for the newsletter:</strong> your email
             address, when you confirmed it, and which newsletters we sent you. We email a link first
             and add you only once you follow it.
+          </li>
+          <li>
+            <strong className="text-white">If you ask to be told a size is back:</strong> your email
+            address and the size you asked about. We email you once, and use it for nothing else.
           </li>
           <li>
             <strong className="text-white">About your orders:</strong> what you bought, what you

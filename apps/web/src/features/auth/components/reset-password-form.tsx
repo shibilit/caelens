@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { markFields, summarise } from '@/components/ui/field-errors';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -23,8 +24,14 @@ export function ResetPasswordForm({ token }: { token: string }) {
     const password = String(data.get('password') ?? '');
     const confirm = String(data.get('confirm') ?? '');
 
-    if (password !== confirm) {
-      setError('The two passwords do not match.');
+    const problems = {
+      password:
+        password.length < MIN_PASSWORD_LENGTH &&
+        `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+      confirm: password !== confirm && 'The two passwords do not match.',
+    };
+    if (!markFields(problems)) {
+      setError(summarise(problems));
       return;
     }
 
@@ -64,7 +71,11 @@ export function ResetPasswordForm({ token }: { token: string }) {
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {error && <Alert tone="error">{error}</Alert>}
 
-      <Field label="New password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
+      <Field
+        label="New password"
+        name="password"
+        hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+      >
         {({ inputId, describedBy }) => (
           <Input
             id={inputId}
@@ -79,7 +90,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
         )}
       </Field>
 
-      <Field label="Confirm new password">
+      <Field label="Confirm new password" name="confirm">
         {({ inputId }) => (
           <Input
             id={inputId}

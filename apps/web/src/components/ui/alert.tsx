@@ -1,6 +1,9 @@
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
-import type { ReactNode } from 'react';
+'use client';
 
+import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { useEffect, useRef, type ReactNode } from 'react';
+
+import { showToast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
 
 type Tone = 'error' | 'success' | 'info';
@@ -17,6 +20,8 @@ const TONES: Record<Tone, { wrapper: string; Icon: typeof Info }> = {
 /**
  * Status message. Errors and successes are announced to assistive technology
  * as they appear, so a failed submit is not silent for screen-reader users.
+ * An error also shows briefly at the top of the screen, where it cannot be
+ * missed by somebody scrolled down at the button they just pressed.
  */
 export function Alert({
   tone = 'info',
@@ -28,6 +33,19 @@ export function Alert({
   className?: string;
 }) {
   const { wrapper, Icon } = TONES[tone];
+  const body = useRef<HTMLDivElement>(null);
+  const announced = useRef('');
+
+  useEffect(() => {
+    if (tone !== 'error') return;
+
+    const text = body.current?.innerText.trim() ?? '';
+    // Once per message, not once per re-render of the form around it.
+    if (!text || text === announced.current) return;
+
+    announced.current = text;
+    showToast(text);
+  });
 
   return (
     <div
@@ -39,7 +57,9 @@ export function Alert({
       )}
     >
       <Icon className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <div className="min-w-0">{children}</div>
+      <div ref={body} className="min-w-0 whitespace-pre-line">
+        {children}
+      </div>
     </div>
   );
 }

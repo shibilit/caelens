@@ -20,6 +20,8 @@ export interface DeliveryTerms {
   freeAbovePaise: number | null;
   /** Paise. Added when paying cash on delivery. */
   codFeePaise: number;
+  /** Paise. Added for express delivery. Absent or null where it is not offered. */
+  expressExtraPaise?: number | null;
 }
 
 export interface OrderTotals {
@@ -56,12 +58,14 @@ export function calculateTotals({
   lines,
   delivery,
   isCashOnDelivery,
+  isExpress = false,
   discountPaise = 0,
   taxPaise = 0,
 }: {
   lines: readonly PricedLine[];
   delivery: DeliveryTerms;
   isCashOnDelivery: boolean;
+  isExpress?: boolean;
   discountPaise?: number;
   taxPaise?: number;
 }): OrderTotals {
@@ -74,13 +78,16 @@ export function calculateTotals({
   // The threshold is read against the subtotal before the discount. Using the
   // discounted figure would mean a coupon could silently take delivery away,
   // which is a second discount nobody agreed to.
-  const freeShippingApplied =
+  const standardIsFree =
     delivery.freeAbovePaise !== null && subtotalPaise >= delivery.freeAbovePaise;
 
   // An empty basket is not an order, but it must not be quoted a delivery fee
   // either — a shopper landing on an empty checkout should see zero, not ₹49.
-  const shippingPaise =
-    lines.length === 0 || freeShippingApplied ? 0 : Math.max(0, delivery.feePaise);
+  const standardPaise = standardIsFree ? 0 : Math.max(0, delivery.feePaise);
+  // Free delivery covers the standard service. Express is still paid for.
+  const expressPaise = isExpress ? Math.max(0, delivery.expressExtraPaise ?? 0) : 0;
+  const shippingPaise = lines.length === 0 ? 0 : standardPaise + expressPaise;
+  const freeShippingApplied = standardIsFree && shippingPaise === 0;
 
   const codFeePaise = isCashOnDelivery && lines.length > 0 ? Math.max(0, delivery.codFeePaise) : 0;
 
@@ -95,6 +102,22 @@ export function calculateTotals({
     totalPaise: subtotalPaise - discount + shippingPaise + codFeePaise + tax,
     freeShippingApplied,
   };
+}
+
+/**
+ * Whether an order this size may be paid in cash. Judged on what the goods
+ * cost after any discount, so neither delivery nor the cash charge itself can
+ * tip an order over the limit.
+ */
+export function withinCashLimit(
+  totals: Pick<OrderTotals, 'subtotalPaise' | 'discountPaise'>,
+  codMaxPaise: number | null | undefined,
+): boolean {
+  return (
+    codMaxPaise === null ||
+    codMaxPaise === undefined ||
+    totals.subtotalPaise - totals.discountPaise <= codMaxPaise
+  );
 }
 
 /**

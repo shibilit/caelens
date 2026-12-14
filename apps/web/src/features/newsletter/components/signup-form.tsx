@@ -64,7 +64,7 @@ export function NewsletterSignup() {
           placeholder="you@example.com"
           aria-invalid={error ? true : undefined}
           aria-describedby={error ? 'newsletter-error' : undefined}
-          className="border-caelens-ink/40 focus:border-caelens-ink placeholder:text-caelens-muted w-full flex-1 border-b bg-transparent px-1 py-3 text-sm focus:outline-none focus-visible:border-b-2"
+          className="border-caelens-ink/40 focus:border-caelens-ink placeholder:text-caelens-muted w-full flex-1 border-b bg-transparent px-1 py-3 text-sm focus:outline-none focus-visible:border-b-2 aria-[invalid=true]:border-red-600"
         />
         <Button type="submit" disabled={pending} className="sm:shrink-0">
           {pending && <Spinner className="size-3.5" label="Sending" />}

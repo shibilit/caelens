@@ -79,7 +79,7 @@ describe('email templates', () => {
 
     expect(mail.text).toContain('₹6,019');
     expect(mail.text).toContain('Delivery: Free');
-    expect(mail.text).toContain('Cash handling: ₹39');
+    expect(mail.text).toContain('Cash on delivery charge: ₹39');
   });
 
   it('tells a COD customer what to pay at the door', () => {

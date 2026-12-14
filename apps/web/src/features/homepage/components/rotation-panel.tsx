@@ -123,7 +123,11 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
         </label>
 
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="Change every" hint="How long one campaign holds the homepage.">
+          <Field
+            label="Change every"
+            name="intervalCount"
+            hint="How long one campaign holds the homepage."
+          >
             {({ inputId, describedBy }) => (
               <div className="flex gap-3">
                 <Input
@@ -154,6 +158,7 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
 
           <Field
             label="Don't repeat within"
+            name="avoidRecentCount"
             hint="Past periods a campaign sits out. 0 allows the same one twice in a row."
           >
             {({ inputId, describedBy }) => (
@@ -169,7 +174,7 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
             )}
           </Field>
 
-          <Field label="How to choose" hint={chosen?.hint}>
+          <Field label="How to choose" name="strategy" hint={chosen?.hint}>
             {({ inputId, describedBy }) => (
               <Select
                 id={inputId}
@@ -188,6 +193,7 @@ export function RotationPanel({ settings }: { settings: RotationSettings | null 
 
           <Field
             label="Time zone"
+            name="timezone"
             hint="Where a day begins, for both rotation and scheduled windows."
           >
             {({ inputId, describedBy }) => (

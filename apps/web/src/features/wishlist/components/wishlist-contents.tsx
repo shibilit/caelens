@@ -42,7 +42,7 @@ export function WishlistContents() {
           <Link href={`/products/${item.slug}`} className="group block">
             <div className="bg-caelens-surface relative aspect-[3/4] overflow-hidden">
               <Image
-                src={item.imageUrl ?? demoPhoto(item.name, item.categorySlug)}
+                src={item.imageUrl ?? demoPhoto(item.name)}
                 alt=""
                 fill
                 sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"

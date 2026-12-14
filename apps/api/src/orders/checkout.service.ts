@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { PaymentMethod, ProductStatus } from '@caelens/database';
+import { DeliverySpeed, PaymentMethod, ProductStatus } from '@caelens/database';
 
 import { CouponsService } from '../coupons/coupons.service';
 import { PrismaService } from '../prisma/prisma.service';
@@ -7,10 +7,11 @@ import { ShippingService, type DeliveryQuote } from '../shipping/shipping.servic
 import type {
   CartLineDto,
   CheckoutQuoteDto,
+  DeliveryEstimateDto,
   QuoteAdjustmentDto,
   QuoteLineDto,
 } from './dto/order.dto';
-import { calculateTotals, subtotalOf, type DeliveryTerms } from './pricing';
+import { calculateTotals, subtotalOf, withinCashLimit, type DeliveryTerms } from './pricing';
 import { ReservationsService } from './reservations.service';
 
 /** Delivery terms when no PIN code has been given yet. */
@@ -20,6 +21,38 @@ export interface PricedCart {
   lines: QuoteLineDto[];
   adjustments: QuoteAdjustmentDto[];
   delivery: DeliveryQuote | null;
+}
+
+/** Both speeds priced for this bag, and which of them the totals are for. */
+function describeDelivery(
+  delivery: DeliveryQuote,
+  lines: QuoteLineDto[],
+  terms: DeliveryTerms,
+  isExpress: boolean,
+  cashAllowed: boolean,
+): DeliveryEstimateDto {
+  const charge = (express: boolean) =>
+    calculateTotals({ lines, delivery: terms, isCashOnDelivery: false, isExpress: express })
+      .shippingPaise;
+
+  const standard = { paise: charge(false), minDays: delivery.minDays, maxDays: delivery.maxDays };
+  const express = delivery.express
+    ? { paise: charge(true), minDays: delivery.express.minDays, maxDays: delivery.express.maxDays }
+    : null;
+  const chosen = isExpress && express ? express : standard;
+
+  return {
+    serviceable: delivery.serviceable,
+    zoneName: delivery.zoneName,
+    minDays: chosen.minDays,
+    maxDays: chosen.maxDays,
+    codAvailable: cashAllowed,
+    codFeePaise: delivery.codAvailable ? delivery.codFeePaise : 0,
+    codMaxPaise: delivery.codAvailable ? (delivery.codMaxPaise ?? null) : null,
+    speed: chosen === express ? DeliverySpeed.EXPRESS : DeliverySpeed.STANDARD,
+    standard,
+    express,
+  };
 }
 
 /**
@@ -46,7 +79,12 @@ export class CheckoutService {
   /** The whole checkout answer: lines, what changed, delivery and totals. */
   async quote(
     items: readonly CartLineDto[],
-    options: { postalCode?: string; paymentMethod?: PaymentMethod; couponCode?: string } = {},
+    options: {
+      postalCode?: string;
+      paymentMethod?: PaymentMethod;
+      couponCode?: string;
+      deliverySpeed?: DeliverySpeed;
+    } = {},
   ): Promise<CheckoutQuoteDto> {
     const priced = await this.price(items, options.postalCode);
     const isCashOnDelivery = options.paymentMethod === PaymentMethod.COD;
@@ -64,16 +102,28 @@ export class CheckoutService {
           feePaise: delivery.feePaise,
           freeAbovePaise: delivery.freeAbovePaise,
           codFeePaise: delivery.codFeePaise,
+          expressExtraPaise: delivery.express?.extraPaise ?? null,
         }
       : UNQUOTED;
+
+    // Asked for where it is not offered, it is quoted as standard.
+    const isExpress = options.deliverySpeed === DeliverySpeed.EXPRESS && Boolean(delivery?.express);
+
+    const discountPaise = coupon?.applied ? coupon.discountPaise : 0;
+    const cashAllowed =
+      (delivery?.codAvailable ?? false) &&
+      withinCashLimit(
+        { subtotalPaise: subtotalOf(priced.lines), discountPaise },
+        delivery?.codMaxPaise,
+      );
 
     const totals = calculateTotals({
       lines: priced.lines,
       delivery: terms,
-      // A zone that does not offer cash on delivery must not be charged its
-      // handling fee for choosing it.
-      isCashOnDelivery: isCashOnDelivery && (delivery?.codAvailable ?? false),
-      discountPaise: coupon?.applied ? coupon.discountPaise : 0,
+      // An order that cannot be paid in cash must not be charged for choosing to.
+      isCashOnDelivery: isCashOnDelivery && cashAllowed,
+      isExpress,
+      discountPaise,
     });
 
     return {
@@ -81,13 +131,7 @@ export class CheckoutService {
       adjustments: priced.adjustments,
       totals,
       delivery: delivery
-        ? {
-            serviceable: delivery.serviceable,
-            zoneName: delivery.zoneName,
-            minDays: delivery.minDays,
-            maxDays: delivery.maxDays,
-            codAvailable: delivery.codAvailable,
-          }
+        ? describeDelivery(delivery, priced.lines, terms, isExpress, cashAllowed)
         : null,
       coupon,
       canPlaceOrder:

@@ -263,6 +263,8 @@ export interface MailOrder {
   items: MailOrderLine[];
   subtotalPaise: number;
   shippingPaise: number;
+  /** The customer paid for the faster service, and is told it was recorded. */
+  isExpress?: boolean;
   codFeePaise: number;
   discountPaise: number;
   /** The coupon the discount came from, named beside it. */
@@ -292,9 +294,12 @@ function itemsTable(order: MailOrder): { text: string; html: string } {
 
   const totals: Array<[string, string]> = [
     ['Subtotal', rupees(order.subtotalPaise)],
-    ['Delivery', order.shippingPaise === 0 ? 'Free' : rupees(order.shippingPaise)],
+    [
+      order.isExpress ? 'Express delivery' : 'Delivery',
+      order.shippingPaise === 0 ? 'Free' : rupees(order.shippingPaise),
+    ],
     ...(order.codFeePaise > 0
-      ? [['Cash handling', rupees(order.codFeePaise)] as [string, string]]
+      ? [['Cash on delivery charge', rupees(order.codFeePaise)] as [string, string]]
       : []),
     ...(order.discountPaise > 0
       ? [
@@ -326,7 +331,7 @@ export function orderPlacedMail(order: MailOrder): RenderedMail {
 
   const paymentLine =
     order.paymentMethod === 'COD'
-      ? `Pay ${rupees(order.totalPaise)} in cash when it arrives.`
+      ? `Pay ${rupees(order.totalPaise)} in cash when it arrives. Please keep it ready and your phone switched on.`
       : order.isPaid
         ? 'Your payment has been received.'
         : 'Your order is waiting for payment — it will not be sent until it is paid.';
@@ -393,7 +398,12 @@ export function dispatchedMail(input: {
   courierName: string | null;
   trackingNumber: string | null;
   trackingUrl: string | null;
+  /** Paise still to be paid to the courier, on a cash order. */
+  codDuePaise?: number;
 }): RenderedMail {
+  const cashLine = input.codDuePaise
+    ? `Please keep ${rupees(input.codDuePaise)} ready in cash for the courier, and your phone switched on.`
+    : '';
   const tracking = input.trackingNumber
     ? `${input.courierName ? `${input.courierName} ` : ''}tracking number ${input.trackingNumber}`
     : null;
@@ -404,6 +414,7 @@ export function dispatchedMail(input: {
       `Order ${input.orderNumber} has been handed to the courier.`,
       tracking ? `${tracking[0]!.toUpperCase()}${tracking.slice(1)}.` : '',
       input.trackingUrl ? `Track it: ${input.trackingUrl}` : '',
+      cashLine,
       '',
       `Your order: ${input.orderUrl}`,
     ]
@@ -413,7 +424,36 @@ export function dispatchedMail(input: {
       'On its way',
       `<p>Order <strong>${escapeHtml(input.orderNumber)}</strong> has been handed to the courier.</p>
 ${tracking ? `<p>${escapeHtml(tracking)}</p>` : ''}
+${cashLine ? `<p><strong>${escapeHtml(cashLine)}</strong></p>` : ''}
 ${input.trackingUrl ? button(input.trackingUrl, 'Track the parcel') : button(input.orderUrl, 'View your order')}`,
+    ),
+  };
+}
+
+/** Sent once, to somebody who asked, when a sold-out size can be bought again. */
+export function stockBackMail(input: {
+  productName: string;
+  size: string;
+  colorName: string;
+  productUrl: string;
+}): RenderedMail {
+  const what = `${input.productName} (${input.colorName}, size ${input.size})`;
+
+  return {
+    subject: `Back in stock: ${input.productName}`,
+    text: [
+      `${what} is back in stock.`,
+      '',
+      `See it here: ${input.productUrl}`,
+      '',
+      'Stock is limited and is not held for you. We will not email you about this again.',
+    ].join('\n'),
+    html: frame(
+      'Back in stock',
+      `<p>${escapeHtml(what)} is back in stock.</p>
+${button(input.productUrl, 'See it')}
+<p style="${MUTED_TEXT}">Stock is limited and is not held for you. We will not email you about this again.</p>`,
+      'You are receiving this because you asked to be told when this was back.',
     ),
   };
 }

@@ -7,11 +7,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import {
+  DeliverySpeed,
   OrderEventKind,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
   Prisma,
+  ShipmentStatus,
 } from '@caelens/database';
 import { createHash, randomBytes } from 'node:crypto';
 
@@ -25,8 +27,8 @@ import { orderPlacedMail, type MailOrder } from '../mail/templates';
 import { PrismaService } from '../prisma/prisma.service';
 import { ShippingService } from '../shipping/shipping.service';
 import { CheckoutService } from './checkout.service';
-import type { OrderDto, OrderSummaryDto, PlaceOrderDto } from './dto/order.dto';
-import { calculateTotals, formatOrderNumber, subtotalOf } from './pricing';
+import type { OrderDto, OrderSummaryDto, OrderTrackingDto, PlaceOrderDto } from './dto/order.dto';
+import { calculateTotals, formatOrderNumber, subtotalOf, withinCashLimit } from './pricing';
 import { ReservationsService } from './reservations.service';
 import type { TxClient } from './tx';
 
@@ -59,9 +61,19 @@ const CUSTOMER_CANCELLABLE: readonly OrderStatus[] = [OrderStatus.PENDING, Order
 const ORDER_INCLUDE = {
   items: { orderBy: { createdAt: 'asc' } },
   events: { orderBy: { createdAt: 'asc' } },
+  dispatch: { select: { packedAt: true, dispatchedAt: true } },
+  // The latest parcel, with everything that has been recorded about it.
+  shipments: {
+    orderBy: { createdAt: 'desc' },
+    take: 1,
+    include: { events: { orderBy: { occurredAt: 'asc' } } },
+  },
 } satisfies Prisma.OrderInclude;
 
 type OrderWithDetail = Prisma.OrderGetPayload<{ include: typeof ORDER_INCLUDE }>;
+
+/** Cash orders one phone number may have on the way at once. */
+const DEFAULT_OPEN_CASH_ORDERS = 3;
 
 @Injectable()
 export class OrdersService {
@@ -136,6 +148,22 @@ export class OrdersService {
       );
     }
 
+    if (dto.paymentMethod === PaymentMethod.COD) {
+      await this.assertCashAllowed(
+        dto.contactEmail.trim().toLowerCase(),
+        normalisePhone(dto.contactPhone),
+      );
+    }
+
+    const isExpress = dto.deliverySpeed === DeliverySpeed.EXPRESS;
+
+    if (isExpress && !delivery.express) {
+      throw new BadRequestException(
+        'Express delivery is not available for this address. Please choose standard delivery.',
+      );
+    }
+
+    const estimate = isExpress && delivery.express ? delivery.express : delivery;
     const isCashOnDelivery = dto.paymentMethod === PaymentMethod.COD;
     const variantIds = [...new Set(dto.items.map((item) => item.variantId))];
 
@@ -191,10 +219,18 @@ export class OrdersService {
             feePaise: delivery.feePaise,
             freeAbovePaise: delivery.freeAbovePaise,
             codFeePaise: delivery.codFeePaise,
+            expressExtraPaise: delivery.express?.extraPaise ?? null,
           },
           isCashOnDelivery,
+          isExpress,
           discountPaise: coupon?.discountPaise ?? 0,
         });
+
+        if (isCashOnDelivery && !withinCashLimit(totals, delivery.codMaxPaise)) {
+          throw new BadRequestException(
+            'This order is above the limit for cash on delivery. Please pay online instead.',
+          );
+        }
 
         const orderNumber = await nextOrderNumber(tx);
         const token = userId ? null : randomBytes(24).toString('base64url');
@@ -230,8 +266,9 @@ export class OrdersService {
             shipState: destination.state,
             shipPostalCode: destination.postalCode,
 
-            estimatedMinDays: delivery.minDays,
-            estimatedMaxDays: delivery.maxDays,
+            deliverySpeed: isExpress ? DeliverySpeed.EXPRESS : DeliverySpeed.STANDARD,
+            estimatedMinDays: estimate.minDays,
+            estimatedMaxDays: estimate.maxDays,
 
             customerNote: dto.customerNote?.trim() || null,
             idempotencyKey: dto.idempotencyKey ?? null,
@@ -671,6 +708,42 @@ export class OrdersService {
   // -------------------------------------------------------------------------
 
   /** The order as the confirmation email needs it. */
+  /**
+   * The two checks that keep parcels from coming back unpaid.
+   *
+   * A customer whose parcel was returned before, or who already has several
+   * cash orders on the way, is asked to pay online. Both say the same thing:
+   * a different message would tell a stranger typing somebody's number what
+   * that person had ordered.
+   */
+  private async assertCashAllowed(email: string, phone: string): Promise<void> {
+    const limit = Number(this.config.get('COD_OPEN_ORDER_LIMIT') ?? DEFAULT_OPEN_CASH_ORDERS);
+
+    const [returned, open] = await Promise.all([
+      this.prisma.order.count({
+        where: {
+          OR: [{ contactEmail: email }, { contactPhone: phone }],
+          shipments: { some: { status: ShipmentStatus.RTO } },
+        },
+      }),
+      this.prisma.order.count({
+        where: {
+          contactPhone: phone,
+          paymentMethod: PaymentMethod.COD,
+          status: {
+            in: [OrderStatus.CONFIRMED, OrderStatus.PROCESSING, OrderStatus.DISPATCHED],
+          },
+        },
+      }),
+    ]);
+
+    if (returned > 0 || open >= limit) {
+      throw new BadRequestException(
+        'Cash on delivery is not available for this order. Please pay online instead.',
+      );
+    }
+  }
+
   private mailOrder(order: OrderWithDetail, trackingToken: string | null): MailOrder {
     return {
       orderNumber: order.orderNumber,
@@ -686,6 +759,7 @@ export class OrdersService {
       })),
       subtotalPaise: order.subtotalPaise,
       shippingPaise: order.shippingPaise,
+      isExpress: order.deliverySpeed === DeliverySpeed.EXPRESS,
       codFeePaise: order.codFeePaise,
       discountPaise: order.discountPaise,
       couponCode: order.couponCode,
@@ -803,6 +877,7 @@ function toOrderDto(order: OrderWithDetail): OrderDto {
     status: order.status,
     paymentStatus: order.paymentStatus,
     paymentMethod: order.paymentMethod,
+    deliverySpeed: order.deliverySpeed,
     contactEmail: order.contactEmail,
     contactPhone: order.contactPhone,
     couponCode: order.couponCode,
@@ -855,10 +930,33 @@ function toOrderDto(order: OrderWithDetail): OrderDto {
         message: event.message,
         createdAt: event.createdAt.toISOString(),
       })),
+    tracking: toTracking(order),
     placedAt: order.placedAt.toISOString(),
     confirmedAt: order.confirmedAt?.toISOString() ?? null,
     cancelledAt: order.cancelledAt?.toISOString() ?? null,
     isCancellable: CUSTOMER_CANCELLABLE.includes(order.status),
+  };
+}
+
+function toTracking(order: OrderWithDetail): OrderTrackingDto {
+  const shipment = order.shipments?.[0];
+  const when = (date: Date | null | undefined) => date?.toISOString() ?? null;
+
+  return {
+    packedAt: when(order.dispatch?.packedAt),
+    shippedAt: when(shipment?.shippedAt ?? order.dispatch?.dispatchedAt),
+    deliveredAt: when(shipment?.deliveredAt),
+    expectedAt: when(shipment?.expectedAt),
+    courierName: shipment?.courierName ?? null,
+    trackingNumber: shipment?.trackingNumber ?? null,
+    trackingUrl: shipment?.trackingUrl ?? null,
+    updates: (shipment?.events ?? []).map((event) => ({
+      id: event.id,
+      status: event.status,
+      description: event.description,
+      location: event.location,
+      occurredAt: event.occurredAt.toISOString(),
+    })),
   };
 }
 

@@ -1,6 +1,7 @@
 'use client';
 
 import { publicApiUrl } from '@/lib/env';
+import { readErrors } from '@/lib/form-errors';
 
 /** An error with the message the API wrote for a person. */
 export class NewsletterError extends Error {
@@ -23,8 +24,10 @@ export async function newsletterPost(path: string, body: unknown): Promise<strin
 
   const payload = (await response.json().catch(() => null)) as {
     message?: string | string[];
+    details?: unknown;
   } | null;
-  const message = Array.isArray(payload?.message) ? payload.message[0] : payload?.message;
+  // Success answers with a sentence; a refusal may answer with several checks.
+  const { message } = readErrors(payload?.message, payload?.details);
 
   if (!response.ok) {
     throw new NewsletterError(

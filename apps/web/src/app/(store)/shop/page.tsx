@@ -66,7 +66,10 @@ export default async function ShopPage({ searchParams }: { searchParams: Promise
       </Suspense>
 
       <div className="mx-auto w-full max-w-[1600px] px-3 lg:px-12">
-        <ProductGrid products={products.items} />
+        <ProductGrid
+          products={products.items}
+          emptyMessage={query.q ? `Nothing found for “${query.q}”.` : undefined}
+        />
         <Pagination
           meta={products.meta}
           buildHref={(page) => `/shop${buildProductQuery({ ...query, page })}`}

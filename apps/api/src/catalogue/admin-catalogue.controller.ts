@@ -30,6 +30,7 @@ import {
   UpdateProductImageDto,
   UpsertCategoryDto,
   UpsertColorDto,
+  CreateProductDto,
   UpsertProductDto,
   UpsertVariantDto,
 } from './dto/catalogue.dto';
@@ -186,7 +187,7 @@ export class AdminCatalogueController {
   @Post('products')
   @ApiOperation({ summary: 'Create a product' })
   async createProduct(
-    @Body() dto: UpsertProductDto,
+    @Body() dto: CreateProductDto,
     @CurrentUser() user: AuthenticatedUser,
     @Req() request: Request,
   ) {

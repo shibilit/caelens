@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 import type { PreviewPiece } from '@/features/catalogue/collection-preview';
 import type { CategorySummary } from '@/features/catalogue/types';
-import { demoPhoto } from '@/lib/demo-photos';
+import { categoryPhoto } from '@/lib/demo-photos';
 
 /**
  * A collection, shown by the first piece in it: a tall frame with its name
@@ -26,7 +26,7 @@ export function CollectionCard({
     <Link href={`/collections/${category.slug}`} className="group block">
       <div className="bg-caelens-surface relative aspect-[2/3] overflow-hidden">
         <Image
-          src={lead?.imageUrl ?? demoPhoto(category.name, category.slug)}
+          src={lead?.imageUrl ?? categoryPhoto(category.slug)}
           alt=""
           fill
           sizes="(max-width: 1280px) 50vw, 25vw"

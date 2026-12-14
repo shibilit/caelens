@@ -131,7 +131,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
           <h3 className="text-caelens-muted text-xs tracking-wide">Cash collected</h3>
 
           <div className="flex items-end gap-3">
-            <Field label="Amount in rupees">
+            <Field label="Amount in rupees" name="amountPaise">
               {({ inputId }) => (
                 <Input
                   id={inputId}
@@ -180,7 +180,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
         <h3 className="text-caelens-muted text-xs tracking-wide">Add a note</h3>
 
         <div className="flex items-end gap-3">
-          <Field label="Staff note" hint="Only the dashboard sees this.">
+          <Field label="Staff note" name="message" hint="Only the dashboard sees this.">
             {({ inputId, describedBy }) => (
               <Input
                 id={inputId}
@@ -220,7 +220,7 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
           <p className="text-caelens-muted text-xs">{CONSEQUENCES.CANCELLED}</p>
 
           <div className="flex items-end gap-3">
-            <Field label="Reason" hint="Shown to the customer.">
+            <Field label="Reason" name="reason" hint="Shown to the customer.">
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}

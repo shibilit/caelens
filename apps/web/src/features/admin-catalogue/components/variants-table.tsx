@@ -54,9 +54,11 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-white">Sizes and stock</h2>
-          <p className="text-caelens-muted mt-1 text-sm">
-            A product needs at least one size before it can be published.
-          </p>
+          {variants.length === 0 && (
+            <p className="text-caelens-muted mt-1 text-sm">
+              A product needs at least one size before it can be published.
+            </p>
+          )}
         </div>
         <Button size="sm" variant="outline" onClick={() => setAdding((open) => !open)}>
           <Plus className="size-4" />
@@ -96,17 +98,17 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
             form.reset();
           }}
         >
-          <Field label="SKU">
+          <Field label="SKU" name="sku">
             {({ inputId }) => (
               <Input id={inputId} name="sku" required placeholder="CAE-SHO-SAN-M" />
             )}
           </Field>
 
-          <Field label="Size">
+          <Field label="Size" name="size">
             {({ inputId }) => <Input id={inputId} name="size" required placeholder="M" />}
           </Field>
 
-          <Field label="Colour">
+          <Field label="Colour" name="colorId">
             {({ inputId }) => (
               <select
                 id={inputId}
@@ -191,6 +193,11 @@ export function VariantsTable({ productId, productName, variants, colors }: Prop
                     <td className="text-caelens-muted py-3 pr-4">{formatPaise(variant.price)}</td>
                     <td className={cn('py-3 pr-4', stock === 0 ? 'text-red-300' : 'text-white')}>
                       {stock}
+                      {variant.waiting > 0 && (
+                        <span className="text-caelens-muted block text-xs">
+                          {variant.waiting} waiting
+                        </span>
+                      )}
                     </td>
                     <td className="py-3">
                       <div className="flex items-center justify-end gap-2">

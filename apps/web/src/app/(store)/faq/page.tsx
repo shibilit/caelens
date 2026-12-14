@@ -24,7 +24,7 @@ const QUESTIONS: Array<{ q: string; a: string; link?: { href: string; label: str
   },
   {
     q: 'Can I pay cash on delivery?',
-    a: 'Yes, at most PIN codes. Checkout tells you whether it is offered at your address and what the small handling charge is.',
+    a: 'Yes, at most PIN codes. Checkout tells you whether it is offered at your address and shows any extra charge before you order. Paying online avoids that charge.',
   },
   {
     q: 'Is paying online safe?',

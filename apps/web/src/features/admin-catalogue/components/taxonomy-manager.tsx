@@ -103,11 +103,11 @@ export function TaxonomyManager({
           onSubmit={addCategory}
           className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-[1fr_1fr_120px_auto]"
         >
-          <Field label="Name">
+          <Field label="Name" name="name">
             {({ inputId }) => <Input id={inputId} name="name" required placeholder="Jackets" />}
           </Field>
 
-          <Field label="Description">
+          <Field label="Description" name="description">
             {({ inputId }) => (
               <Input
                 id={inputId}
@@ -117,7 +117,7 @@ export function TaxonomyManager({
             )}
           </Field>
 
-          <Field label="Order">
+          <Field label="Order" name="position">
             {({ inputId }) => (
               <Input id={inputId} name="position" type="number" min={0} defaultValue={0} />
             )}
@@ -185,11 +185,11 @@ export function TaxonomyManager({
           onSubmit={addColor}
           className="bg-caelens-surface/50 border-caelens-line grid gap-4 rounded-2xl border p-5 sm:grid-cols-[1fr_140px_120px_auto]"
         >
-          <Field label="Name">
+          <Field label="Name" name="name">
             {({ inputId }) => <Input id={inputId} name="name" required placeholder="Charcoal" />}
           </Field>
 
-          <Field label="Swatch">
+          <Field label="Swatch" name="hexCode">
             {({ inputId }) => (
               <input
                 id={inputId}
@@ -201,7 +201,7 @@ export function TaxonomyManager({
             )}
           </Field>
 
-          <Field label="Order">
+          <Field label="Order" name="position">
             {({ inputId }) => (
               <Input id={inputId} name="position" type="number" min={0} defaultValue={0} />
             )}

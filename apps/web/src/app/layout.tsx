@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, Jost } from 'next/font/google';
 import { connection } from 'next/server';
 
+import { Toaster } from '@/components/ui/toast';
 import { siteUrl } from '@/lib/env';
 
 import './globals.css';
@@ -58,6 +59,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en" className={`${inter.variable} ${jost.variable}`} data-scroll-behavior="smooth">
       <body className="bg-caelens-bg text-caelens-cream min-h-dvh font-sans antialiased">
         {children}
+        <Toaster />
       </body>
     </html>
   );

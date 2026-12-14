@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { looksLikeEmail, markFields, summarise } from '@/components/ui/field-errors';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -27,8 +28,12 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
     const newEmail = String(data.get('newEmail') ?? '').trim();
     const currentPassword = String(data.get('currentPassword') ?? '');
 
-    if (!newEmail || !currentPassword) {
-      setError('Enter the new address and your password.');
+    const problems = {
+      newEmail: !looksLikeEmail(newEmail) && 'Please enter the new email address.',
+      emailPassword: !currentPassword && 'Please enter your password.',
+    };
+    if (!markFields(problems)) {
+      setError(summarise(problems));
       return;
     }
 
@@ -61,7 +66,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
       </p>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="New email">
+        <Field label="New email" name="newEmail">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -74,7 +79,7 @@ export function ChangeEmailForm({ currentEmail }: { currentEmail: string }) {
           )}
         </Field>
 
-        <Field label="Your password">
+        <Field label="Your password" name="emailPassword">
           {({ inputId }) => (
             <Input
               id={inputId}

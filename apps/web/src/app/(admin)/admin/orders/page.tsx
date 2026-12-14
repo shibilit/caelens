@@ -158,6 +158,16 @@ export default async function AdminOrdersPage({
                     >
                       {STATUS_LABELS[order.status]}
                     </span>
+                    {order.deliverySpeed === 'EXPRESS' && (
+                      <span className="bg-caelens-ink text-caelens-light px-2 py-0.5 text-[10px] tracking-wide uppercase">
+                        Express
+                      </span>
+                    )}
+                    {order.paymentMethod === 'COD' && order.status === 'CONFIRMED' && (
+                      <span className="border-caelens-ink border px-2 py-0.5 text-[10px] tracking-wide uppercase">
+                        Call to confirm
+                      </span>
+                    )}
                     {order.isGuest && (
                       <span className="text-caelens-muted rounded-pill border-caelens-line border px-2 py-0.5 text-[10px] tracking-wide uppercase">
                         Guest

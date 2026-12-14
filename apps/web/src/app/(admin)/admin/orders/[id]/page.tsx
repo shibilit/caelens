@@ -58,6 +58,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
 
           <div className="flex flex-col items-end gap-1 text-sm">
             <span className="text-white">{STATUS_LABELS[order.status]}</span>
+            {order.deliverySpeed === 'EXPRESS' && (
+              <span className="bg-caelens-ink text-caelens-light px-2 py-0.5 text-[10px] tracking-wide uppercase">
+                Express: book the faster service
+              </span>
+            )}
             <span className="text-caelens-muted text-xs">
               {PAYMENT_STATUS_LABELS[order.paymentStatus]}
               {order.paymentMethod === 'COD' ? ' · cash on delivery' : ' · prepaid'}
@@ -65,6 +70,16 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
           </div>
         </div>
       </div>
+
+      {order.paymentMethod === 'COD' && order.status === 'CONFIRMED' && (
+        <p className="border-caelens-ink border p-4 text-sm">
+          Cash on delivery: call{' '}
+          <a href={`tel:${order.contactPhone}`} className="underline">
+            {order.contactPhone}
+          </a>{' '}
+          to confirm before this is sent. A confirmed order is far less likely to come back.
+        </p>
+      )}
 
       <div className="grid gap-10 lg:grid-cols-[1fr_320px] lg:gap-14">
         <div className="space-y-10">
@@ -223,11 +238,11 @@ export default async function AdminOrderPage({ params }: { params: Promise<{ id:
                 />
               )}
               <Row
-                label="Delivery"
+                label={order.deliverySpeed === 'EXPRESS' ? 'Express delivery' : 'Delivery'}
                 value={order.shippingPaise === 0 ? 'Free' : formatPaise(order.shippingPaise)}
               />
               {order.codFeePaise > 0 && (
-                <Row label="Cash handling" value={formatPaise(order.codFeePaise)} />
+                <Row label="Cash on delivery charge" value={formatPaise(order.codFeePaise)} />
               )}
             </dl>
 

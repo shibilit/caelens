@@ -25,6 +25,9 @@ const ZONES = [
     codFeePaise: 3900,
     minDays: 2,
     maxDays: 4,
+    expressExtraPaise: 7900,
+    expressMinDays: 1,
+    expressMaxDays: 2,
     isDefault: false,
   },
   {
@@ -37,6 +40,9 @@ const ZONES = [
     codFeePaise: 4900,
     minDays: 3,
     maxDays: 6,
+    expressExtraPaise: 9900,
+    expressMinDays: 2,
+    expressMaxDays: 3,
     isDefault: false,
   },
   {
@@ -45,9 +51,12 @@ const ZONES = [
     feePaise: 9900,
     freeAbovePaise: 249900,
     codAvailable: true,
-    codFeePaise: 5900,
+    codFeePaise: 4900,
     minDays: 4,
     maxDays: 9,
+    expressExtraPaise: 12900,
+    expressMinDays: 2,
+    expressMaxDays: 4,
     // The catch-all. A PIN code no other zone claims is quoted this.
     isDefault: true,
   },

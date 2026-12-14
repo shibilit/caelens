@@ -1,18 +1,20 @@
-import { Controller, Get, NotFoundException, Param, Query } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, Post, Query } from '@nestjs/common';
 import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
 import type { PaginatedResult } from '@caelens/shared';
 
 import { Public } from '../common/decorators/public.decorator';
-import { CategoryDto, ColorDto, ProductQueryDto } from './dto/catalogue.dto';
+import { CategoryDto, ColorDto, ProductQueryDto, StockAlertDto } from './dto/catalogue.dto';
 import { ProductsService, type ProductCard, type ProductDetail } from './products.service';
+import { StockAlertsService } from './stock-alerts.service';
 import { TaxonomyService } from './taxonomy.service';
 
 /**
  * The storefront's read-only view of the catalogue.
  *
  * Every route is public and every one returns published products only. Stock
- * is exposed as a boolean, never a count: how many are left is the business's
- * information, not the shopper's.
+ * is exposed as available or not; a count is given only once few are left,
+ * because that is worth a shopper knowing.
  */
 @ApiTags('catalogue')
 @Controller()
@@ -21,7 +23,17 @@ export class CatalogueController {
   constructor(
     private readonly products: ProductsService,
     private readonly taxonomy: TaxonomyService,
+    private readonly stockAlerts: StockAlertsService,
   ) {}
+
+  @Post('products/stock-alerts')
+  // Each one is an email later: nobody needs to ask many times a minute.
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @ApiOperation({ summary: 'Ask to be emailed when a sold-out size is back' })
+  async stockAlert(@Body() dto: StockAlertDto): Promise<{ message: string }> {
+    await this.stockAlerts.request(dto.variantId, dto.email.trim().toLowerCase());
+    return { message: 'We will email you once when it is back.' };
+  }
 
   @Get('categories')
   @ApiOperation({ summary: 'Active categories, in navigation order' })

@@ -1,5 +1,7 @@
 import 'server-only';
 
+import { formatPaise, RETURN_WINDOW_DAYS } from '@caelens/shared';
+
 import { getServerApiUrl } from '@/lib/env';
 import type {
   CategorySummary,
@@ -118,6 +120,45 @@ export async function fetchFeaturedCoupon(): Promise<FeaturedCoupon | null> {
 
 export async function fetchCategories(): Promise<CategorySummary[]> {
   return get<CategorySummary[]>('/categories', [], 'categories');
+}
+
+/** The delivery terms and payment ways the product page may speak of. */
+export async function fetchShopPromises(): Promise<string[]> {
+  const [zones, options] = await Promise.all([
+    get<Array<{ freeAbovePaise: number | null; codAvailable: boolean; codFeePaise: number }>>(
+      '/shipping/zones',
+      [],
+      'shipping',
+    ),
+    get<{ onlinePayments: boolean }>('/checkout/options', { onlinePayments: false }, 'checkout'),
+  ]);
+
+  // Only what holds at every address is said without a PIN code.
+  const thresholds = zones.map((zone) => zone.freeAbovePaise);
+  const freeAbove =
+    zones.length > 0 && thresholds.every((value) => value !== null)
+      ? Math.max(...(thresholds as number[]))
+      : null;
+  const cashOffered = zones.some((zone) => zone.codAvailable);
+  const cashCosts = zones.some((zone) => zone.codAvailable && zone.codFeePaise > 0);
+
+  return [
+    // The highest threshold: a PIN code may get it free sooner, never later.
+    freeAbove !== null &&
+      `Free standard delivery anywhere on orders over ${formatPaise(freeAbove)}`,
+    `Returns within ${RETURN_WINDOW_DAYS} days of delivery`,
+    options.onlinePayments && 'Secure payment via Razorpay',
+    cashOffered &&
+      (options.onlinePayments && cashCosts
+        ? 'Cash on delivery may cost extra; paying online avoids it'
+        : 'Cash on delivery available'),
+  ].filter((line): line is string => Boolean(line));
+}
+
+/** The collections a shopper is offered: switched on, with something to buy. */
+export async function fetchShopCategories(): Promise<CategorySummary[]> {
+  const categories = await fetchCategories();
+  return categories.filter((category) => category.isActive && category.productCount > 0);
 }
 
 export async function fetchColors(): Promise<ColorSummary[]> {

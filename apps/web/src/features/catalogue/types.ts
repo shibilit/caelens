@@ -43,6 +43,8 @@ export interface ProductVariant {
   /** Paise. */
   price: number;
   inStock: boolean;
+  /** How many are left, given only once they are few. */
+  remaining: number | null;
   color: { id: string; name: string; slug: string; hexCode: string };
 }
 

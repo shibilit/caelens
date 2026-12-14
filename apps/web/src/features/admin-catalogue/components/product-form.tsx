@@ -4,6 +4,15 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { markFields, summarise } from '@/components/ui/field-errors';
+import {
+  EMPTY_GRID,
+  gridProblem,
+  gridVariants,
+  NewVariants,
+  type VariantGrid,
+} from '@/features/admin-catalogue/components/new-variants';
+import type { ColorSummary } from '@/features/catalogue/types';
 import { Button } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -12,6 +21,8 @@ import type { AdminProductDetail } from '@/features/admin-catalogue/types';
 import type { CategorySummary } from '@/features/catalogue/types';
 
 interface Props {
+  /** The palette, needed only when creating. */
+  colors?: ColorSummary[];
   categories: CategorySummary[];
   /** Absent when creating. */
   product?: AdminProductDetail;
@@ -23,11 +34,13 @@ interface Props {
  * Prices are typed in rupees and sent in paise — the conversion happens once,
  * here at the edge, so nothing downstream has to wonder which unit it holds.
  */
-export function ProductForm({ categories, product }: Props) {
+export function ProductForm({ categories, product, colors = [] }: Props) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [grid, setGrid] = useState<VariantGrid>(EMPTY_GRID);
+  const [publish, setPublish] = useState(false);
 
   const isEditing = Boolean(product);
 
@@ -35,9 +48,22 @@ export function ProductForm({ categories, product }: Props) {
     event.preventDefault();
     setError(null);
     setSaved(false);
-    setPending(true);
 
     const data = new FormData(event.currentTarget);
+
+    // Every box that is missing, at once, before anything is sent.
+    const problems = {
+      name: String(data.get('name') ?? '').trim().length < 2 && 'Please enter the product name.',
+      categoryId: !data.get('categoryId') && 'Please choose a category.',
+      basePrice: !(Number(data.get('basePrice')) >= 1) && 'Please enter a price of ₹1 or more.',
+      variants: !product && gridProblem(grid, publish),
+    };
+    if (!markFields(problems)) {
+      setError(summarise(problems));
+      return;
+    }
+
+    setPending(true);
     const compareAt = String(data.get('compareAtPrice') ?? '').trim();
 
     const payload = {
@@ -64,10 +90,13 @@ export function ProductForm({ categories, product }: Props) {
       } else {
         const created = await adminFetch<{ id: string }>('/admin/catalogue/products', {
           method: 'POST',
-          json: payload,
+          json: {
+            ...payload,
+            variants: gridVariants(grid),
+            status: publish ? 'PUBLISHED' : 'DRAFT',
+          },
         });
-        // Straight into the editor: a new product needs sizes before it can
-        // be published, and that is the next thing to do.
+        // Straight into the editor, where the photographs go.
         router.push(`/admin/products/${created.id}`);
         router.refresh();
         return;
@@ -85,7 +114,7 @@ export function ProductForm({ categories, product }: Props) {
       {saved && <Alert tone="success">Saved.</Alert>}
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Name">
+        <Field label="Name" name="name">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -98,7 +127,7 @@ export function ProductForm({ categories, product }: Props) {
           )}
         </Field>
 
-        <Field label="URL slug" hint="Leave empty to generate it from the name.">
+        <Field label="URL slug" name="slug" hint="Leave empty to generate it from the name.">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -113,7 +142,7 @@ export function ProductForm({ categories, product }: Props) {
         </Field>
       </div>
 
-      <Field label="Category">
+      <Field label="Category" name="categoryId">
         {({ inputId }) => (
           <select
             id={inputId}
@@ -136,7 +165,11 @@ export function ProductForm({ categories, product }: Props) {
         )}
       </Field>
 
-      <Field label="Short description" hint="One line, used on cards and in search results.">
+      <Field
+        label="Short description"
+        name="shortDescription"
+        hint="One line, used on cards and in search results."
+      >
         {({ inputId, describedBy }) => (
           <Input
             id={inputId}
@@ -149,7 +182,7 @@ export function ProductForm({ categories, product }: Props) {
         )}
       </Field>
 
-      <Field label="Description">
+      <Field label="Description" name="description">
         {({ inputId }) => (
           <Textarea
             id={inputId}
@@ -163,7 +196,7 @@ export function ProductForm({ categories, product }: Props) {
       </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Price (₹)">
+        <Field label="Price (₹)" name="basePrice">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -180,6 +213,7 @@ export function ProductForm({ categories, product }: Props) {
 
         <Field
           label="Compare-at price (₹)"
+          name="compareAtPrice"
           hint="The struck-through was-price. Must be higher, or leave empty."
         >
           {({ inputId, describedBy }) => (
@@ -197,7 +231,7 @@ export function ProductForm({ categories, product }: Props) {
       </div>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="Fabric">
+        <Field label="Fabric" name="material">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -209,7 +243,7 @@ export function ProductForm({ categories, product }: Props) {
           )}
         </Field>
 
-        <Field label="Care">
+        <Field label="Care" name="careInstructions">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -231,6 +265,21 @@ export function ProductForm({ categories, product }: Props) {
         />
         Feature this product on the homepage
       </label>
+
+      {!isEditing && (
+        <>
+          <NewVariants colors={colors} value={grid} onChange={setGrid} />
+          <label className="text-caelens-muted flex items-center gap-3 text-sm">
+            <input
+              type="checkbox"
+              checked={publish}
+              onChange={(event) => setPublish(event.target.checked)}
+              className="accent-caelens-gold size-4"
+            />
+            Put it on the shop straight away
+          </label>
+        </>
+      )}
 
       <div className="flex items-center gap-3 pt-2">
         <Button type="submit" disabled={pending}>

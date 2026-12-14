@@ -3,13 +3,13 @@ import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
 import { ProductForm } from '@/features/admin-catalogue/components/product-form';
-import { getAdminCategories } from '@/features/admin-catalogue/server';
+import { getAdminCategories, getAdminColors } from '@/features/admin-catalogue/server';
 
 export const metadata: Metadata = { title: 'New product' };
 export const dynamic = 'force-dynamic';
 
 export default async function NewProductPage() {
-  const categories = await getAdminCategories();
+  const [categories, colors] = await Promise.all([getAdminCategories(), getAdminColors()]);
 
   return (
     <div className="max-w-3xl">
@@ -23,7 +23,7 @@ export default async function NewProductPage() {
 
       <h1 className="mt-6 text-3xl font-semibold text-white">New product</h1>
       <p className="text-caelens-muted mt-2 text-sm">
-        Create it as a draft, then add sizes and photography before publishing.
+        Fill in the details, choose colours and sizes, then add photographs on the next screen.
       </p>
 
       {categories.length === 0 ? (
@@ -36,7 +36,7 @@ export default async function NewProductPage() {
         </p>
       ) : (
         <div className="mt-10">
-          <ProductForm categories={categories} />
+          <ProductForm categories={categories} colors={colors.filter((color) => color.isActive)} />
         </div>
       )}
     </div>

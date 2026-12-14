@@ -21,8 +21,10 @@ const ZONE: DeliveryQuote = {
   freeAbovePaise: 200000,
   codAvailable: true,
   codFeePaise: 3900,
+  codMaxPaise: null,
   minDays: 2,
   maxDays: 4,
+  express: null,
 };
 
 function variantRow(overrides: Record<string, unknown> = {}) {
@@ -324,6 +326,61 @@ describe('CheckoutService', () => {
         (await service.quote([{ variantId: 'variant-1', quantity: 1 }], { couponCode: '   ' }))
           .coupon,
       ).toBeNull();
+    });
+  });
+
+  describe('delivery speed', () => {
+    const BAG = [{ variantId: 'variant-1', quantity: 1 }];
+    const OFFERS_EXPRESS = { ...ZONE, express: { extraPaise: 7900, minDays: 1, maxDays: 2 } };
+
+    it('prices both speeds and charges the one asked for', async () => {
+      const service = buildService({ zone: OFFERS_EXPRESS });
+
+      const quote = await service.quote(BAG, {
+        postalCode: '560001',
+        deliverySpeed: 'EXPRESS',
+      });
+
+      // The bag is over the free threshold, so only the extra is left to pay.
+      expect(quote.delivery!.standard.paise).toBe(0);
+      expect(quote.delivery!.express!.paise).toBe(7900);
+      expect(quote.delivery!.speed).toBe('EXPRESS');
+      expect(quote.delivery!.minDays).toBe(1);
+      expect(quote.totals.shippingPaise).toBe(7900);
+    });
+
+    it('quotes standard where express is not offered', async () => {
+      const service = buildService();
+
+      const quote = await service.quote(BAG, {
+        postalCode: '560001',
+        deliverySpeed: 'EXPRESS',
+      });
+
+      expect(quote.delivery!.express).toBeNull();
+      expect(quote.delivery!.speed).toBe('STANDARD');
+      expect(quote.totals.shippingPaise).toBe(0);
+    });
+  });
+
+  describe('cash on delivery', () => {
+    const BAG = [{ variantId: 'variant-1', quantity: 1 }];
+
+    it('says what paying in cash adds, even while online is selected', async () => {
+      const quote = await buildService().quote(BAG, { postalCode: '560001' });
+
+      expect(quote.delivery!.codFeePaise).toBe(3900);
+      expect(quote.totals.codFeePaise).toBe(0);
+    });
+
+    it('is withdrawn, and not charged for, above the limit', async () => {
+      const service = buildService({ zone: { ...ZONE, codMaxPaise: 100000 } });
+
+      const quote = await service.quote(BAG, { postalCode: '560001', paymentMethod: 'COD' });
+
+      expect(quote.delivery!.codAvailable).toBe(false);
+      expect(quote.delivery!.codMaxPaise).toBe(100000);
+      expect(quote.totals.codFeePaise).toBe(0);
     });
   });
 });

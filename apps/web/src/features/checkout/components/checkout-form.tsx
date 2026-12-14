@@ -3,11 +3,17 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Lock, Truck, Wallet } from 'lucide-react';
+import { Lock, Truck, Wallet, Zap } from 'lucide-react';
 import { formatPaise } from '@caelens/shared';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import {
+  looksLikeEmail,
+  markFields,
+  summarise,
+  useFieldErrors,
+} from '@/components/ui/field-errors';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Field, Input, Textarea } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -19,10 +25,12 @@ import {
   placeOrder,
   quoteCheckout,
 } from '@/features/checkout/client';
-import { AddressFields, emptyAddress, type AddressDraft } from './address-fields';
+import { AddressFields, addressProblems, emptyAddress, type AddressDraft } from './address-fields';
 import type {
   Address,
   CheckoutQuote,
+  DeliveryOption,
+  DeliverySpeed,
   PaymentMethod,
   QuoteAdjustment,
 } from '@/features/checkout/types';
@@ -65,10 +73,15 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
   const [saveAddress, setSaveAddress] = useState(true);
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('PREPAID');
+  const [speed, setSpeed] = useState<DeliverySpeed>('STANDARD');
   const [contactEmail, setContactEmail] = useState(user?.email ?? '');
   const [contactPhone, setContactPhone] = useState('');
   const [customerNote, setCustomerNote] = useState('');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
+  // A cash order is a promise to be there with the money, so it is asked for.
+  const [willPay, setWillPay] = useState(false);
+  const marked = useFieldErrors((state) => state.errors);
+  const clearMark = useFieldErrors((state) => state.clear);
 
   const [quote, setQuote] = useState<CheckoutQuote | null>(null);
   const [quoting, setQuoting] = useState(false);
@@ -94,8 +107,17 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
   // acts on is this one, everywhere, so there is no moment where the button
   // says one thing and the request sends another.
   const codAvailable = quote?.delivery?.codAvailable ?? true;
-  const effectiveMethod: PaymentMethod =
-    paymentMethod === 'COD' && !codAvailable ? 'PREPAID' : paymentMethod;
+  // Until the shop can take money online, cash is the only way to pay.
+  const onlineAvailable = quote?.onlinePayments ?? true;
+  const effectiveMethod: PaymentMethod = !onlineAvailable
+    ? 'COD'
+    : paymentMethod === 'COD' && !codAvailable
+      ? 'PREPAID'
+      : paymentMethod;
+
+  // The same for express: an address that is not offered it gets standard.
+  const effectiveSpeed: DeliverySpeed =
+    speed === 'EXPRESS' && quote?.delivery && !quote.delivery.express ? 'STANDARD' : speed;
 
   // Re-quote whenever anything the price depends on changes. The request is a
   // read, so running it often is cheap and keeps the figures honest.
@@ -115,6 +137,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
         items: payload,
         postalCode: /^[1-9][0-9]{5}$/.test(postalCode) ? postalCode : undefined,
         paymentMethod: effectiveMethod,
+        deliverySpeed: effectiveSpeed,
         couponCode: couponCode ?? undefined,
       });
 
@@ -136,7 +159,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
     } finally {
       if (id === requestId.current) setQuoting(false);
     }
-  }, [payload, postalCode, effectiveMethod, couponCode, setQuantity, remove]);
+  }, [payload, postalCode, effectiveMethod, effectiveSpeed, couponCode, setQuantity, remove]);
 
   useEffect(() => {
     if (!hydrated) return;
@@ -171,8 +194,22 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
   async function onPlace() {
     setError(null);
 
-    if (!acceptedTerms) {
-      setError('Please accept the terms before placing your order.');
+    // Everything that is missing at once, rather than one complaint per press.
+    const problems = {
+      contactEmail: !looksLikeEmail(contactEmail.trim()) && 'Please enter your email address.',
+      contactPhone:
+        !/^(?:\+?91[- ]?)?[6-9][0-9]{9}$/.test(contactPhone.trim()) &&
+        'Please enter a 10-digit mobile number.',
+      ...(useNewAddress ? addressProblems(draft) : {}),
+      willPay:
+        effectiveMethod === 'COD' &&
+        !willPay &&
+        'Please tick the box to say you will be there to pay.',
+      terms: !acceptedTerms && 'Please tick the box to accept the terms.',
+    };
+
+    if (!markFields(problems)) {
+      setError(summarise(problems));
       return;
     }
 
@@ -187,6 +224,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
       const order = await placeOrder({
         items: payload,
         paymentMethod: effectiveMethod,
+        deliverySpeed: effectiveSpeed,
         ...(useNewAddress
           ? { address: { ...draft, label: draft.label || undefined } }
           : { addressId }),
@@ -230,6 +268,9 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
   const totals = quote?.totals;
   const deliverable = quote?.delivery?.serviceable ?? null;
+  const delivery = quote?.delivery?.serviceable ? quote.delivery : null;
+  // What choosing to pay online keeps in the customer's pocket.
+  const onlineSaving = onlineAvailable && delivery?.codAvailable ? delivery.codFeePaise : 0;
 
   return (
     <div className="grid gap-12 lg:grid-cols-[1fr_380px] lg:gap-16">
@@ -265,7 +306,7 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           )}
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Email" hint="Your confirmation and updates go here.">
+            <Field label="Email" name="contactEmail" hint="Your confirmation and updates go here.">
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -278,7 +319,11 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
               )}
             </Field>
 
-            <Field label="Mobile number" hint="For delivery updates from the courier.">
+            <Field
+              label="Mobile number"
+              name="contactPhone"
+              hint="For delivery updates from the courier."
+            >
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -372,6 +417,46 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           )}
         </section>
 
+        {/* --- Delivery speed ------------------------------------------- */}
+        {delivery && (
+          <section className="space-y-5">
+            <h2 className="eyebrow border-caelens-line border-b pb-4 text-white">Delivery speed</h2>
+
+            <div
+              className="grid gap-3 sm:grid-cols-2"
+              role="radiogroup"
+              aria-label="Delivery speed"
+            >
+              <PaymentChoice
+                icon={Truck}
+                title="Standard"
+                description={describeOption(delivery.standard)}
+                selected={effectiveSpeed === 'STANDARD'}
+                onSelect={() => setSpeed('STANDARD')}
+              />
+
+              {delivery.express && (
+                <PaymentChoice
+                  icon={Zap}
+                  title="Express"
+                  description={describeOption(delivery.express)}
+                  selected={effectiveSpeed === 'EXPRESS'}
+                  onSelect={() => setSpeed('EXPRESS')}
+                />
+              )}
+            </div>
+
+            <p className="text-caelens-muted text-xs">
+              {delivery.express
+                ? 'Days are estimates, counted from dispatch.'
+                : 'Express delivery is not available for this PIN code yet.'}{' '}
+              <Link href="/shipping-policy" className="underline">
+                Shipping policy
+              </Link>
+            </p>
+          </section>
+        )}
+
         {/* --- Payment -------------------------------------------------- */}
         <section className="space-y-5">
           <h2 className="eyebrow border-caelens-line border-b pb-4 text-white">Payment</h2>
@@ -380,7 +465,9 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
             <PaymentChoice
               icon={Lock}
               title="Pay online"
-              description="Card, UPI or netbanking."
+              description={onlineAvailable ? 'Card, UPI or netbanking.' : 'Coming soon.'}
+              disabled={!onlineAvailable}
+              badge={onlineSaving > 0 ? `Save ${formatPaise(onlineSaving)}` : undefined}
               selected={effectiveMethod === 'PREPAID'}
               onSelect={() => setPaymentMethod('PREPAID')}
             />
@@ -388,18 +475,50 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
             <PaymentChoice
               icon={Wallet}
               title="Cash on delivery"
-              description={
-                codAvailable
-                  ? totals?.codFeePaise
-                    ? `${formatPaise(totals.codFeePaise)} handling charge.`
-                    : 'Pay the courier when it arrives.'
-                  : 'Not available for this address.'
-              }
+              description={describeCash(codAvailable, delivery)}
               selected={effectiveMethod === 'COD'}
               disabled={!codAvailable}
               onSelect={() => setPaymentMethod('COD')}
             />
           </div>
+
+          {effectiveMethod === 'COD' && (
+            <div className="border-caelens-line space-y-3 border p-4">
+              {onlineSaving > 0 && (
+                <p className="flex flex-wrap items-center justify-between gap-3 text-sm">
+                  <span>Pay online and save {formatPaise(onlineSaving)}.</span>
+                  <button
+                    type="button"
+                    className="eyebrow link-rule"
+                    onClick={() => setPaymentMethod('PREPAID')}
+                  >
+                    Pay online instead
+                  </button>
+                </p>
+              )}
+              <label
+                className={cn(
+                  'flex items-start gap-3 text-xs',
+                  marked.willPay ? 'font-medium text-red-300' : 'text-caelens-muted',
+                )}
+              >
+                <input
+                  type="checkbox"
+                  className="accent-caelens-cream mt-0.5 size-4 aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-red-600"
+                  aria-invalid={marked.willPay ? true : undefined}
+                  checked={willPay}
+                  onChange={(event) => {
+                    setWillPay(event.target.checked);
+                    clearMark('willPay');
+                  }}
+                />
+                <span>
+                  I will be there to receive the parcel and pay{' '}
+                  {formatPaise(totals?.totalPaise ?? 0)}.
+                </span>
+              </label>
+            </div>
+          )}
 
           {effectiveMethod === 'PREPAID' && (
             <p className="text-caelens-muted text-xs">
@@ -466,18 +585,18 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           <Row label="Subtotal" value={formatPaise(totals?.subtotalPaise ?? 0)} />
 
           <Row
-            label="Delivery"
+            label={delivery?.speed === 'EXPRESS' ? 'Express delivery' : 'Delivery'}
             value={
               !quote?.delivery
                 ? 'Enter a PIN code'
-                : totals?.freeShippingApplied
+                : totals?.shippingPaise === 0
                   ? 'Free'
                   : formatPaise(totals?.shippingPaise ?? 0)
             }
           />
 
           {Boolean(totals?.codFeePaise) && (
-            <Row label="Cash handling" value={formatPaise(totals!.codFeePaise)} />
+            <Row label="Cash on delivery charge" value={formatPaise(totals!.codFeePaise)} />
           )}
 
           {Boolean(totals?.discountPaise) && (
@@ -501,12 +620,21 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
           </p>
         )}
 
-        <label className="text-caelens-muted flex items-start gap-3 text-xs">
+        <label
+          className={cn(
+            'flex items-start gap-3 text-xs',
+            marked.terms ? 'font-medium text-red-300' : 'text-caelens-muted',
+          )}
+        >
           <input
             type="checkbox"
-            className="accent-caelens-cream mt-0.5 size-4"
+            className="accent-caelens-cream mt-0.5 size-4 aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-red-600"
+            aria-invalid={marked.terms ? true : undefined}
             checked={acceptedTerms}
-            onChange={(event) => setAcceptedTerms(event.target.checked)}
+            onChange={(event) => {
+              setAcceptedTerms(event.target.checked);
+              clearMark('terms');
+            }}
           />
           <span>
             I accept the{' '}
@@ -523,7 +651,8 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
 
         <Button
           className="w-full"
-          disabled={placing || quoting || !quote?.canPlaceOrder || !acceptedTerms}
+          // Left pressable with boxes empty: pressing it is how they are shown.
+          disabled={placing || quoting || !quote?.canPlaceOrder}
           onClick={() => void onPlace()}
         >
           {placing && <Spinner />}
@@ -536,6 +665,25 @@ export function CheckoutForm({ user, savedAddresses }: Props) {
       </aside>
     </div>
   );
+}
+
+/** What the cash on delivery card says, including why it is not on offer. */
+function describeCash(available: boolean, delivery: CheckoutQuote['delivery']): string {
+  if (!available) {
+    return delivery?.codMaxPaise != null
+      ? `Available on orders up to ${formatPaise(delivery.codMaxPaise)}.`
+      : 'Not available for this address.';
+  }
+
+  return delivery?.codFeePaise
+    ? `${formatPaise(delivery.codFeePaise)} extra charge.`
+    : 'Pay the courier when it arrives.';
+}
+
+/** "₹99 · 3–6 days", or "Free · 3–6 days". */
+function describeOption(option: DeliveryOption): string {
+  const price = option.paise === 0 ? 'Free' : formatPaise(option.paise);
+  return `${price} · ${option.minDays}–${option.maxDays} days`;
 }
 
 function Row({ label, value }: { label: string; value: string }) {
@@ -551,6 +699,7 @@ function PaymentChoice({
   icon: Icon,
   title,
   description,
+  badge,
   selected,
   disabled,
   onSelect,
@@ -558,6 +707,8 @@ function PaymentChoice({
   icon: typeof Lock;
   title: string;
   description: string;
+  /** A short reason to choose this one. */
+  badge?: string;
   selected: boolean;
   disabled?: boolean;
   onSelect: () => void;
@@ -579,6 +730,11 @@ function PaymentChoice({
       <span className="flex items-center gap-2 text-sm font-medium text-white">
         <Icon className="size-4" aria-hidden />
         {title}
+        {badge && (
+          <span className="bg-caelens-ink text-caelens-light ml-auto px-2 py-0.5 text-[10px] font-normal tracking-wide uppercase">
+            {badge}
+          </span>
+        )}
       </span>
       <span className="text-caelens-muted mt-1 block text-xs">{description}</span>
     </button>

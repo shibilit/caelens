@@ -51,6 +51,12 @@ enum PaymentMethod {
   COD
 }
 
+/// How quickly the customer asked for it. Express costs extra, where offered.
+enum DeliverySpeed {
+  STANDARD
+  EXPRESS
+}
+
 /// The life of a stock hold.
 ///
 /// A reservation holds stock without moving it: the count a shopper sees is
@@ -141,10 +147,18 @@ model ShippingZone {
   codAvailable Boolean @default(true) @map("cod_available")
   /// Paise. The handling charge added to a COD order.
   codFeePaise  Int     @default(0) @map("cod_fee_paise")
+  /// Paise. Orders worth more than this must be paid online. Null means no limit.
+  codMaxPaise  Int?    @map("cod_max_paise")
 
   /// Delivery estimate shown at checkout, in days.
   minDays Int @default(3) @map("min_days")
   maxDays Int @default(7) @map("max_days")
+
+  /// Paise. Added to the standard charge for express delivery. Null when express
+  /// is not offered here; the two day counts are null with it.
+  expressExtraPaise Int? @map("express_extra_paise")
+  expressMinDays    Int? @map("express_min_days")
+  expressMaxDays    Int? @map("express_max_days")
 
   /// Exactly one zone may be the default — enforced by a partial unique index.
   isDefault Boolean @default(false) @map("is_default")
@@ -229,6 +243,8 @@ model Order {
   shipCountry    String  @default("IN") @map("ship_country") @db.VarChar(2)
 
   /// Shown to the customer as "arriving between".
+  deliverySpeed DeliverySpeed @default(STANDARD) @map("delivery_speed")
+
   estimatedMinDays Int? @map("estimated_min_days")
   estimatedMaxDays Int? @map("estimated_max_days")
 

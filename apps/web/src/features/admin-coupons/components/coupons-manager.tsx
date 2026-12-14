@@ -189,6 +189,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
       <div className="grid gap-5 sm:grid-cols-2">
         <Field
           label="Code"
+          name="code"
           hint={
             used
               ? 'Fixed once a customer has used it.'
@@ -209,7 +210,11 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           )}
         </Field>
 
-        <Field label="Description" hint="Shown to the customer once the code applies.">
+        <Field
+          label="Description"
+          name="description"
+          hint="Shown to the customer once the code applies."
+        >
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -253,7 +258,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
 
         {draft.kind === 'PERCENT' ? (
           <>
-            <Field label="Percent off" hint="1 to 90.">
+            <Field label="Percent off" name="percentOff" hint="1 to 90.">
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -267,7 +272,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
               )}
             </Field>
 
-            <Field label="At most (₹)" hint="Leave empty for no cap.">
+            <Field label="At most (₹)" name="maxDiscountPaise" hint="Leave empty for no cap.">
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -281,7 +286,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
             </Field>
           </>
         ) : (
-          <Field label="Amount off (₹)">
+          <Field label="Amount off (₹)" name="amountOffPaise">
             {({ inputId }) => (
               <Input
                 id={inputId}
@@ -294,7 +299,11 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           </Field>
         )}
 
-        <Field label="Minimum bag (₹)" hint="Goods only, before delivery. Empty for none.">
+        <Field
+          label="Minimum bag (₹)"
+          name="minSubtotalPaise"
+          hint="Goods only, before delivery. Empty for none."
+        >
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -307,7 +316,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           )}
         </Field>
 
-        <Field label="Starts" hint="Empty to start now.">
+        <Field label="Starts" name="startsAt" hint="Empty to start now.">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -319,7 +328,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           )}
         </Field>
 
-        <Field label="Ends" hint="Empty to run until switched off.">
+        <Field label="Ends" name="endsAt" hint="Empty to run until switched off.">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -331,7 +340,7 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           )}
         </Field>
 
-        <Field label="Uses in all" hint="Empty for unlimited.">
+        <Field label="Uses in all" name="usageLimit" hint="Empty for unlimited.">
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -344,7 +353,11 @@ export function CouponsManager({ coupons }: { coupons: AdminCoupon[] }) {
           )}
         </Field>
 
-        <Field label="Uses per customer" hint="Matched by email and account. Empty for unlimited.">
+        <Field
+          label="Uses per customer"
+          name="perCustomerLimit"
+          hint="Matched by email and account. Empty for unlimited."
+        >
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}

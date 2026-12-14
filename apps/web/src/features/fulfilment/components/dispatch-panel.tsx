@@ -31,7 +31,7 @@ const TRACKING_STEPS: Array<{ status: ShipmentStatus; label: string; description
   },
   { status: 'DELIVERED', label: 'Delivered', description: 'Delivered to the customer.' },
   { status: 'FAILED', label: 'Delivery failed', description: 'Delivery was attempted.' },
-  { status: 'RTO', label: 'Returned to sender', description: 'Returned to the supplier.' },
+  { status: 'RTO', label: 'Returned to sender', description: 'Returned to the sender.' },
 ];
 
 /**
@@ -65,6 +65,8 @@ export function DispatchPanel({
   const [shippingRupees, setShippingRupees] = useState('');
   const [supplierPaysShipping, setSupplierPaysShipping] = useState(true);
   const [rejectReason, setRejectReason] = useState('');
+  const [updatePlace, setUpdatePlace] = useState('');
+  const [updateNote, setUpdateNote] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -118,7 +120,7 @@ export function DispatchPanel({
                 </Alert>
               )}
 
-              <Field label="Supplier">
+              <Field label="Supplier" name="supplierId">
                 {({ inputId }) => (
                   <Select
                     id={inputId}
@@ -134,7 +136,7 @@ export function DispatchPanel({
                 )}
               </Field>
 
-              <Field label="Note for the supplier (optional)">
+              <Field label="Note for the supplier (optional)" name="note">
                 {({ inputId }) => (
                   <Textarea
                     id={inputId}
@@ -214,7 +216,7 @@ export function DispatchPanel({
               </Button>
 
               <div className="flex items-end gap-2">
-                <Field label="Or they declined — why?">
+                <Field label="Or they declined — why?" name="reason">
                   {({ inputId }) => (
                     <Input
                       id={inputId}
@@ -277,7 +279,7 @@ export function DispatchPanel({
               </p>
 
               <div className="grid gap-3 sm:grid-cols-2">
-                <Field label="Courier">
+                <Field label="Courier" name="courierName">
                   {({ inputId }) => (
                     <Input
                       id={inputId}
@@ -288,7 +290,7 @@ export function DispatchPanel({
                   )}
                 </Field>
 
-                <Field label="Tracking number">
+                <Field label="Tracking number" name="trackingNumber">
                   {({ inputId }) => (
                     <Input
                       id={inputId}
@@ -298,7 +300,11 @@ export function DispatchPanel({
                   )}
                 </Field>
 
-                <Field label="Courier charge (₹)" hint="What the courier actually charged.">
+                <Field
+                  label="Courier charge (₹)"
+                  name="shippingCostPaise"
+                  hint="What the courier actually charged."
+                >
                   {({ inputId, describedBy }) => (
                     <Input
                       id={inputId}
@@ -377,6 +383,38 @@ export function DispatchPanel({
           </dl>
 
           {shipment.status !== 'DELIVERED' && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Where is it? (optional)" name="location" hint="The customer sees this.">
+                {({ inputId, describedBy }) => (
+                  <Input
+                    id={inputId}
+                    aria-describedby={describedBy}
+                    value={updatePlace}
+                    maxLength={160}
+                    placeholder="Bengaluru hub"
+                    onChange={(event) => setUpdatePlace(event.target.value)}
+                  />
+                )}
+              </Field>
+              <Field
+                label="Note (optional)"
+                name="description"
+                hint="Used in place of the usual wording."
+              >
+                {({ inputId, describedBy }) => (
+                  <Input
+                    id={inputId}
+                    aria-describedby={describedBy}
+                    value={updateNote}
+                    maxLength={400}
+                    onChange={(event) => setUpdateNote(event.target.value)}
+                  />
+                )}
+              </Field>
+            </div>
+          )}
+
+          {shipment.status !== 'DELIVERED' && (
             <div className="flex flex-wrap gap-2">
               {TRACKING_STEPS.filter((step) => step.status !== shipment.status).map((step) => (
                 <Button
@@ -387,11 +425,19 @@ export function DispatchPanel({
                   onClick={() =>
                     void run(
                       step.status,
-                      () =>
-                        adminFetch(`/admin/fulfilment/shipments/${shipment.id}/events`, {
+                      async () => {
+                        await adminFetch(`/admin/fulfilment/shipments/${shipment.id}/events`, {
                           method: 'POST',
-                          json: { status: step.status, description: step.description },
-                        }),
+                          json: {
+                            status: step.status,
+                            description: updateNote.trim() || step.description,
+                            location: updatePlace.trim() || undefined,
+                          },
+                        });
+                        // Cleared so it is not attached to the next update too.
+                        setUpdatePlace('');
+                        setUpdateNote('');
+                      },
                       step.status === 'DELIVERED'
                         ? 'Delivered. The supplier payable is now eligible.'
                         : 'Tracking updated.',

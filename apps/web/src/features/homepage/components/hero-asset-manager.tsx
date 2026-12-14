@@ -96,7 +96,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
         onSubmit={onUpload}
         className="bg-caelens-surface/50 border-caelens-line grid gap-5 rounded-2xl border p-6 sm:grid-cols-2"
       >
-        <Field label="Name">
+        <Field label="Name" name="name">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -108,7 +108,11 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
           )}
         </Field>
 
-        <Field label="Alt text" hint="Leave empty if the image is purely decorative.">
+        <Field
+          label="Alt text"
+          name="altText"
+          hint="Leave empty if the image is purely decorative."
+        >
           {({ inputId, describedBy }) => (
             <Input id={inputId} name="altText" maxLength={300} aria-describedby={describedBy} />
           )}
@@ -116,7 +120,7 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
 
         {isGarment ? (
           <>
-            <Field label="Size" hint="40-200%. Relative to the garment slot.">
+            <Field label="Size" name="scalePercent" hint="40-200%. Relative to the garment slot.">
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -130,7 +134,11 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
               )}
             </Field>
 
-            <Field label="Vertical nudge" hint="-40 to 40%. Negative moves it up.">
+            <Field
+              label="Vertical nudge"
+              name="offsetYPercent"
+              hint="-40 to 40%. Negative moves it up."
+            >
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -178,7 +186,11 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
           </>
         ) : (
           <>
-            <Field label="Focal point" hint='CSS object-position, e.g. "50% 50%" or "70% 40%".'>
+            <Field
+              label="Focal point"
+              name="focalPoint"
+              hint='CSS object-position, e.g. "50% 50%" or "70% 40%".'
+            >
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}
@@ -189,7 +201,11 @@ export function HeroAssetManager({ kind, title, description, assets }: Props) {
               )}
             </Field>
 
-            <Field label="Scrim strength" hint="0-100. How much the left side is darkened.">
+            <Field
+              label="Scrim strength"
+              name="scrimStrength"
+              hint="0-100. How much the left side is darkened."
+            >
               {({ inputId, describedBy }) => (
                 <Input
                   id={inputId}

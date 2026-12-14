@@ -5,6 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { MIN_PASSWORD_LENGTH } from '@caelens/shared';
 
 import { Alert } from '@/components/ui/alert';
+import { markFields, summarise } from '@/components/ui/field-errors';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -29,12 +30,16 @@ export function ChangePasswordForm() {
     const currentPassword = String(data.get('currentPassword') ?? '');
     const newPassword = String(data.get('newPassword') ?? '');
 
-    if (newPassword !== String(data.get('confirm') ?? '')) {
-      setError('The two new passwords do not match.');
-      return;
-    }
-    if (newPassword.length < MIN_PASSWORD_LENGTH) {
-      setError(`Your new password needs at least ${MIN_PASSWORD_LENGTH} characters.`);
+    const problems = {
+      currentPassword: !currentPassword && 'Please enter your current password.',
+      newPassword:
+        newPassword.length < MIN_PASSWORD_LENGTH &&
+        `Your new password needs at least ${MIN_PASSWORD_LENGTH} characters.`,
+      confirm:
+        newPassword !== String(data.get('confirm') ?? '') && 'The two new passwords do not match.',
+    };
+    if (!markFields(problems)) {
+      setError(summarise(problems));
       return;
     }
 
@@ -64,7 +69,7 @@ export function ChangePasswordForm() {
         </Alert>
       )}
 
-      <Field label="Current password">
+      <Field label="Current password" name="currentPassword">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -78,7 +83,11 @@ export function ChangePasswordForm() {
       </Field>
 
       <div className="grid gap-5 sm:grid-cols-2">
-        <Field label="New password" hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}>
+        <Field
+          label="New password"
+          name="newPassword"
+          hint={`At least ${MIN_PASSWORD_LENGTH} characters.`}
+        >
           {({ inputId, describedBy }) => (
             <Input
               id={inputId}
@@ -93,7 +102,7 @@ export function ChangePasswordForm() {
           )}
         </Field>
 
-        <Field label="Confirm new password">
+        <Field label="Confirm new password" name="confirm">
           {({ inputId }) => (
             <Input
               id={inputId}

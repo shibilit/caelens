@@ -23,7 +23,7 @@ export function ProductCard({
     : 0;
 
   const swatch = product.colors[0]?.hexCode ?? '#9b8d7c';
-  const image = product.primaryImage?.url ?? demoPhoto(product.name, product.category.slug);
+  const image = product.primaryImage?.url ?? demoPhoto(product.name);
   const isDark = theme === 'dark';
 
   const badge = !product.inStock

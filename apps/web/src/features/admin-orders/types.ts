@@ -1,4 +1,5 @@
 import type {
+  DeliverySpeed,
   OrderEvent,
   OrderItem,
   OrderStatus,
@@ -13,6 +14,7 @@ export interface AdminOrderRow {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  deliverySpeed: DeliverySpeed;
   totalPaise: number;
   paidPaise: number;
   itemCount: number;
@@ -47,6 +49,7 @@ export interface AdminOrderDetail {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod: PaymentMethod;
+  deliverySpeed: DeliverySpeed;
 
   contactEmail: string;
   contactPhone: string;
@@ -125,8 +128,13 @@ export interface ShippingZone {
   freeAbovePaise: number | null;
   codAvailable: boolean;
   codFeePaise: number;
+  codMaxPaise: number | null;
   minDays: number;
   maxDays: number;
+  /** All three are null where express is not offered. */
+  expressExtraPaise: number | null;
+  expressMinDays: number | null;
+  expressMaxDays: number | null;
   isDefault: boolean;
   isActive: boolean;
 }

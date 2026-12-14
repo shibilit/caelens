@@ -3,35 +3,32 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { CheckCircle2, Truck } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import { formatPaise } from '@caelens/shared';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { Alert } from '@/components/ui/alert';
 import { Button, ButtonLink } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { CheckoutError, cancelOrder, cancelTrackedOrder } from '@/features/checkout/client';
+import {
+  CheckoutError,
+  cancelOrder,
+  cancelTrackedOrder,
+  fetchOrder,
+  fetchTrackedOrder,
+} from '@/features/checkout/client';
+import { OrderTimeline } from '@/features/checkout/components/order-timeline';
 import { PayNow } from '@/features/checkout/components/pay-now';
 import { RequestReturn } from '@/features/checkout/components/request-return';
-import {
-  PAYMENT_STATUS_LABELS,
-  STATUS_LABELS,
-  type Order,
-  type OrderStatus,
-} from '@/features/checkout/types';
-import { cn } from '@/lib/utils';
+import { PAYMENT_STATUS_LABELS, STATUS_LABELS, type Order } from '@/features/checkout/types';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { demoPhoto } from '@/lib/demo-photos';
 
-const STATUS_TONE: Record<OrderStatus, string> = {
-  PENDING: 'border-amber-400/30 bg-amber-400/10 text-amber-200',
-  CONFIRMED: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
-  PROCESSING: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
-  DISPATCHED: 'border-sky-400/30 bg-sky-400/10 text-sky-200',
-  DELIVERED: 'border-emerald-400/30 bg-emerald-400/10 text-emerald-200',
-  CANCELLED: 'border-caelens-line bg-white/5 text-caelens-muted',
-  RETURNED: 'border-caelens-line bg-white/5 text-caelens-muted',
-};
+/** How often an order still on its way is asked about again. */
+const REFRESH_MS = 60_000;
+
+/** Nothing more will happen to these, so there is nothing to ask. */
+const FINISHED: ReadonlyArray<Order['status']> = ['DELIVERED', 'CANCELLED', 'RETURNED'];
 
 /**
  * One order, for the customer.
@@ -45,6 +42,7 @@ export function OrderDetail({
   isNew = false,
   trackingToken,
   canRequestReturn = false,
+  refresh,
 }: {
   order: Order;
   /** True right after placing it, which changes only the words at the top. */
@@ -57,11 +55,47 @@ export function OrderDetail({
    * told by the return policy to email instead.
    */
   canRequestReturn?: boolean;
+  /** How to ask for this order again, where the page reached it another way. */
+  refresh?: () => Promise<Order>;
 }) {
   const router = useRouter();
   const [order, setOrder] = useState(initial);
   const [cancelling, setCancelling] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [checkedAt, setCheckedAt] = useState<Date | null>(null);
+
+  // Kept current without the page being reloaded, so the newest function is
+  // held here instead of restarting the timer whenever the parent re-renders.
+  const ask = useRef<() => Promise<Order>>(null);
+  useEffect(() => {
+    ask.current =
+      refresh ??
+      (trackingToken
+        ? () => fetchTrackedOrder(trackingToken)
+        : () => fetchOrder(order.orderNumber));
+  });
+
+  const live = !FINISHED.includes(order.status);
+
+  useEffect(() => {
+    if (!live) return;
+
+    const timer = setInterval(() => {
+      // A tab nobody is looking at has no need to keep asking.
+      if (document.visibilityState !== 'visible') return;
+
+      ask
+        .current?.()
+        .then((next) => {
+          setOrder(next);
+          setCheckedAt(new Date());
+        })
+        // A missed check leaves what was last known on screen.
+        .catch(() => {});
+    }, REFRESH_MS);
+
+    return () => clearInterval(timer);
+  }, [live]);
 
   async function onCancel() {
     setError(null);
@@ -107,17 +141,42 @@ export function OrderDetail({
           <p className="text-caelens-muted font-mono text-xs">{order.orderNumber}</p>
           <h1 className="mt-2 text-3xl font-semibold text-white">{STATUS_LABELS[order.status]}</h1>
           <p className="text-caelens-muted mt-1 text-sm">Placed {formatDate(order.placedAt)}</p>
+          <p className="mt-3 text-sm font-medium">{arrivalLine(order)}</p>
+          {live && order.paymentMethod === 'COD' && order.totals.totalPaise > order.paidPaise && (
+            <p className="bg-caelens-surface mt-2 px-3 py-2 text-sm">
+              Please keep {formatPaise(order.totals.totalPaise - order.paidPaise)} ready in cash,
+              and your phone switched on for the courier.
+            </p>
+          )}
+          {order.tracking.courierName || order.tracking.trackingNumber ? (
+            <p className="text-caelens-muted mt-1 text-sm">
+              {order.tracking.courierName ? `Sent with ${order.tracking.courierName}` : 'Sent'}
+              {order.tracking.trackingNumber
+                ? ` · Tracking number ${order.tracking.trackingNumber}`
+                : ''}
+              {isWebAddress(order.tracking.trackingUrl) && (
+                <>
+                  {' · '}
+                  <a
+                    href={order.tracking.trackingUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline"
+                  >
+                    Follow on the courier&rsquo;s site
+                  </a>
+                </>
+              )}
+            </p>
+          ) : null}
         </div>
 
         <div className="flex flex-col items-end gap-2">
-          <span
-            className={cn(
-              'rounded-pill border px-3 py-1 text-[11px] tracking-wide uppercase',
-              STATUS_TONE[order.status],
-            )}
-          >
-            {STATUS_LABELS[order.status]}
-          </span>
+          {order.deliverySpeed === 'EXPRESS' && (
+            <span className="bg-caelens-ink text-caelens-light px-3 py-1 text-[11px] tracking-wide uppercase">
+              Express delivery
+            </span>
+          )}
           <span className="text-caelens-muted text-xs">
             {PAYMENT_STATUS_LABELS[order.paymentStatus]}
             {order.paymentMethod === 'COD' ? ' · cash on delivery' : ''}
@@ -129,18 +188,18 @@ export function OrderDetail({
         <Alert tone="info">{order.cancellationReason}</Alert>
       )}
 
-      {order.status !== 'CANCELLED' &&
-        order.estimatedMinDays !== null &&
-        order.estimatedMaxDays !== null && (
-          <p className="text-caelens-muted flex items-center gap-2 text-sm">
-            <Truck className="size-4" aria-hidden />
-            Arriving in {order.estimatedMinDays}–{order.estimatedMaxDays} days
-          </p>
-        )}
-
       <div className="grid gap-10 lg:grid-cols-[1fr_320px] lg:gap-14">
         <section className="space-y-6">
-          <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Items</h2>
+          <h2 className="text-caelens-gold text-xs tracking-[0.2em] uppercase">Progress</h2>
+          <OrderTimeline order={order} />
+          {live && (
+            <p className="text-caelens-muted text-xs">
+              This page checks for updates every minute.
+              {checkedAt ? ` Last checked ${formatDateTime(checkedAt)}.` : ''}
+            </p>
+          )}
+
+          <h2 className="text-caelens-gold pt-4 text-xs tracking-[0.2em] uppercase">Items</h2>
 
           <ul className="divide-caelens-line divide-y">
             {order.items.map((item) => (
@@ -172,27 +231,6 @@ export function OrderDetail({
               </li>
             ))}
           </ul>
-
-          {order.events.length > 0 && (
-            <>
-              <h2 className="text-caelens-gold pt-4 text-xs tracking-[0.2em] uppercase">
-                Progress
-              </h2>
-              <ol className="space-y-3">
-                {order.events.map((event) => (
-                  <li key={event.id} className="flex gap-3 text-sm">
-                    <span className="bg-caelens-gold/50 mt-1.5 size-1.5 shrink-0 rounded-full" />
-                    <div>
-                      <p className="text-caelens-cream/80">{event.message}</p>
-                      <p className="text-caelens-muted text-xs">
-                        {formatDateTime(event.createdAt)}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ol>
-            </>
-          )}
         </section>
 
         <aside className="border-caelens-line bg-caelens-surface h-fit space-y-6 rounded-2xl border p-6">
@@ -215,13 +253,13 @@ export function OrderDetail({
           <dl className="border-caelens-line space-y-2 border-t pt-4 text-sm">
             <Row label="Subtotal" value={formatPaise(order.totals.subtotalPaise)} />
             <Row
-              label="Delivery"
+              label={order.deliverySpeed === 'EXPRESS' ? 'Express delivery' : 'Delivery'}
               value={
                 order.totals.shippingPaise === 0 ? 'Free' : formatPaise(order.totals.shippingPaise)
               }
             />
             {order.totals.codFeePaise > 0 && (
-              <Row label="Cash handling" value={formatPaise(order.totals.codFeePaise)} />
+              <Row label="Cash on delivery charge" value={formatPaise(order.totals.codFeePaise)} />
             )}
             {order.totals.discountPaise > 0 && (
               <Row
@@ -269,6 +307,28 @@ export function OrderDetail({
       </div>
     </div>
   );
+}
+
+/** The one line a customer is looking for: when is it coming. */
+function arrivalLine(order: Order): string {
+  const { tracking, status, estimatedMinDays: min, estimatedMaxDays: max } = order;
+
+  if (status === 'CANCELLED') return 'This order was cancelled.';
+  if (status === 'RETURNED') return 'This order was returned.';
+  if (status === 'DELIVERED') {
+    return tracking.deliveredAt ? `Delivered on ${formatDate(tracking.deliveredAt)}` : 'Delivered';
+  }
+  if (tracking.expectedAt) return `Expected by ${formatDate(tracking.expectedAt)}`;
+  if (min === null || max === null) return 'We will email you when it is sent.';
+
+  return tracking.shippedAt
+    ? `Usually ${min}–${max} days from ${formatDate(tracking.shippedAt)}, when it was sent`
+    : `Usually arrives ${min}–${max} days after it is sent`;
+}
+
+/** Only ever link to a web page, whatever was typed into the dashboard. */
+function isWebAddress(url: string | null): url is string {
+  return url !== null && /^https?:\/\//i.test(url);
 }
 
 function Row({ label, value }: { label: string; value: string }) {

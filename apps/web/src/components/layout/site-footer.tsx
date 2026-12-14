@@ -1,16 +1,9 @@
 import Link from 'next/link';
 
+/** Beyond this the column outgrows its neighbours; the rest are under Shop. */
+const MAX_COLLECTIONS = 4;
+
 const COLUMNS = [
-  {
-    title: 'Shop',
-    links: [
-      { label: 'Shirts', href: '/collections/shirts' },
-      { label: 'T-Shirts', href: '/collections/t-shirts' },
-      { label: 'Trousers', href: '/collections/trousers' },
-      { label: 'New Arrivals', href: '/shop?sort=newest' },
-      { label: 'Lookbook', href: '/lookbook' },
-    ],
-  },
   {
     title: 'Help',
     links: [
@@ -31,7 +24,19 @@ const COLUMNS = [
   },
 ];
 
-export function SiteFooter() {
+export function SiteFooter({ categories }: { categories: Array<{ name: string; slug: string }> }) {
+  const shop = {
+    title: 'Shop',
+    links: [
+      // The dashboard's collections, so a new or renamed one is never missed.
+      ...categories
+        .slice(0, MAX_COLLECTIONS)
+        .map(({ name, slug }) => ({ label: name, href: `/collections/${slug}` })),
+      { label: 'New Arrivals', href: '/shop?sort=newest' },
+      { label: 'Lookbook', href: '/lookbook' },
+    ],
+  };
+
   return (
     <footer className="bg-caelens-bg border-caelens-footer-line border-t">
       <div className="mx-auto grid w-full max-w-[1600px] grid-cols-2 gap-x-6 gap-y-12 px-5 pt-20 pb-16 md:grid-cols-3 lg:grid-cols-[1.6fr_repeat(3,1fr)] lg:px-12">
@@ -39,7 +44,7 @@ export function SiteFooter() {
           Premium everyday wear for modern men. Designed in India, made to be worn often.
         </p>
 
-        {COLUMNS.map((column) => (
+        {[shop, ...COLUMNS].map((column) => (
           <nav key={column.title} aria-label={column.title}>
             <p className="eyebrow">{column.title}</p>
             <ul className="mt-6 space-y-3.5">

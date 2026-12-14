@@ -431,7 +431,7 @@ function ScheduleForm({
 
   return (
     <div className="border-caelens-line mt-5 grid gap-4 border-t pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-      <Field label="Starts">
+      <Field label="Starts" name="startAt">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -442,7 +442,7 @@ function ScheduleForm({
         )}
       </Field>
 
-      <Field label="Ends">
+      <Field label="Ends" name="endAt">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -490,7 +490,11 @@ function PinForm({
 
   return (
     <div className="border-caelens-line mt-5 grid gap-4 border-t pt-5 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-      <Field label="Pin until" hint="Required. Rotation resumes on its own afterwards.">
+      <Field
+        label="Pin until"
+        name="expiresAt"
+        hint="Required. Rotation resumes on its own afterwards."
+      >
         {({ inputId, describedBy }) => (
           <Input
             id={inputId}
@@ -502,7 +506,7 @@ function PinForm({
         )}
       </Field>
 
-      <Field label="Why (optional)">
+      <Field label="Why (optional)" name="note">
         {({ inputId }) => (
           <Input
             id={inputId}

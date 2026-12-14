@@ -26,6 +26,20 @@ export const emptyAddress: AddressDraft = {
   postalCode: '',
 };
 
+const MOBILE = /^(?:\+?91[- ]?)?[6-9][0-9]{9}$/;
+
+/** What is missing or wrong in an address, by box. Empty values mean it is fine. */
+export function addressProblems(draft: AddressDraft): Record<string, string | false> {
+  return {
+    fullName: draft.fullName.trim().length < 2 && 'Please enter your full name.',
+    phone: !MOBILE.test(draft.phone.trim()) && 'Please enter a 10-digit mobile number.',
+    line1: draft.line1.trim().length < 3 && 'Please enter your address.',
+    postalCode: !/^[1-9][0-9]{5}$/.test(draft.postalCode) && 'Please enter a 6-digit PIN code.',
+    city: draft.city.trim().length < 2 && 'Please enter your city.',
+    state: draft.state.trim().length < 2 && 'Please enter your state.',
+  };
+}
+
 /**
  * The fields of an Indian delivery address.
  *
@@ -66,7 +80,7 @@ export function AddressFields({
         </div>
       )}
 
-      <Field label="Full name">
+      <Field label="Full name" name="fullName">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -78,7 +92,7 @@ export function AddressFields({
         )}
       </Field>
 
-      <Field label="Mobile number">
+      <Field label="Mobile number" name="phone">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -93,7 +107,7 @@ export function AddressFields({
       </Field>
 
       <div className="sm:col-span-2">
-        <Field label="Address">
+        <Field label="Address" name="line1">
           {({ inputId }) => (
             <Input
               id={inputId}
@@ -135,7 +149,7 @@ export function AddressFields({
         </Field>
       </div>
 
-      <Field label="PIN code">
+      <Field label="PIN code" name="postalCode">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -151,7 +165,7 @@ export function AddressFields({
         )}
       </Field>
 
-      <Field label="City">
+      <Field label="City" name="city">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -164,7 +178,7 @@ export function AddressFields({
       </Field>
 
       <div className="sm:col-span-2">
-        <Field label="State">
+        <Field label="State" name="state">
           {({ inputId }) => (
             <Input
               id={inputId}

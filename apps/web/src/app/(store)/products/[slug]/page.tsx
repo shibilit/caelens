@@ -4,12 +4,18 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 
 import { ProductCard } from '@/components/catalogue/product-card';
-import { ProductGallery } from '@/components/catalogue/product-gallery';
 import { VariantPicker } from '@/components/catalogue/variant-picker';
+import { ColorChoice, ColorPhotos } from '@/features/catalogue/color-choice';
+import type { ProductDetail } from '@/features/catalogue/types';
 import { Reveal } from '@/components/motion/reveal';
-import { fetchProduct, fetchProducts, fetchRelated } from '@/features/catalogue/api';
+import {
+  fetchProduct,
+  fetchProducts,
+  fetchRelated,
+  fetchShopPromises,
+} from '@/features/catalogue/api';
 import { JsonLd, productJsonLd } from '@/features/catalogue/structured-data';
-import { demoPhotos } from '@/lib/demo-photos';
+import { demoPhoto } from '@/lib/demo-photos';
 import { siteUrl } from '@/lib/env';
 
 export async function generateMetadata({
@@ -48,7 +54,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   if (!product) notFound();
 
-  const related = await fetchRelated(slug);
+  const [related, promises] = await Promise.all([fetchRelated(slug), fetchShopPromises()]);
 
   const base = siteUrl.replace(/\/$/, '');
 
@@ -75,46 +81,45 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           </ol>
         </nav>
 
-        <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16 xl:gap-24">
-          <ProductGallery
-            images={
-              product.images.length > 0
-                ? product.images.map((image) => ({
-                    id: image.id,
-                    url: image.url,
-                    alt: image.altText || product.name,
-                  }))
-                : demoPhotos(product.name, product.category.slug).map((url) => ({
-                    id: url,
-                    url,
-                    alt: product.name,
-                  }))
-            }
-          />
+        <ColorChoice initial={startingColor(product)}>
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-start lg:gap-16 xl:gap-24">
+            <ColorPhotos
+              images={
+                product.images.length > 0
+                  ? product.images.map((image) => ({
+                      id: image.id,
+                      url: image.url,
+                      alt: image.altText || product.name,
+                      colorSlug: image.colorSlug,
+                    }))
+                  : [{ id: 'stand-in', url: demoPhoto(product.name), alt: product.name }]
+              }
+            />
 
-          {/* Detail. Stays in view while the photographs are looked at. */}
-          <div className="px-5 lg:sticky lg:top-24 lg:px-0 lg:py-4">
-            <p className="eyebrow text-caelens-muted">{product.category.name}</p>
-            <h1 className="mt-3 text-3xl lg:text-5xl">{product.name}</h1>
-            {product.shortDescription && (
-              <p className="text-caelens-muted mt-3 text-sm">{product.shortDescription}</p>
-            )}
-
-            <div className="mt-8">
-              <VariantPicker product={product} />
-            </div>
-
-            <div className="border-caelens-line mt-8 border-t">
-              <Disclosure title="Details" open>
-                <p className="whitespace-pre-line">{product.description}</p>
-              </Disclosure>
-              {product.material && <Disclosure title="Fabric">{product.material}</Disclosure>}
-              {product.careInstructions && (
-                <Disclosure title="Care">{product.careInstructions}</Disclosure>
+            {/* Detail. Stays in view while the photographs are looked at. */}
+            <div className="px-5 lg:sticky lg:top-24 lg:px-0 lg:py-4">
+              <p className="eyebrow text-caelens-muted">{product.category.name}</p>
+              <h1 className="mt-3 text-3xl lg:text-5xl">{product.name}</h1>
+              {product.shortDescription && (
+                <p className="text-caelens-muted mt-3 text-sm">{product.shortDescription}</p>
               )}
+
+              <div className="mt-8">
+                <VariantPicker product={product} promises={promises} />
+              </div>
+
+              <div className="border-caelens-line mt-8 border-t">
+                <Disclosure title="Details" open>
+                  <p className="whitespace-pre-line">{product.description}</p>
+                </Disclosure>
+                {product.material && <Disclosure title="Fabric">{product.material}</Disclosure>}
+                {product.careInstructions && (
+                  <Disclosure title="Care">{product.careInstructions}</Disclosure>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        </ColorChoice>
 
         {related.length > 0 && (
           <section aria-labelledby="related-heading" className="mt-24 px-3 lg:mt-36 lg:px-0">
@@ -135,6 +140,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
     </main>
   );
+}
+
+/** The first colour that can be bought, so the page does not open on a sold-out one. */
+function startingColor(product: ProductDetail): string {
+  const available = product.variants.find((variant) => variant.inStock) ?? product.variants[0];
+  return available?.color.slug ?? '';
 }
 
 /** One heading that opens: the native element, so it needs no JavaScript. */

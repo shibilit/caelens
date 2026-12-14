@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 
 import { Alert } from '@/components/ui/alert';
+import { looksLikeEmail, markFields, summarise } from '@/components/ui/field-errors';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
@@ -33,13 +34,27 @@ export function AuthForm({ mode, redirectTo, requireStaff = false, submitLabel }
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
-    setPending(true);
 
     const data = new FormData(event.currentTarget);
     const payload: Record<string, string> = {
       email: String(data.get('email') ?? ''),
       password: String(data.get('password') ?? ''),
     };
+
+    const problems = {
+      email: !looksLikeEmail(payload.email!.trim()) && 'Please enter your email address.',
+      password: !payload.password
+        ? 'Please enter your password.'
+        : mode === 'register' &&
+          payload.password.length < MIN_PASSWORD_LENGTH &&
+          `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`,
+    };
+    if (!markFields(problems)) {
+      setFormError(summarise(problems));
+      return;
+    }
+
+    setPending(true);
 
     if (mode === 'register') {
       const firstName = String(data.get('firstName') ?? '').trim();
@@ -77,14 +92,14 @@ export function AuthForm({ mode, redirectTo, requireStaff = false, submitLabel }
       {formError && <Alert tone="error">{formError}</Alert>}
 
       {mode === 'register' && (
-        <Field label="First name">
+        <Field label="First name" name="firstName">
           {({ inputId }) => (
             <Input id={inputId} name="firstName" autoComplete="given-name" maxLength={120} />
           )}
         </Field>
       )}
 
-      <Field label="Email">
+      <Field label="Email" name="email">
         {({ inputId }) => (
           <Input
             id={inputId}
@@ -101,6 +116,7 @@ export function AuthForm({ mode, redirectTo, requireStaff = false, submitLabel }
 
       <Field
         label="Password"
+        name="password"
         hint={mode === 'register' ? `At least ${MIN_PASSWORD_LENGTH} characters.` : undefined}
       >
         {({ inputId, describedBy }) => (

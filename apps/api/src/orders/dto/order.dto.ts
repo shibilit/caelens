@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { OrderStatus, PaymentMethod, PaymentStatus } from '@caelens/database';
+import { DeliverySpeed, OrderStatus, PaymentMethod, PaymentStatus } from '@caelens/database';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -83,6 +83,11 @@ export class CheckoutQuoteRequestDto {
   @IsEnum(PaymentMethod)
   paymentMethod?: PaymentMethod;
 
+  @ApiPropertyOptional({ enum: DeliverySpeed, default: DeliverySpeed.STANDARD })
+  @IsOptional()
+  @IsEnum(DeliverySpeed)
+  deliverySpeed?: DeliverySpeed;
+
   @ApiPropertyOptional({
     description:
       'A coupon code as typed. The server decides whether it applies and what it is worth.',
@@ -106,6 +111,11 @@ export class PlaceOrderDto {
   @ApiProperty({ enum: PaymentMethod })
   @IsEnum(PaymentMethod)
   paymentMethod!: PaymentMethod;
+
+  @ApiPropertyOptional({ enum: DeliverySpeed, default: DeliverySpeed.STANDARD })
+  @IsOptional()
+  @IsEnum(DeliverySpeed)
+  deliverySpeed?: DeliverySpeed;
 
   @ApiPropertyOptional({
     description: 'A saved address. Signed-in customers only; send `address` instead as a guest.',
@@ -267,15 +277,31 @@ export class OrderTotalsDto {
   @ApiProperty() freeShippingApplied!: boolean;
 }
 
+export class DeliveryOptionDto {
+  @ApiProperty({ description: 'Paise, for this bag.' }) paise!: number;
+  @ApiProperty() minDays!: number;
+  @ApiProperty() maxDays!: number;
+}
+
 export class DeliveryEstimateDto {
   @ApiProperty() serviceable!: boolean;
   @ApiProperty({ nullable: true }) zoneName!: string | null;
   @ApiProperty() minDays!: number;
   @ApiProperty() maxDays!: number;
   @ApiProperty() codAvailable!: boolean;
+  @ApiProperty({ description: 'Paise. What paying in cash adds.' }) codFeePaise!: number;
+  @ApiProperty({ nullable: true, description: 'Paise. Cash is refused above this.' })
+  codMaxPaise!: number | null;
+  @ApiProperty({ enum: DeliverySpeed, description: 'The speed the totals were worked out for.' })
+  speed!: DeliverySpeed;
+  @ApiProperty({ type: DeliveryOptionDto }) standard!: DeliveryOptionDto;
+  @ApiProperty({ type: DeliveryOptionDto, nullable: true }) express!: DeliveryOptionDto | null;
 }
 
 export class CheckoutQuoteDto {
+  @ApiPropertyOptional({ description: 'False until the shop can take money online.' })
+  onlinePayments?: boolean;
+
   @ApiProperty({ type: [QuoteLineDto] })
   lines!: QuoteLineDto[];
 
@@ -317,6 +343,26 @@ export class OrderItemDto {
   @ApiProperty() lineTotalPaise!: number;
 }
 
+export class TrackingUpdateDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() status!: string;
+  @ApiProperty() description!: string;
+  @ApiProperty({ nullable: true }) location!: string | null;
+  @ApiProperty() occurredAt!: string;
+}
+
+/** Where the parcel has got to. Nothing about the supplier or what it cost. */
+export class OrderTrackingDto {
+  @ApiProperty({ nullable: true }) packedAt!: string | null;
+  @ApiProperty({ nullable: true }) shippedAt!: string | null;
+  @ApiProperty({ nullable: true }) deliveredAt!: string | null;
+  @ApiProperty({ nullable: true }) expectedAt!: string | null;
+  @ApiProperty({ nullable: true }) courierName!: string | null;
+  @ApiProperty({ nullable: true }) trackingNumber!: string | null;
+  @ApiProperty({ nullable: true }) trackingUrl!: string | null;
+  @ApiProperty({ type: [TrackingUpdateDto] }) updates!: TrackingUpdateDto[];
+}
+
 export class OrderEventDto {
   @ApiProperty() id!: string;
   @ApiProperty() kind!: string;
@@ -330,6 +376,7 @@ export class OrderDto {
   @ApiProperty({ enum: OrderStatus }) status!: OrderStatus;
   @ApiProperty({ enum: PaymentStatus }) paymentStatus!: PaymentStatus;
   @ApiProperty({ enum: PaymentMethod }) paymentMethod!: PaymentMethod;
+  @ApiProperty({ enum: DeliverySpeed }) deliverySpeed!: DeliverySpeed;
 
   @ApiProperty() contactEmail!: string;
   @ApiProperty() contactPhone!: string;
@@ -359,6 +406,7 @@ export class OrderDto {
 
   @ApiProperty({ type: [OrderItemDto] }) items!: OrderItemDto[];
   @ApiProperty({ type: [OrderEventDto] }) events!: OrderEventDto[];
+  @ApiProperty({ type: OrderTrackingDto }) tracking!: OrderTrackingDto;
 
   @ApiProperty() placedAt!: string;
   @ApiProperty({ nullable: true }) confirmedAt!: string | null;

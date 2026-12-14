@@ -1,6 +1,8 @@
 'use client';
 
+import { markFields, useFieldErrors } from '@/components/ui/field-errors';
 import { publicApiUrl } from '@/lib/env';
+import { readErrors } from '@/lib/form-errors';
 
 export interface ApiFieldErrors {
   [field: string]: string[];
@@ -28,6 +30,8 @@ export async function authRequest<T>(
   body?: unknown,
   method: 'POST' | 'PATCH' = 'POST',
 ): Promise<T> {
+  useFieldErrors.getState().clear();
+
   const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
     method,
     credentials: 'include',
@@ -44,8 +48,11 @@ export async function authRequest<T>(
 
   if (!response.ok) {
     const error = (payload ?? {}) as { message?: string; details?: ApiFieldErrors };
+    const { fields, message } = readErrors(error.message, error.details);
+    if (Object.keys(fields).length > 0) markFields(fields);
+
     throw new AuthRequestError(
-      error.message ?? 'Something went wrong. Please try again.',
+      message ?? 'Something went wrong. Please try again.',
       response.status,
       error.details,
     );

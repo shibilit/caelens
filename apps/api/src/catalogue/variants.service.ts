@@ -9,6 +9,7 @@ import { InventoryReason, Prisma } from '@caelens/database';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
+import { StockAlertsService } from './stock-alerts.service';
 import type {
   CreateProductImageDto,
   UpdateProductImageDto,
@@ -32,6 +33,7 @@ export class VariantsService {
     private readonly prisma: PrismaService,
     private readonly uploads: UploadsService,
     private readonly audit: AuditService,
+    private readonly stockAlerts: StockAlertsService,
   ) {}
 
   // -------------------------------------------------------------------------
@@ -156,7 +158,7 @@ export class VariantsService {
       throw new BadRequestException('Enter an amount to add or remove.');
     }
 
-    return this.prisma.$transaction(async (tx) => {
+    const moved = await this.prisma.$transaction(async (tx) => {
       const variant = await tx.productVariant.findUnique({ where: { id: variantId } });
       if (!variant) throw new NotFoundException('Variant not found');
 
@@ -195,6 +197,11 @@ export class VariantsService {
 
       return updated;
     });
+
+    // Not waited for: saving stock should not take as long as the emails do.
+    if (input.delta > 0) void this.stockAlerts.sendDue();
+
+    return moved;
   }
 
   /** Variants at or below their threshold, worst first. */
@@ -329,6 +336,8 @@ export class VariantsService {
         where: { id },
         data: {
           altText: dto.altText ?? existing.altText,
+          // Undefined leaves it alone; null takes the colour off.
+          colorId: dto.colorId === undefined ? existing.colorId : dto.colorId,
           position: dto.position ?? existing.position,
           isPrimary: dto.isPrimary ?? existing.isPrimary,
         },

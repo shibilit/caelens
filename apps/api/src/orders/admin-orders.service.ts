@@ -69,6 +69,7 @@ export class AdminOrdersService {
         status: order.status,
         paymentStatus: order.paymentStatus,
         paymentMethod: order.paymentMethod,
+        deliverySpeed: order.deliverySpeed,
         totalPaise: order.totalPaise,
         paidPaise: order.paidPaise,
         itemCount: order.items.reduce((total, item) => total + item.quantity, 0),

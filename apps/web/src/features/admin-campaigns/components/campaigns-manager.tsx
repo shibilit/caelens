@@ -106,7 +106,7 @@ export function CampaignsManager({
             {draft ? 'Edit draft' : 'New campaign'}
           </h2>
 
-          <Field label="Subject">
+          <Field label="Subject" name="subject">
             {({ inputId }) => (
               <Input id={inputId} name="subject" maxLength={150} defaultValue={draft?.subject} />
             )}
@@ -114,6 +114,7 @@ export function CampaignsManager({
 
           <Field
             label="Message"
+            name="body"
             hint="Plain text. Leave a blank line between paragraphs; web addresses become links. The unsubscribe link is added for you."
           >
             {({ inputId, describedBy }) => (

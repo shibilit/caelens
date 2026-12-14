@@ -1,6 +1,8 @@
 'use client';
 
+import { markFields, useFieldErrors } from '@/components/ui/field-errors';
 import { publicApiUrl } from '@/lib/env';
+import { readErrors } from '@/lib/form-errors';
 
 export class AdminApiError extends Error {
   constructor(
@@ -25,6 +27,9 @@ export async function adminFetch<T>(
 ): Promise<T> {
   const { json, headers, ...rest } = init;
 
+  // A fresh save starts with nothing marked.
+  if (rest.method && rest.method !== 'GET') useFieldErrors.getState().clear();
+
   const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
     credentials: 'include',
     ...rest,
@@ -41,9 +46,12 @@ export async function adminFetch<T>(
   const payload: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const body = (payload ?? {}) as { message?: string };
+    const body = (payload ?? {}) as { message?: string; details?: unknown };
+    const { fields, message } = readErrors(body.message, body.details);
+    if (Object.keys(fields).length > 0) markFields(fields);
+
     throw new AdminApiError(
-      body.message ?? `Request failed with status ${response.status}`,
+      message ?? `Request failed with status ${response.status}`,
       response.status,
     );
   }
