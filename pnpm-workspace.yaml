@@ -10,3 +10,9 @@ allowBuilds:
   '@scarf/scarf': false
   esbuild: true
   prisma: true
+
+# Security patches for packages that arrive through other packages.
+# `effect` comes in through Prisma's command-line tool; the versions it asks for
+# have a denial-of-service flaw in a pattern check, fixed from 3.22.1.
+overrides:
+  effect: '>=3.22.1 <4'
