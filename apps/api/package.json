@@ -52,7 +52,7 @@
     "@types/node": "^26.6.11",
     "@types/supertest": "^6.0.3",
     "cross-env": "^10.1.0",
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-config-prettier": "^10.1.9",
     "jest": "^30.5.2",
     "source-map-support": "^0.5.21",
