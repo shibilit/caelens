@@ -77,4 +77,20 @@ jobs:
         run: pnpm --filter "./apps/*" build
 
       - name: End-to-end tests
-        run: pnpm --filter @caelens/api test:e2e
+        run: set -o pipefail && pnpm --filter @caelens/api test:e2e 2>&1 | tee e2e.log
+
+      # The full log needs a sign-in to read; an annotation does not. This puts
+      # the names and first lines of any failing test where the run summary shows them.
+      - name: Say which end-to-end tests failed
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          import re
+          text = re.sub(r'\x1b\[[0-9;]*m', '', open('e2e.log', errors='replace').read())
+          blocks = re.findall(r'^\s+● .*?(?=^\s+● |^Test Suites:)', text, re.S | re.M)
+          for block in blocks[:8]:
+              lines = [l.rstrip() for l in block.strip().splitlines() if l.strip()][:14]
+              print('::error title=Failing end-to-end test::' + '%0A'.join(lines))
+          if not blocks:
+              print('::error title=End-to-end run::' + '%0A'.join(text.strip().splitlines()[-12:]))
+          PY
