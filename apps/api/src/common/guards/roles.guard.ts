@@ -2,6 +2,7 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { Reflector } from '@nestjs/core';
 import type { UserRole } from '@caelens/database';
 
+import { PrismaService } from '../../prisma/prisma.service';
 import { ROLES_KEY } from '../decorators/roles.decorator';
 import type { AuthenticatedUser } from '../types/authenticated-user';
 
@@ -12,9 +13,12 @@ import type { AuthenticatedUser } from '../types/authenticated-user';
  */
 @Injectable()
 export class RolesGuard implements CanActivate {
-  constructor(private readonly reflector: Reflector) {}
+  constructor(
+    private readonly reflector: Reflector,
+    private readonly prisma: PrismaService,
+  ) {}
 
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const required = this.reflector.getAllAndOverride<UserRole[] | undefined>(ROLES_KEY, [
       context.getHandler(),
       context.getClass(),
@@ -26,6 +30,19 @@ export class RolesGuard implements CanActivate {
     const user = request.user;
 
     if (!user || !required.includes(user.role)) {
+      throw new ForbiddenException('You do not have access to this resource');
+    }
+
+    // The role in the token was true when it was issued, up to fifteen minutes
+    // ago. For the dashboard that is too long: someone removed from staff, or
+    // whose account was switched off, must lose access at once. So the people
+    // behind protected routes are looked up as they ask.
+    const current = await this.prisma.user.findUnique({
+      where: { id: user.id },
+      select: { role: true, isActive: true },
+    });
+
+    if (!current?.isActive || !required.includes(current.role)) {
       throw new ForbiddenException('You do not have access to this resource');
     }
 

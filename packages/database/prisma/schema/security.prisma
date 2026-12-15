@@ -1,0 +1,19 @@
+/// Failed sign-ins, counted per email address whether or not it has an account.
+///
+/// Counting every address the same way is what keeps the lock from telling a
+/// stranger which addresses are registered. Rows are tiny and are cleared out
+/// once they are a day old.
+model LoginAttempt {
+  /// Lower-cased by the column type, so Case@Example and case@example are one.
+  email String @id @db.Citext
+
+  failures Int @default(0)
+  /// When the current count began. A quiet spell restarts it.
+  windowStartedAt DateTime  @default(now()) @map("window_started_at") @db.Timestamptz(3)
+  /// Set once the count reaches the limit. Null while not locked.
+  lockedUntil     DateTime? @map("locked_until") @db.Timestamptz(3)
+  updatedAt       DateTime  @default(now()) @map("updated_at") @db.Timestamptz(3)
+
+  @@index([updatedAt])
+  @@map("login_attempts")
+}

@@ -10,6 +10,7 @@ import { Prisma, UserRole, type User } from '@caelens/database';
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUserDto } from './dto/auth-response.dto';
+import { LoginGuardService } from './login-guard.service';
 import { PasswordService } from './password.service';
 import { TokenService, type IssuedTokens, type SessionContext } from './token.service';
 
@@ -18,6 +19,9 @@ export const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 
 /** How long the link that moves an account to a new email stays usable. */
 export const EMAIL_CHANGE_TTL_MS = 60 * 60 * 1000;
+
+/** Reset emails one account will be sent in an hour, however many ask. */
+const MAX_RESET_EMAILS_PER_HOUR = 3;
 
 export interface SignInResult {
   user: AuthUserDto;
@@ -33,6 +37,7 @@ export class AuthService {
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
+    private readonly loginGuard: LoginGuardService,
   ) {}
 
   /** Registers a customer. Staff and admin accounts are never self-served. */
@@ -81,16 +86,22 @@ export class AuthService {
     input: { email: string; password: string },
     context: SessionContext,
   ): Promise<SignInResult> {
+    // Before anything else: a locked address is refused without checking the
+    // password, and the answer is the same whether or not the account exists.
+    await this.loginGuard.assertAllowed(input.email);
+
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
 
     if (!user?.passwordHash) {
       await this.passwords.wasteTime(input.password);
+      await this.failed(input.email, null, context);
       throw new UnauthorizedException('Email or password is incorrect');
     }
 
     const valid = await this.passwords.verify(user.passwordHash, input.password);
 
     if (!valid) {
+      await this.failed(input.email, user.id, context);
       throw new UnauthorizedException('Email or password is incorrect');
     }
 
@@ -98,7 +109,34 @@ export class AuthService {
       throw new UnauthorizedException('This account has been deactivated');
     }
 
+    await this.loginGuard.clear(input.email);
+
     return { user: toAuthUser(user), tokens: await this.tokens.issue(user, context) };
+  }
+
+  /**
+   * A wrong password. Counted against the address, and written to the audit
+   * log so a pattern is visible: who was targeted (when the account exists),
+   * from where, and when the address got locked. The password is never kept.
+   */
+  private async failed(email: string, userId: string | null, context: SessionContext) {
+    const { failures, locked } = await this.loginGuard.recordFailure(email);
+
+    await this.audit.record({
+      actorId: userId,
+      action: locked ? 'security.account_locked' : 'security.login_failed',
+      entityType: 'user',
+      entityId: userId,
+      // An unknown address is not written down: nothing here should become a
+      // list of what strangers typed into a form.
+      metadata: { known: userId !== null, failures },
+      ipAddress: context.ipAddress,
+    });
+
+    if (locked)
+      this.logger.warn(
+        `Sign-in locked after ${failures} failures (account known: ${userId !== null})`,
+      );
   }
 
   async refresh(refreshToken: string, context: SessionContext): Promise<SignInResult> {
@@ -357,6 +395,14 @@ export class AuthService {
 
     if (!user?.isActive) return null;
 
+    // A stranger can fill someone's inbox with reset emails from many places
+    // at once. Past a few an hour, further requests are quietly ignored; the
+    // answer to the caller does not change, so it reveals nothing.
+    const recent = await this.prisma.passwordResetToken.count({
+      where: { userId: user.id, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
+    });
+    if (recent >= MAX_RESET_EMAILS_PER_HOUR) return null;
+
     // One live link at a time: issuing a new one retires the old.
     await this.prisma.passwordResetToken.updateMany({
       where: { userId: user.id, usedAt: null },
@@ -402,24 +448,32 @@ export class AuthService {
 
     const passwordHash = await this.passwords.hash(newPassword);
 
-    await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id: record.userId },
-        data: { passwordHash },
-      }),
-      this.prisma.passwordResetToken.update({
-        where: { id: record.id },
+    await this.prisma.$transaction(async (tx) => {
+      // The check above can be passed by two requests at once. Claiming the
+      // token in the same statement that tests it lets only one of them
+      // through, so a link really is good for a single use.
+      const claimed = await tx.passwordResetToken.updateMany({
+        where: { id: record.id, usedAt: null, expiresAt: { gt: new Date() } },
         data: { usedAt: new Date() },
-      }),
-      this.prisma.refreshSession.updateMany({
+      });
+
+      if (claimed.count !== 1) {
+        throw new UnauthorizedException('This reset link is invalid or has expired');
+      }
+
+      await tx.user.update({ where: { id: record.userId }, data: { passwordHash } });
+      await tx.refreshSession.updateMany({
         where: { userId: record.userId, revokedAt: null },
         data: { revokedAt: new Date() },
-      }),
-      this.prisma.emailChangeToken.updateMany({
+      });
+      await tx.emailChangeToken.updateMany({
         where: { userId: record.userId, usedAt: null },
         data: { usedAt: new Date() },
-      }),
-    ]);
+      });
+    });
+
+    // Proving the mailbox is theirs also lifts a lock on the address.
+    await this.loginGuard.clear(record.user.email);
 
     await this.audit.record({
       actorId: record.userId,

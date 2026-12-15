@@ -56,6 +56,7 @@ export class JwtAuthGuard implements CanActivate {
     try {
       payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
+        algorithms: ['HS256'],
       });
     } catch {
       // Expired and tampered tokens are the same to the client: try again.
@@ -71,6 +72,7 @@ export class JwtAuthGuard implements CanActivate {
     try {
       return await this.jwt.verifyAsync<AccessTokenPayload>(token, {
         secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
+        algorithms: ['HS256'],
       });
     } catch {
       return null;

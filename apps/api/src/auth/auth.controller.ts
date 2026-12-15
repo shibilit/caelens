@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Patch,
   Post,
   Req,
@@ -45,6 +46,8 @@ import { parseDuration, type IssuedTokens, type SessionContext } from './token.s
 @ApiTags('auth')
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private readonly auth: AuthService,
     private readonly config: ConfigService,
@@ -219,31 +222,37 @@ export class AuthController {
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({ default: { ttl: 3_600_000, limit: 5 } })
   @ApiOperation({ summary: 'Request a password reset link' })
-  async forgotPassword(
-    @Body() dto: ForgotPasswordDto,
-    @Req() request: Request,
-  ): Promise<{ message: string }> {
-    const issued = await this.auth.requestPasswordReset(dto.email, sessionContext(request));
+  forgotPassword(@Body() dto: ForgotPasswordDto, @Req() request: Request): { message: string } {
+    const context = sessionContext(request);
+    const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
 
-    if (issued) {
-      const siteUrl = this.config
-        .get<string>('SITE_URL', 'http://localhost:3000')
-        .replace(/\/$/, '');
+    // Done after the answer is given. Sending an email takes far longer than
+    // finding there is no account, so waiting for it would let anyone tell
+    // registered addresses from unknown ones by timing the response.
+    void this.auth
+      .requestPasswordReset(dto.email, context)
+      .then(async (issued) => {
+        if (!issued) return;
 
-      // Emailed, never logged and never in the response. In development the
-      // mail transport writes the message to the console instead; production
-      // refuses to boot with that transport, because a reset link in a log is
-      // a credential anyone who reads the log can use.
-      await this.mail.send({
-        to: dto.email,
-        ...passwordResetMail({
-          resetUrl: `${siteUrl}/reset-password?token=${encodeURIComponent(issued.token)}`,
-          expiresInMinutes: Math.round(RESET_TOKEN_TTL_MS / 60_000),
-        }),
+        // Emailed, never logged and never in the response. In development the
+        // mail transport writes the message to the console instead; production
+        // refuses to boot with that transport, because a reset link in a log is
+        // a credential anyone who reads the log can use.
+        await this.mail.send({
+          to: dto.email,
+          ...passwordResetMail({
+            resetUrl: `${siteUrl}/reset-password?token=${encodeURIComponent(issued.token)}`,
+            expiresInMinutes: Math.round(RESET_TOKEN_TTL_MS / 60_000),
+          }),
+        });
+      })
+      .catch((error: unknown) => {
+        this.logger.error(
+          `Password reset request failed: ${error instanceof Error ? error.message : String(error)}`,
+        );
       });
-    }
 
-    // Identical response either way, so this cannot enumerate accounts.
+    // Identical response, in identical time, either way.
     return {
       message: 'If an account exists for that address, a reset link is on its way.',
     };

@@ -13,6 +13,7 @@ import { isAbsolute, resolve } from 'node:path';
 import { AppModule } from './app.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { Alerts } from './common/observability/alerts';
+import { clientIpFromHeader } from './common/http/client-ip';
 import { requestId } from './common/observability/request-id';
 
 async function bootstrap(): Promise<void> {
@@ -42,6 +43,11 @@ async function bootstrap(): Promise<void> {
   // rate limits are keyed on it. Without this every visitor shares one limit;
   // trusting too many lets a visitor choose their own address.
   app.set('trust proxy', config.get<number>('TRUST_PROXY_HOPS', 1));
+
+  // Where a trusted proxy names the visitor outright, use that, so rate limits
+  // and the audit log see the real address. Off unless configured.
+  const clientIpHeader = config.get<string>('CLIENT_IP_HEADER');
+  if (clientIpHeader) app.use(clientIpFromHeader(clientIpHeader));
 
   app.use(requestId);
   app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));

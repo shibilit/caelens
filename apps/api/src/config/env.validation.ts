@@ -59,6 +59,20 @@ export const envSchema = z
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(1),
 
     /**
+     * A header that names the visitor's real address, set by a proxy you trust
+     * to overwrite it (on Cloudflare: `cf-connecting-ip`). Leave empty to use
+     * what TRUST_PROXY_HOPS works out. Only set it when every request reaches
+     * the API through that proxy, or a visitor could choose their own address.
+     */
+    CLIENT_IP_HEADER: z.string().trim().toLowerCase().optional(),
+
+    // --- Sign-in protection -------------------------------------------------
+    /** Wrong passwords for one email, within the window, before it is locked. */
+    LOGIN_MAX_FAILURES: z.coerce.number().int().min(3).max(100).optional(),
+    LOGIN_WINDOW_MINUTES: z.coerce.number().int().min(1).max(1440).optional(),
+    LOGIN_LOCK_MINUTES: z.coerce.number().int().min(1).max(1440).optional(),
+
+    /**
      * The API's public address, e.g. https://api.caelens.com. Optional: with
      * it, newsletters carry a one-click unsubscribe for mail programs.
      */

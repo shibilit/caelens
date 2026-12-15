@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { LoginGuardService } from './login-guard.service';
 import { PasswordService } from './password.service';
 import { TokenService } from './token.service';
 
@@ -11,7 +12,7 @@ import { TokenService } from './token.service';
   // access and refresh tokens can never be validated with the wrong key.
   imports: [JwtModule.register({})],
   controllers: [AuthController],
-  providers: [AuthService, PasswordService, TokenService],
+  providers: [AuthService, LoginGuardService, PasswordService, TokenService],
   exports: [AuthService, PasswordService, TokenService],
 })
 export class AuthModule {}
