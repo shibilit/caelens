@@ -363,13 +363,17 @@ describe('Hardening (e2e)', () => {
     it('are not sent more than a few times an hour, however many ask', async () => {
       const user = await makeUser('flooded');
 
-      for (let attempt = 0; attempt < 6; attempt += 1) {
-        await request(app.getHttpServer())
-          .post('/api/v1/auth/forgot-password')
-          .set('X-Forwarded-For', visitor())
-          .send({ email: user.email })
-          .expect(202);
-      }
+      // All at once, as an attacker would, so the count cannot be read and acted on
+      // separately by each.
+      await Promise.all(
+        Array.from({ length: 8 }, () =>
+          request(app.getHttpServer())
+            .post('/api/v1/auth/forgot-password')
+            .set('X-Forwarded-For', visitor())
+            .send({ email: user.email })
+            .expect(202),
+        ),
+      );
 
       // The work happens after the answer, so give it a moment to finish.
       let issued = 0;

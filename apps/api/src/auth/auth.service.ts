@@ -395,29 +395,41 @@ export class AuthService {
 
     if (!user?.isActive) return null;
 
+    const { token, tokenHash } = this.passwords.createOpaqueToken();
+
     // A stranger can fill someone's inbox with reset emails from many places
     // at once. Past a few an hour, further requests are quietly ignored; the
     // answer to the caller does not change, so it reveals nothing.
-    const recent = await this.prisma.passwordResetToken.count({
-      where: { userId: user.id, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
-    });
-    if (recent >= MAX_RESET_EMAILS_PER_HOUR) return null;
+    //
+    // Counting and then issuing is two steps, so requests that arrive together
+    // would all see the same count and all be let through. The lock makes them
+    // take turns, per account; it is released when the transaction ends.
+    const issued = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${user.id}))`;
 
-    // One live link at a time: issuing a new one retires the old.
-    await this.prisma.passwordResetToken.updateMany({
-      where: { userId: user.id, usedAt: null },
-      data: { usedAt: new Date() },
+      const recent = await tx.passwordResetToken.count({
+        where: { userId: user.id, createdAt: { gt: new Date(Date.now() - 60 * 60 * 1000) } },
+      });
+      if (recent >= MAX_RESET_EMAILS_PER_HOUR) return false;
+
+      // One live link at a time: issuing a new one retires the old.
+      await tx.passwordResetToken.updateMany({
+        where: { userId: user.id, usedAt: null },
+        data: { usedAt: new Date() },
+      });
+
+      await tx.passwordResetToken.create({
+        data: {
+          userId: user.id,
+          tokenHash,
+          expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
+        },
+      });
+
+      return true;
     });
 
-    const { token, tokenHash } = this.passwords.createOpaqueToken();
-
-    await this.prisma.passwordResetToken.create({
-      data: {
-        userId: user.id,
-        tokenHash,
-        expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MS),
-      },
-    });
+    if (!issued) return null;
 
     await this.audit.record({
       actorId: user.id,
