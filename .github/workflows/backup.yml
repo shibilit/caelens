@@ -118,7 +118,7 @@ jobs:
 
       - name: Keep as an artifact
         if: steps.config.outputs.run == 'true' && steps.r2.outputs.uploaded != 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: database-backup
           path: backups/*.gpg
