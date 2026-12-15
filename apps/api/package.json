@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@caelens/config": "workspace:*",
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@nestjs/cli": "^12.0.15",
     "@nestjs/schematics": "^12.0.17",
     "@nestjs/testing": "^12.6.3",
