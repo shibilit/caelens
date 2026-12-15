@@ -1,11 +1,13 @@
 'use client';
 
+import Image from 'next/image';
 import Link from 'next/link';
 import { Pause, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 
 import { FALLBACK_CAMPAIGN } from '@/features/homepage/campaign-fallback';
 import type { ActiveCampaign } from '@/features/homepage/campaign-types';
+import type { BannerPhoto } from '@/features/homepage/get-banner';
 import { safePath } from '@/lib/safe-path';
 import { cn } from '@/lib/utils';
 
@@ -30,7 +32,14 @@ const UPRIGHT = '(orientation: portrait)';
  * and can be paused, and does not start by itself for anyone who has asked
  * their system for less motion.
  */
-export function Hero({ campaigns }: { campaigns?: ActiveCampaign[] }) {
+export function Hero({
+  campaigns,
+  photos = [],
+}: {
+  campaigns?: ActiveCampaign[];
+  /** The owner's own photographs, left to right. With none, the film plays. */
+  photos?: BannerPhoto[];
+}) {
   const rail = (campaigns?.length ? campaigns : [FALLBACK_CAMPAIGN]).slice(0, MAX_RAIL_ITEMS);
   const [activeSlide, setActiveSlide] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -77,43 +86,66 @@ export function Hero({ campaigns }: { campaigns?: ActiveCampaign[] }) {
       className="mt-[var(--header-h)] flex h-[calc(100svh-var(--header-h))] min-h-[560px] w-full flex-col"
     >
       <div className="bg-caelens-surface relative min-h-0 flex-1 overflow-hidden">
-        {/* The still shows until the film has loaded, and stays if it is not played. */}
-        <picture>
-          <source media={UPRIGHT} srcSet={FILM.tall.still} />
-          <img
-            src={FILM.wide.still}
-            alt=""
-            fetchPriority="high"
-            className="absolute inset-0 size-full object-cover object-[50%_20%] portrait:object-[50%_10%]"
-          />
-        </picture>
-        <video
-          ref={film}
-          muted
-          loop
-          playsInline
-          preload="metadata"
-          aria-hidden
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          className="absolute inset-0 size-full object-cover object-[50%_20%] portrait:object-[50%_10%]"
-        >
-          <source media={UPRIGHT} src={FILM.tall.video} type="video/mp4" />
-          <source src={FILM.wide.video} type="video/mp4" />
-        </video>
+        {photos.length > 0 ? (
+          // Side by side, as many as were uploaded; a gap of surface between them.
+          <div
+            className="absolute inset-0 grid gap-1.5"
+            style={{ gridTemplateColumns: `repeat(${photos.length}, minmax(0, 1fr))` }}
+          >
+            {photos.map((photo, index) => (
+              <div key={photo.position} className="relative overflow-hidden">
+                <Image
+                  src={photo.imageUrl}
+                  alt={photo.altText}
+                  fill
+                  priority={index === 0}
+                  sizes={`${Math.round(100 / photos.length)}vw`}
+                  className="object-cover object-[50%_20%]"
+                />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <>
+            {/* The still shows until the film has loaded, and stays if it is not played. */}
+            <picture>
+              <source media={UPRIGHT} srcSet={FILM.tall.still} />
+              <img
+                src={FILM.wide.still}
+                alt=""
+                fetchPriority="high"
+                className="absolute inset-0 size-full object-cover object-[50%_20%] portrait:object-[50%_10%]"
+              />
+            </picture>
+            <video
+              ref={film}
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              aria-hidden
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              className="absolute inset-0 size-full object-cover object-[50%_20%] portrait:object-[50%_10%]"
+            >
+              <source media={UPRIGHT} src={FILM.tall.video} type="video/mp4" />
+              <source src={FILM.wide.video} type="video/mp4" />
+            </video>
 
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={playing ? 'Pause the film' : 'Play the film'}
-          className="bg-caelens-bg/80 text-caelens-ink hover:bg-caelens-bg absolute right-3 bottom-3 flex size-9 items-center justify-center transition-colors lg:right-12 lg:bottom-5"
-        >
-          {playing ? (
-            <Pause className="size-3.5" strokeWidth={1.4} />
-          ) : (
-            <Play className="size-3.5" strokeWidth={1.4} />
-          )}
-        </button>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={playing ? 'Pause the film' : 'Play the film'}
+              className="bg-caelens-bg/80 text-caelens-ink hover:bg-caelens-bg absolute right-3 bottom-3 flex size-9 items-center justify-center transition-colors lg:right-12 lg:bottom-5"
+            >
+              {playing ? (
+                <Pause className="size-3.5" strokeWidth={1.4} />
+              ) : (
+                <Play className="size-3.5" strokeWidth={1.4} />
+              )}
+            </button>
+          </>
+        )}
       </div>
 
       <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-4 px-4 py-6 lg:flex-row lg:items-end lg:justify-between lg:gap-10 lg:px-12 lg:py-7">

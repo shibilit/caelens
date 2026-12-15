@@ -219,6 +219,13 @@ h2:not(.eyebrow):not(.caps) {
   }
 }
 
+/* The dashboard's menu sliding in on narrow screens. */
+@keyframes admin-menu-in {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
 /* The notice at the top of the screen. */
 @keyframes toast-in {
   from {

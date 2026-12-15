@@ -8,6 +8,8 @@ import { AuditModule } from './audit/audit.module';
 import { AuthModule } from './auth/auth.module';
 import { CatalogueModule } from './catalogue/catalogue.module';
 import { ConfigModule } from './config/config.module';
+import { AnnouncementsModule } from './announcements/announcements.module';
+import { BannerModule } from './banner/banner.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { ReportsModule } from './reports/reports.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
@@ -42,6 +44,8 @@ import { UploadsModule } from './uploads/uploads.module';
     AddressesModule,
     ShippingModule,
     CouponsModule,
+    AnnouncementsModule,
+    BannerModule,
     ReportsModule,
     NewsletterModule,
     OrdersModule,

@@ -2,20 +2,32 @@ import type { ReactNode } from 'react';
 import { RETURN_WINDOW_DAYS } from '@caelens/shared';
 
 import { SiteFooter } from '@/components/layout/site-footer';
+import { MobileDock } from '@/components/layout/mobile-dock';
 import { SiteHeader } from '@/components/layout/site-header';
 import { MotionProvider } from '@/components/motion/motion-provider';
 import { CartDrawer } from '@/features/cart/components/cart-drawer';
-import { fetchFeaturedCoupon, fetchShopCategories } from '@/features/catalogue/api';
+import {
+  fetchAnnouncement,
+  fetchFeaturedCoupon,
+  fetchShopCategories,
+} from '@/features/catalogue/api';
 
 /** Storefront chrome. The dashboard and the auth pages deliberately skip it. */
 export default async function StoreLayout({ children }: { children: ReactNode }) {
-  const [offer, categories] = await Promise.all([fetchFeaturedCoupon(), fetchShopCategories()]);
+  const [custom, offer, categories] = await Promise.all([
+    fetchAnnouncement(),
+    fetchFeaturedCoupon(),
+    fetchShopCategories(),
+  ]);
 
-  // The announcement line only ever says something true: the offer the shop is
-  // advertising from its dashboard, otherwise the return window.
-  const announcement = offer
-    ? `${offer.description} · Code ${offer.code}`
-    : `Returns within ${RETURN_WINDOW_DAYS} days of delivery`;
+  // The line above the menu only ever says something the owner set up: first
+  // an announcement from the dashboard, then the coupon chosen for the
+  // homepage, and failing both the return window.
+  const announcement = custom
+    ? { text: custom.message, href: custom.linkUrl }
+    : offer
+      ? { text: `${offer.description} · Code ${offer.code}`, href: null }
+      : { text: `Returns within ${RETURN_WINDOW_DAYS} days of delivery`, href: null };
 
   return (
     <MotionProvider>
@@ -25,6 +37,7 @@ export default async function StoreLayout({ children }: { children: ReactNode })
       />
       {children}
       <SiteFooter categories={categories} />
+      <MobileDock />
       {/* Rendered once for the whole storefront, so the bag survives
           navigation between pages. */}
       <CartDrawer />

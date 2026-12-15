@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import type { ReactNode } from 'react';
 
+import { AdminMenu } from '@/components/layout/admin-menu';
 import { AdminNav } from '@/components/layout/admin-nav';
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { canUseAdmin, getSessionUser } from '@/features/auth/session';
@@ -36,9 +37,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
       <div className="min-w-0 flex-1">
         <header className="bg-caelens-bg border-caelens-line flex items-center justify-between gap-4 border-b px-6 py-4 lg:px-10">
-          <div className="min-w-0">
-            <p className="truncate text-sm text-white">{user.email}</p>
-            <p className="text-caelens-muted text-xs">{user.role}</p>
+          <div className="flex min-w-0 items-center gap-3">
+            <AdminMenu />
+            <div className="min-w-0">
+              <p className="truncate text-sm text-white">{user.email}</p>
+              <p className="text-caelens-muted text-xs">{user.role}</p>
+            </div>
           </div>
           <div className="flex items-center gap-3">
             <Link

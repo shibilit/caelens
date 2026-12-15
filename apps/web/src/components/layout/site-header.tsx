@@ -31,11 +31,35 @@ const ICON_BUTTON =
 
 type Panel = 'menu' | 'search' | null;
 
+/** The line in the black strip, a link when the owner gave it one. */
+function AnnouncementText({
+  announcement,
+}: {
+  announcement: { text: string; href: string | null };
+}) {
+  const { text, href } = announcement;
+
+  if (!href) return <span className="truncate">{text}</span>;
+
+  const className = 'truncate underline-offset-4 hover:underline';
+
+  // A page on this shop keeps the visitor here; anything else opens apart.
+  return href.startsWith('/') ? (
+    <Link href={href} className={className}>
+      {text}
+    </Link>
+  ) : (
+    <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
+      {text}
+    </a>
+  );
+}
+
 export function SiteHeader({
   announcement,
   categories,
 }: {
-  announcement: string;
+  announcement: { text: string; href: string | null };
   categories: Array<{ name: string; slug: string }>;
 }) {
   const pathname = usePathname();
@@ -88,7 +112,7 @@ export function SiteHeader({
         )}
       >
         <p className="bg-caelens-ink text-caelens-light eyebrow flex h-8 items-center justify-center truncate px-4 !text-[10px]">
-          <span className="truncate">{announcement}</span>
+          <AnnouncementText announcement={announcement} />
         </p>
 
         <div className="mx-auto grid h-16 w-full max-w-[1600px] grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 lg:h-19 lg:px-12">
@@ -185,7 +209,7 @@ export function SiteHeader({
             initial={{ x: '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
-            className="bg-caelens-bg fixed inset-0 z-[70] overflow-y-auto lg:hidden"
+            className="bg-caelens-bg fixed inset-0 z-[70] flex flex-col overflow-y-auto lg:hidden"
           >
             <div className="flex h-16 items-center px-3">
               <button
@@ -199,7 +223,7 @@ export function SiteHeader({
               </button>
             </div>
 
-            <nav aria-label="Mobile" className="px-6 pt-4 pb-16">
+            <nav aria-label="Menu" className="px-6 pt-4 pb-10">
               <ul>
                 {[{ label: 'Home', href: '/' }, ...NAV_ITEMS].map((item, index) => (
                   <m.li
@@ -249,6 +273,19 @@ export function SiteHeader({
                 ))}
               </ul>
             </nav>
+
+            {/* In the middle of the space left under the links, or just under them if they fill it. */}
+            <m.div
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.5, duration: 0.6 }}
+              className="mx-6 flex flex-1 flex-col items-center justify-center pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-center"
+            >
+              <p className="font-display text-sm tracking-[0.34em]">CAELENS</p>
+              <p className="text-caelens-muted mt-2 text-xs tracking-wide">
+                Designed for your story
+              </p>
+            </m.div>
           </m.div>
         )}
       </AnimatePresence>

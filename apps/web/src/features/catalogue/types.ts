@@ -83,6 +83,13 @@ export interface Paginated<T> {
   meta: PaginationMeta;
 }
 
+/** The line in the strip above the header, while one is live. */
+export interface CurrentAnnouncement {
+  message: string;
+  /** A page on this site, or an https address. Null for plain text. */
+  linkUrl: string | null;
+}
+
 /** The coupon the homepage advertises, while it is live. */
 export interface FeaturedCoupon {
   code: string;

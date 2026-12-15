@@ -6,6 +6,7 @@ import { getServerApiUrl } from '@/lib/env';
 import type {
   CategorySummary,
   ColorSummary,
+  CurrentAnnouncement,
   FeaturedCoupon,
   FilterOptions,
   Paginated,
@@ -116,6 +117,16 @@ export async function fetchFeaturedCoupon(): Promise<FeaturedCoupon | null> {
     'coupons',
   );
   return body.coupon;
+}
+
+/** What the owner set for the strip above the header, or null for nothing of their own. */
+export async function fetchAnnouncement(): Promise<CurrentAnnouncement | null> {
+  const body = await get<{ announcement: CurrentAnnouncement | null }>(
+    '/announcements/current',
+    { announcement: null },
+    'announcement',
+  );
+  return body.announcement;
 }
 
 export async function fetchCategories(): Promise<CategorySummary[]> {

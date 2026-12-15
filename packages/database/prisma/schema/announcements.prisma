@@ -1,0 +1,20 @@
+/// A line for the black strip above the header: an offer or a delivery notice.
+/// The newest one that is switched on and inside its dates is the one shown.
+model Announcement {
+  id String @id @default(uuid(7)) @db.Uuid
+
+  message String @db.VarChar(120)
+  /// A path on this site ("/shop") or an https address. Null for plain text.
+  linkUrl String? @map("link_url") @db.VarChar(300)
+
+  isActive Boolean   @default(true) @map("is_active")
+  /// Null starts it now, and null ends it only when it is switched off.
+  startsAt DateTime? @map("starts_at") @db.Timestamptz(3)
+  endsAt   DateTime? @map("ends_at") @db.Timestamptz(3)
+
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([isActive, startsAt, endsAt])
+  @@map("announcements")
+}

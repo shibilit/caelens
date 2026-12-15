@@ -136,6 +136,7 @@ function explainRule(key: string, rule: string): string {
 function fieldFromSentence(text: string, nested: boolean): string | null {
   if (/mobile number/i.test(text)) return nested ? 'phone' : 'contactPhone';
   if (/PIN code/i.test(text)) return 'postalCode';
+  if (/https:\/\//.test(text)) return 'linkUrl';
   if (/current password/i.test(text)) return 'currentPassword';
   if (/email address/i.test(text)) return 'email';
   if (/^password/i.test(text)) return 'password';

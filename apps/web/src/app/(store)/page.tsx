@@ -14,6 +14,7 @@ import {
   fetchShopCategories,
 } from '@/features/catalogue/api';
 import { previewCollection } from '@/features/catalogue/collection-preview';
+import { getBannerPhotos } from '@/features/homepage/get-banner';
 import { getHeroCampaigns } from '@/features/homepage/get-campaigns';
 
 /** How many of the newest pieces the homepage shows. */
@@ -23,8 +24,9 @@ const NEW_ARRIVALS = 4;
 const FEATURED_COLLECTIONS = 4;
 
 export default async function HomePage() {
-  const [campaigns, categories, newArrivals, bestSellers, offer] = await Promise.all([
+  const [campaigns, photos, categories, newArrivals, bestSellers, offer] = await Promise.all([
     getHeroCampaigns(),
+    getBannerPhotos(),
     fetchShopCategories(),
     // More than are shown, so sold-out pieces can be passed over.
     fetchProducts({ sort: 'newest', pageSize: NEW_ARRIVALS * 3 }),
@@ -39,7 +41,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <Hero campaigns={campaigns} />
+      <Hero campaigns={campaigns} photos={photos} />
       <NewArrivals
         products={newArrivals.items.filter((product) => product.inStock).slice(0, NEW_ARRIVALS)}
       />
