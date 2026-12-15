@@ -38,6 +38,9 @@ function mediaPattern(): { protocol: 'https'; hostname: string } | null {
 const media = mediaPattern();
 
 const nextConfig: NextConfig = {
+  // Do not announce which framework the site runs on.
+  poweredByHeader: false,
+
   reactStrictMode: true,
   // `localhost:3000` is often taken by another project's dev server, so the
   // shop is opened at 127.0.0.1. Next blocks dev-only resources (hot reload,
@@ -80,9 +83,11 @@ const nextConfig: NextConfig = {
               'camera=(), microphone=(), geolocation=(), payment=(self "https://checkout.razorpay.com")',
           },
           // HTTPS only, for a year, once the site has been reached over HTTPS.
-          // Only sent in production: on localhost it would pin the browser to
-          // https for a host that does not serve it.
-          ...(process.env.NEXT_PUBLIC_APP_ENV === 'production'
+          // Tied to a production *build*, not to the shop being open: whether
+          // visitors are let in has nothing to do with whether the connection
+          // is secure. Browsers ignore it over plain http, so a local
+          // production build is unaffected; development never sends it.
+          ...(process.env.NODE_ENV === 'production'
             ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000; includeSubDomains' }]
             : []),
         ],

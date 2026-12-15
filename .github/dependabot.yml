@@ -1,0 +1,20 @@
+# Weekly pull requests for out-of-date packages. Security fixes arrive straight
+# away, whatever the schedule says.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    # Minor and patch releases of everything arrive in one pull request, so a
+    # week's updates are one thing to review rather than twenty.
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

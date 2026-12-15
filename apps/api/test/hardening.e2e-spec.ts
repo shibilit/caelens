@@ -1,5 +1,6 @@
 import { INestApplication, RequestMethod, ValidationPipe } from '@nestjs/common';
 import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { ConfigService } from '@nestjs/config';
 import { DiscoveryModule, DiscoveryService, Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -111,7 +112,7 @@ describe('Hardening (e2e)', () => {
     prisma = app.get(PrismaService);
     passwords = app.get(PasswordService);
     jwt = app.get(JwtService);
-    secret = process.env.JWT_ACCESS_SECRET ?? '';
+    secret = app.get(ConfigService).getOrThrow<string>('JWT_ACCESS_SECRET');
   });
 
   afterAll(async () => {
@@ -441,6 +442,16 @@ describe('Hardening (e2e)', () => {
         .get('/api/v1/admin/orders/counts')
         .set('Authorization', `Bearer ${token}`)
         .set('X-Forwarded-For', visitor());
+
+    it('accepts a properly signed token, so the refusals below mean something', async () => {
+      const staff = await makeUser('genuine', UserRole.ADMIN);
+      const token = await jwt.signAsync(
+        { sub: staff.id, email: staff.email, role: UserRole.ADMIN },
+        { secret, expiresIn: 600 },
+      );
+
+      await callAdmin(token).expect(200);
+    });
 
     it('refuses a token that claims to need no signature', async () => {
       await callAdmin(asToken({ alg: 'none', typ: 'JWT' }, claims(UserRole.ADMIN))).expect(401);

@@ -53,6 +53,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Known-vulnerable packages that ship to production fail the build.
+      # Test and lint tooling is left out: it never runs on the server.
+      - name: Check dependencies for known vulnerabilities
+        run: pnpm audit --prod --audit-level=high
+
       - name: Apply migrations
         run: pnpm --filter @caelens/database migrate:deploy
 
