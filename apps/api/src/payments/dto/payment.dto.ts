@@ -1,12 +1,41 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsInt, IsOptional, IsString, Matches, Max, MaxLength, Min } from 'class-validator';
+import {
+  IsEmail,
+  IsInt,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 
 export class StartPaymentDto {
   @ApiProperty({ example: 'CL-2612-00001' })
   @IsString()
   @MaxLength(24)
   orderNumber!: string;
+
+  /**
+   * How a guest shows the order is theirs: the link token from their
+   * confirmation page, or the email address the order was placed with. An
+   * order number alone proves nothing — they run in sequence, so anyone can
+   * guess the next one. A signed-in customer needs neither: their session is
+   * the proof.
+   */
+  @ApiPropertyOptional({ description: 'The tracking token from a guest order link.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  @Matches(/^[A-Za-z0-9_-]+$/, { message: 'Not a valid tracking token' })
+  trackingToken?: string;
+
+  @ApiPropertyOptional({ description: 'The email address the order was placed with.' })
+  @IsOptional()
+  @IsEmail()
+  @MaxLength(320)
+  contactEmail?: string;
 }
 
 export class ConfirmPaymentDto {

@@ -36,21 +36,26 @@ export class PaymentsController {
   /**
    * Opens a gateway order so the browser can bring up Checkout.
    *
-   * Public, because a guest pays for their own order too. Who is calling only
-   * narrows which orders they may open — a signed-in customer is restricted to
-   * their own; a guest is identified by holding the order number, which came
-   * from their confirmation.
+   * Public, because a guest pays for their own order too. A signed-in customer
+   * may open their own orders. A guest must show the order is theirs with the
+   * token from their link or the email it was placed with; the order number
+   * alone is not enough, because order numbers can be guessed.
    */
   @Public()
   @Post('checkout-session')
-  @Throttle({ default: { ttl: 60_000, limit: 20 } })
+  // Tighter than it was: an order number plus an email is all it takes to
+  // open a payment, so guesses must stay expensive.
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
   @ApiOperation({ summary: 'Start paying for an order' })
   @ApiOkResponse({ type: CheckoutSessionDto })
   async start(
     @Body() dto: StartPaymentDto,
     @OptionalUser() user: AuthenticatedUser | null,
   ): Promise<CheckoutSessionDto> {
-    return this.payments.startCheckout(dto.orderNumber.trim().toUpperCase(), user?.id ?? null);
+    return this.payments.startCheckout(dto.orderNumber.trim().toUpperCase(), user?.id ?? null, {
+      trackingToken: dto.trackingToken,
+      contactEmail: dto.contactEmail,
+    });
   }
 
   /**

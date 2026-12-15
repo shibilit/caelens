@@ -279,7 +279,12 @@ export function OrderDetail({
           {order.paymentMethod === 'PREPAID' &&
             order.paymentStatus === 'PENDING' &&
             order.status !== 'CANCELLED' && (
-              <PayNow orderNumber={order.orderNumber} amountPaise={order.totals.totalPaise} />
+              <PayNow
+                orderNumber={order.orderNumber}
+                amountPaise={order.totals.totalPaise}
+                trackingToken={trackingToken}
+                contactEmail={order.contactEmail}
+              />
             )}
 
           {/* A guest has no account to file a return against; the return

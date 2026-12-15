@@ -1,3 +1,5 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+
 import {
   BadRequestException,
   Injectable,
@@ -72,7 +74,11 @@ export class PaymentsService {
    * refreshes the payment page from ending up with two live gateway orders,
    * either of which could be paid.
    */
-  async startCheckout(orderNumber: string, userId: string | null): Promise<CheckoutSession> {
+  async startCheckout(
+    orderNumber: string,
+    userId: string | null,
+    proof: { trackingToken?: string; contactEmail?: string } = {},
+  ): Promise<CheckoutSession> {
     if (!this.razorpay.isConfigured) {
       throw new ServiceUnavailableException(
         'Online payment is not set up yet. Choose cash on delivery.',
@@ -80,11 +86,15 @@ export class PaymentsService {
     }
 
     const order = await this.prisma.order.findFirst({
-      where: { orderNumber, ...(userId ? { userId } : {}) },
+      where: { orderNumber },
       include: { payments: { orderBy: { createdAt: 'desc' } } },
     });
 
-    if (!order) throw new NotFoundException('Order not found');
+    // One answer for "no such order" and "not yours": telling them apart would
+    // let anyone walk the order numbers to find which exist.
+    if (!order || !ownsOrder(order, userId, proof)) {
+      throw new NotFoundException('Order not found');
+    }
 
     if (order.paymentMethod !== PaymentMethod.PREPAID) {
       throw new BadRequestException('This is a cash-on-delivery order; there is nothing to pay.');
@@ -514,6 +524,35 @@ export class PaymentsService {
       contactPhone: order.contactPhone,
     };
   }
+}
+
+/**
+ * Whether the caller has shown the order is theirs.
+ *
+ * Signed in, it must be on their account. Otherwise they must hold either the
+ * link token or the email the order was placed with, which is the same proof
+ * order tracking asks for.
+ */
+export function ownsOrder(
+  order: { userId: string | null; contactEmail: string; trackingTokenHash: string | null },
+  userId: string | null,
+  proof: { trackingToken?: string; contactEmail?: string },
+): boolean {
+  if (userId && order.userId === userId) return true;
+
+  if (proof.trackingToken && order.trackingTokenHash) {
+    const given = createHash('sha256').update(proof.trackingToken).digest();
+    const stored = Buffer.from(order.trackingTokenHash, 'hex');
+    if (given.length === stored.length && timingSafeEqual(given, stored)) return true;
+  }
+
+  if (proof.contactEmail) {
+    const given = createHash('sha256').update(proof.contactEmail.trim().toLowerCase()).digest();
+    const stored = createHash('sha256').update(order.contactEmail.toLowerCase()).digest();
+    if (timingSafeEqual(given, stored)) return true;
+  }
+
+  return false;
 }
 
 /** The gateway's vocabulary, mapped onto ours. */

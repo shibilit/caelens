@@ -65,7 +65,18 @@ function loadCheckout(): Promise<void> {
  * browser closed the moment after paying. So a shopper who loses their
  * connection here still gets the order they paid for.
  */
-export function PayNow({ orderNumber, amountPaise }: { orderNumber: string; amountPaise: number }) {
+export function PayNow({
+  orderNumber,
+  amountPaise,
+  trackingToken,
+  contactEmail,
+}: {
+  orderNumber: string;
+  amountPaise: number;
+  /** A guest's link token, which shows the order is theirs. */
+  trackingToken?: string;
+  contactEmail?: string;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +88,10 @@ export function PayNow({ orderNumber, amountPaise }: { orderNumber: string; amou
     setBusy(true);
 
     try {
-      const [session] = await Promise.all([startPayment(orderNumber), loadCheckout()]);
+      const [session] = await Promise.all([
+        startPayment(orderNumber, { trackingToken, contactEmail }),
+        loadCheckout(),
+      ]);
 
       if (!window.Razorpay) throw new Error('Checkout did not load');
 
@@ -140,7 +154,7 @@ export function PayNow({ orderNumber, amountPaise }: { orderNumber: string; amou
           : 'Could not open the payment form. Please try again.',
       );
     }
-  }, [orderNumber, router]);
+  }, [orderNumber, trackingToken, contactEmail, router]);
 
   return (
     <div className="space-y-3">

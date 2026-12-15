@@ -104,10 +104,15 @@ export interface CheckoutSession {
 }
 
 /** Opens a gateway order so Checkout can be brought up for it. */
-export async function startPayment(orderNumber: string): Promise<CheckoutSession> {
+export async function startPayment(
+  orderNumber: string,
+  proof: { trackingToken?: string; contactEmail?: string } = {},
+): Promise<CheckoutSession> {
   return call<CheckoutSession>('/payments/checkout-session', {
     method: 'POST',
-    json: { orderNumber },
+    // A guest shows the order is theirs with their link token or their email;
+    // a signed-in customer's session is enough on its own.
+    json: { orderNumber, ...proof },
   });
 }
 
