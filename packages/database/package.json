@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@caelens/config": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "dotenv": "^17.2.4",
     "prisma": "^7.10.1",
