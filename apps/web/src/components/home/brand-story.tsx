@@ -48,8 +48,8 @@ export function BrandStory() {
             <div>
               <h3 className="eyebrow">What we make</h3>
               <p className="text-caelens-muted mt-3 text-sm leading-7">
-                The pieces a man actually wears — shirts, overshirts, t-shirts, hoodies and pants
-                — cut well and made to last past a season.
+                The pieces a man actually wears — shirts, overshirts, t-shirts, hoodies and pants —
+                cut well and made to last past a season.
               </p>
             </div>
 
