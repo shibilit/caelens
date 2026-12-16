@@ -7,7 +7,7 @@ import { previewCollection } from '@/features/catalogue/collection-preview';
 
 export const metadata: Metadata = {
   title: 'Collections',
-  description: 'Shirts, T-shirts, trousers and hoodies from CAELENS, by collection.',
+  description: 'Shirts, T-shirts, pants and hoodies from CAELENS, by collection.',
   alternates: { canonical: '/collections' },
 };
 

@@ -27,7 +27,7 @@ export const metadata: Metadata = {
     template: '%s · CAELENS',
   },
   description:
-    'CAELENS is a premium men’s fashion label. Shirts, T-shirts and trousers designed for modern everyday wear.',
+    'CAELENS is a premium men’s fashion label. Shirts, T-shirts and pants designed for modern everyday wear.',
   openGraph: {
     type: 'website',
     siteName: 'CAELENS',

@@ -260,7 +260,7 @@ A product is what a customer thinks of — "Structured Overshirt". What they buy
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Money  | **Paise**, an integer, everywhere. A price is an exact quantity of money and binary floating point cannot hold one. Converted to rupees only at the edge, by `formatPaise` in `@caelens/shared`. |
 | Colour | A lookup table, so "Olive" means one colour everywhere and the colour filter can be trusted.                                                                                                     |
-| Size   | Free text: tops use S/M/L, trousers use 30/32/34. Sorted numerically or by the usual run of sizes, never alphabetically.                                                                         |
+| Size   | Free text: tops use S/M/L, pants use 30/32/34. Sorted numerically or by the usual run of sizes, never alphabetically.                                                                            |
 | Stock  | A running total on the variant **plus** an append-only movement for every change, written in the same transaction.                                                                               |
 
 ### Why stock is adjusted, not set

@@ -25,7 +25,7 @@ const COVERS: Record<string, string> = {
   hoodies: 'knit-1',
   shirts: 'shirt-3',
   't-shirts': 'polo-1',
-  trousers: 'trousers-1',
+  pants: 'pants-1',
 };
 
 const path = (file: string | undefined) => (file ? `/images/placeholder/${file}.jpg` : NO_PHOTO);

@@ -123,7 +123,7 @@ model ProductVariant {
   /// Stock keeping unit. Unique across the whole catalogue.
   sku String @unique @db.VarChar(64)
 
-  /// Free text rather than an enum: tops use S/M/L, trousers use 30/32/34.
+  /// Free text rather than an enum: tops use S/M/L, pants use 30/32/34.
   size String @db.VarChar(20)
 
   colorId String @map("color_id") @db.Uuid
