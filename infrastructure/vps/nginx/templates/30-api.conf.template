@@ -1,0 +1,40 @@
+# The public API, for the storefront's browser calls and the payment webhook.
+# The dashboard's routes are not served here: they live behind the admin hostname.
+
+server {
+  listen 8443 ssl;
+  http2 on;
+  server_name ${API_HOST};
+
+  include /etc/nginx/snippets/tls.conf;
+  include /etc/nginx/snippets/cloudflare-only.conf;
+  include /etc/nginx/snippets/not-found.conf;
+
+  limit_conn perip 40;
+  # Product images are a few megabytes; the API's own limit is 8 MB.
+  client_max_body_size 10m;
+  set $api_upstream http://api:3001;
+
+  # Not on the public host. A 404 here, not a 401, so the dashboard's API does
+  # not even confirm that it exists. The detailed health report is for the
+  # server itself; only the plain liveness answer is public.
+  location ~ ^/api/v1/(admin|docs) { return 404; }
+  location = /api/v1/health { return 404; }
+
+  # Sign-in, sign-up and recovery: slow, per visitor. The API adds per-account limits.
+  location ~ ^/api/v1/auth/(login|register|forgot-password|reset-password|confirm-email)$ {
+    limit_req zone=auth burst=5 nodelay;
+    include /etc/nginx/snippets/proxy.conf;
+    proxy_pass $api_upstream;
+  }
+
+  location /api/v1/ {
+    limit_req zone=api burst=60 nodelay;
+    include /etc/nginx/snippets/proxy.conf;
+    # Money and personal data are never cached.
+    add_header Cache-Control "no-store" always;
+    proxy_pass $api_upstream;
+  }
+
+  location / { return 404; }
+}
