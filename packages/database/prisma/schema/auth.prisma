@@ -25,6 +25,14 @@ model User {
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  /// Authenticator-app (TOTP) secret, encrypted with MFA_ENCRYPTION_KEY. Null
+  /// until enrolment starts; only counts once `mfaEnabledAt` is set.
+  mfaSecretEnc String?   @map("mfa_secret_enc")
+  mfaEnabledAt DateTime? @map("mfa_enabled_at") @db.Timestamptz(3)
+  /// The newest 30-second step already accepted, so a code cannot be used twice.
+  mfaLastStep  Int?      @map("mfa_last_step")
+
+  mfaRecoveryCodes    MfaRecoveryCode[]
   refreshSessions     RefreshSession[]
   passwordResetTokens PasswordResetToken[]
   emailChangeTokens   EmailChangeToken[]
@@ -58,12 +66,33 @@ model RefreshSession {
   /// Set when this token was rotated; points at its successor.
   replacedById String? @map("replaced_by_id") @db.Uuid
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// When the first session of this chain began. Staff sessions end a fixed
+  /// time after this, however often they are refreshed.
+  familyStartedAt DateTime @default(now()) @map("family_started_at") @db.Timestamptz(3)
+  /// Staff and administrator sessions follow shorter rules than customers'.
+  admin           Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([expiresAt])
   @@map("refresh_sessions")
+}
+
+/// One-time codes for an administrator who has lost their authenticator.
+/// Only the hash is stored; each works once.
+model MfaRecoveryCode {
+  id        String    @id @default(uuid(7)) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  codeHash  String    @map("code_hash")
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, codeHash])
+  @@index([userId])
+  @@map("mfa_recovery_codes")
 }
 
 /// Single-use password reset token. Hashed, short-lived, and invalidated on use.

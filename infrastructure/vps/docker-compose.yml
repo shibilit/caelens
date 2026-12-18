@@ -109,6 +109,9 @@ services:
       # address, which Nginx has already corrected from Cloudflare's header.
       TRUST_PROXY_HOPS: '1'
       STORAGE_DRIVER: r2
+      # The dashboard's own hostname: staff sign in only there, customers only
+      # on the shop's hosts, and dashboard routes do not exist anywhere else.
+      ADMIN_HOST: ${CONTROL_HOST}
     networks: [db, app]
     mem_limit: 1g
     cpus: 1.5
@@ -125,6 +128,8 @@ services:
         NEXT_PUBLIC_SITE_URL: https://${MAIN_HOST}
         NEXT_PUBLIC_MEDIA_BASE_URL: ${MEDIA_BASE_URL}
         NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-preview}
+        # Dashboard pages call the API on their own hostname (see lib/env.ts).
+        NEXT_PUBLIC_ADMIN_SAME_ORIGIN: 'true'
     read_only: true
     tmpfs:
       # Next's image and page caches. Rebuilt on restart, so nothing is lost.

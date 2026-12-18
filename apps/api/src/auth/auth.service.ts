@@ -5,12 +5,14 @@ import {
   Logger,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Prisma, UserRole, type User } from '@caelens/database';
 
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUserDto } from './dto/auth-response.dto';
 import { LoginGuardService } from './login-guard.service';
+import { isStaff, MfaService } from './mfa/mfa.service';
 import { PasswordService } from './password.service';
 import { TokenService, type IssuedTokens, type SessionContext } from './token.service';
 
@@ -28,6 +30,11 @@ export interface SignInResult {
   tokens: IssuedTokens;
 }
 
+/** A sign-in ends either in a session, or in a second step still to be done. */
+export type LoginOutcome =
+  | { kind: 'session'; result: SignInResult }
+  | { kind: 'mfa'; mode: 'verify' | 'enroll'; mfaToken: string };
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -38,6 +45,8 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly loginGuard: LoginGuardService,
+    private readonly mfa: MfaService,
+    private readonly config: ConfigService,
   ) {}
 
   /** Registers a customer. Staff and admin accounts are never self-served. */
@@ -85,7 +94,7 @@ export class AuthService {
   async login(
     input: { email: string; password: string },
     context: SessionContext,
-  ): Promise<SignInResult> {
+  ): Promise<LoginOutcome> {
     // Before anything else: a locked address is refused without checking the
     // password, and the answer is the same whether or not the account exists.
     await this.loginGuard.assertAllowed(input.email);
@@ -109,9 +118,88 @@ export class AuthService {
       throw new UnauthorizedException('This account has been deactivated');
     }
 
+    // With a dashboard hostname, staff sign in there and nowhere else, and
+    // customers the other way round. Anything else is answered exactly like a
+    // wrong password, so it reveals nothing about which accounts are staff.
+    if (!this.onRightSurface(user, context)) {
+      await this.failed(input.email, user.id, context);
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+
     await this.loginGuard.clear(input.email);
 
-    return { user: toAuthUser(user), tokens: await this.tokens.issue(user, context) };
+    // Staff with a second step get no session from a password alone.
+    const requirement = this.mfa.requirement(user);
+    if (requirement !== 'none') {
+      return {
+        kind: 'mfa',
+        mode: requirement,
+        mfaToken: await this.mfa.challengeFor(user.id, requirement),
+      };
+    }
+
+    return { kind: 'session', result: await this.startSession(user, context) };
+  }
+
+  /** Second step of a sign-in: the code from the authenticator app (or a recovery code). */
+  async completeMfa(
+    mfaToken: string,
+    code: string,
+    context: SessionContext,
+  ): Promise<SignInResult> {
+    const user = await this.mfa.readChallenge(mfaToken, 'verify');
+    this.requireSurface(user, context);
+
+    await this.mfa.verify(user, code);
+    return this.startSession(user, context);
+  }
+
+  /** First time for an administrator: makes the secret to put in the authenticator app. */
+  async beginMfaEnrolment(mfaToken: string, context: SessionContext) {
+    const user = await this.mfa.readChallenge(mfaToken, 'enroll');
+    this.requireSurface(user, context);
+
+    return this.mfa.beginEnrolment(user);
+  }
+
+  /** Proves the authenticator works, switches the second step on, and signs in. */
+  async finishMfaEnrolment(
+    mfaToken: string,
+    code: string,
+    context: SessionContext,
+  ): Promise<SignInResult & { recoveryCodes: string[] }> {
+    const user = await this.mfa.readChallenge(mfaToken, 'enroll');
+    this.requireSurface(user, context);
+
+    const recoveryCodes = await this.mfa.completeEnrolment(user, code);
+    return { ...(await this.startSession(user, context)), recoveryCodes };
+  }
+
+  private async startSession(user: User, context: SessionContext): Promise<SignInResult> {
+    const tokens = await this.tokens.issue(user, context);
+
+    if (isStaff(user.role)) {
+      await this.audit.record({
+        actorId: user.id,
+        action: 'auth.staff_signed_in',
+        entityType: 'user',
+        entityId: user.id,
+        ipAddress: context.ipAddress,
+      });
+    }
+
+    return { user: toAuthUser(user), tokens };
+  }
+
+  private onRightSurface(user: Pick<User, 'role'>, context: SessionContext): boolean {
+    if (!this.config.get<string>('ADMIN_HOST')) return true;
+    return isStaff(user.role) === Boolean(context.admin);
+  }
+
+  private requireSurface(user: Pick<User, 'role'>, context: SessionContext): void {
+    if (!this.onRightSurface(user, context)) {
+      throw new UnauthorizedException('That sign-in has timed out. Please start again.');
+    }
   }
 
   /**

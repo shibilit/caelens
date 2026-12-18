@@ -144,3 +144,19 @@ export class ChangePasswordDto {
   @Length(10, 200, { message: 'Password must be between 10 and 200 characters' })
   newPassword!: string;
 }
+
+/** The proof, from the password step, that lets someone attempt the second step. */
+export class MfaChallengeDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(2000)
+  mfaToken!: string;
+}
+
+/** A six-digit code from the authenticator app, or a recovery code. */
+export class MfaCodeDto extends MfaChallengeDto {
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Matches(/^(\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/, { message: 'Enter the code from your app' })
+  code!: string;
+}

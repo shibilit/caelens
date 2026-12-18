@@ -41,6 +41,37 @@ export const envSchema = z
     /** Cookie domain. Leave empty for host-only cookies in development. */
     COOKIE_DOMAIN: z.string().optional(),
 
+    // --- The dashboard on its own hostname -----------------------------------
+    /**
+     * The hostname the dashboard is served on, e.g. control.example.com. When
+     * set, staff sign in only there and customers only on the shop's hosts,
+     * dashboard sessions use their own host-only cookies, and dashboard routes
+     * answer 404 anywhere else. Leave empty to keep everything on one host.
+     */
+    ADMIN_HOST: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/, 'must be a hostname such as control.example.com')
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    /** How long a staff session may sit unused, and how long it may last in all. */
+    ADMIN_IDLE_TTL: z.string().default('2h'),
+    ADMIN_ABSOLUTE_TTL: z.string().default('12h'),
+    /**
+     * 32 random bytes, base64: openssl rand -base64 32. Encrypts the
+     * authenticator secrets in the database. Changing it locks every staff
+     * account out of their second step, so keep it with the other secrets.
+     */
+    MFA_ENCRYPTION_KEY: z
+      .string()
+      .optional()
+      .refine((value) => !value || Buffer.from(value, 'base64').length === 32, {
+        message: 'must be 32 random bytes in base64: openssl rand -base64 32',
+      }),
+    /** `true` makes every staff account set up an authenticator. Defaults on when ADMIN_HOST is set. */
+    MFA_REQUIRED: z.enum(['true', 'false']).optional(),
+
     // --- Uploads ------------------------------------------------------------
     UPLOADS_DIR: z.string().default('./uploads'),
     UPLOADS_PUBLIC_BASE_URL: z.string().default('http://localhost:3001/uploads'),
@@ -117,6 +148,17 @@ export const envSchema = z
     RAZORPAY_WEBHOOK_SECRET: z.string().optional(),
   })
   .superRefine((env, ctx) => {
+    if ((env.MFA_REQUIRED === 'true' || env.ADMIN_HOST) && env.NODE_ENV === 'production') {
+      if (!env.MFA_ENCRYPTION_KEY) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['MFA_ENCRYPTION_KEY'],
+          message:
+            'is required in production when ADMIN_HOST or MFA_REQUIRED is set: staff cannot be asked for a code without it.',
+        });
+      }
+    }
+
     // Half-configured payments are worse than none: the key id without the
     // secret produces a checkout that opens and can never be verified.
     const keys = [env.RAZORPAY_KEY_ID, env.RAZORPAY_KEY_SECRET];

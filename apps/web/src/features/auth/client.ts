@@ -1,7 +1,7 @@
 'use client';
 
 import { markFields, useFieldErrors } from '@/components/ui/field-errors';
-import { publicApiUrl } from '@/lib/env';
+import { apiBase } from '@/lib/env';
 import { readErrors } from '@/lib/form-errors';
 
 export interface ApiFieldErrors {
@@ -32,7 +32,7 @@ export async function authRequest<T>(
 ): Promise<T> {
   useFieldErrors.getState().clear();
 
-  const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
+  const response = await fetch(`${apiBase().replace(/\/$/, '')}${path}`, {
     method,
     credentials: 'include',
     headers: {

@@ -19,6 +19,11 @@ import type { Request, Response } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
 import { ACCESS_COOKIE, REFRESH_COOKIE } from '../common/guards/jwt-auth.guard';
+import {
+  ADMIN_ACCESS_COOKIE,
+  ADMIN_REFRESH_COOKIE,
+  isAdminRequest,
+} from '../common/http/admin-surface';
 import { readCookie } from '../common/http/cookies';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import { MailService, redact } from '../mail/mail.service';
@@ -30,13 +35,21 @@ import {
   passwordResetMail,
 } from '../mail/templates';
 import { AuthService, EMAIL_CHANGE_TTL_MS, RESET_TOKEN_TTL_MS } from './auth.service';
-import { AuthSessionDto, AuthUserDto } from './dto/auth-response.dto';
+import {
+  AuthSessionDto,
+  AuthUserDto,
+  MfaChallengeResponseDto,
+  MfaEnrolledResponseDto,
+  MfaSetupResponseDto,
+} from './dto/auth-response.dto';
 import {
   ChangeEmailDto,
   ChangePasswordDto,
   ConfirmEmailDto,
   ForgotPasswordDto,
   LoginDto,
+  MfaChallengeDto,
+  MfaCodeDto,
   RegisterDto,
   ResetPasswordDto,
   UpdateProfileDto,
@@ -65,8 +78,8 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionDto> {
-    const result = await this.auth.register(dto, sessionContext(request));
-    this.setAuthCookies(response, result.tokens);
+    const result = await this.auth.register(dto, this.context(request));
+    this.setAuthCookies(request, response, result.tokens);
     return { user: result.user, accessToken: result.tokens.accessToken };
   }
 
@@ -76,15 +89,77 @@ export class AuthController {
   // Tight limit: this is the endpoint credential stuffing aims at.
   @Throttle({ default: { ttl: 900_000, limit: 10 } })
   @ApiOperation({ summary: 'Sign in' })
-  @ApiOkResponse({ type: AuthSessionDto })
+  @ApiOkResponse({
+    description: 'A session, or (for staff) a second step still to complete.',
+    type: AuthSessionDto,
+  })
   async login(
     @Body() dto: LoginDto,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
+  ): Promise<AuthSessionDto | MfaChallengeResponseDto> {
+    const outcome = await this.auth.login(dto, this.context(request));
+
+    if (outcome.kind === 'mfa') {
+      // No cookies yet: a password alone does not sign staff in.
+      return { mfaRequired: true, mode: outcome.mode, mfaToken: outcome.mfaToken };
+    }
+
+    this.setAuthCookies(request, response, outcome.result.tokens);
+    return { user: outcome.result.user, accessToken: outcome.result.tokens.accessToken };
+  }
+
+  @Public()
+  @Post('mfa/verify')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 900_000, limit: 15 } })
+  @ApiOperation({ summary: 'Second step: the code from the authenticator app' })
+  @ApiOkResponse({ type: AuthSessionDto })
+  async mfaVerify(
+    @Body() dto: MfaCodeDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionDto> {
-    const result = await this.auth.login(dto, sessionContext(request));
-    this.setAuthCookies(response, result.tokens);
+    const result = await this.auth.completeMfa(dto.mfaToken, dto.code, this.context(request));
+    this.setAuthCookies(request, response, result.tokens);
     return { user: result.user, accessToken: result.tokens.accessToken };
+  }
+
+  @Public()
+  @Post('mfa/setup')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 900_000, limit: 10 } })
+  @ApiOperation({ summary: 'First time only: make the secret for the authenticator app' })
+  @ApiOkResponse({ type: MfaSetupResponseDto })
+  async mfaSetup(
+    @Body() dto: MfaChallengeDto,
+    @Req() request: Request,
+  ): Promise<MfaSetupResponseDto> {
+    return this.auth.beginMfaEnrolment(dto.mfaToken, this.context(request));
+  }
+
+  @Public()
+  @Post('mfa/enable')
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 900_000, limit: 15 } })
+  @ApiOperation({ summary: 'First time only: prove the app works, and sign in' })
+  @ApiOkResponse({ type: MfaEnrolledResponseDto })
+  async mfaEnable(
+    @Body() dto: MfaCodeDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<MfaEnrolledResponseDto> {
+    const result = await this.auth.finishMfaEnrolment(
+      dto.mfaToken,
+      dto.code,
+      this.context(request),
+    );
+    this.setAuthCookies(request, response, result.tokens);
+    return {
+      user: result.user,
+      accessToken: result.tokens.accessToken,
+      recoveryCodes: result.recoveryCodes,
+    };
   }
 
   @Public()
@@ -95,9 +170,10 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionDto> {
-    const token = readCookie(request, REFRESH_COOKIE) ?? '';
-    const result = await this.auth.refresh(token, sessionContext(request));
-    this.setAuthCookies(response, result.tokens);
+    const names = this.cookieNames(request);
+    const token = readCookie(request, names.refresh) ?? '';
+    const result = await this.auth.refresh(token, this.context(request));
+    this.setAuthCookies(request, response, result.tokens);
     return { user: result.user, accessToken: result.tokens.accessToken };
   }
 
@@ -109,8 +185,8 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
-    await this.auth.logout(readCookie(request, REFRESH_COOKIE));
-    this.clearAuthCookies(response);
+    await this.auth.logout(readCookie(request, this.cookieNames(request).refresh));
+    this.clearAuthCookies(request, response);
   }
 
   @Get('me')
@@ -128,7 +204,7 @@ export class AuthController {
     @Body() dto: UpdateProfileDto,
     @Req() request: Request,
   ): Promise<AuthUserDto> {
-    return this.auth.updateProfile(user.id, dto, sessionContext(request));
+    return this.auth.updateProfile(user.id, dto, this.context(request));
   }
 
   @Post('change-password')
@@ -143,8 +219,8 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionDto> {
-    const result = await this.auth.changePassword(user.id, dto, sessionContext(request));
-    this.setAuthCookies(response, result.tokens);
+    const result = await this.auth.changePassword(user.id, dto, this.context(request));
+    this.setAuthCookies(request, response, result.tokens);
 
     // Tells the owner, in case it was not them.
     const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
@@ -166,7 +242,7 @@ export class AuthController {
     @Body() dto: ChangeEmailDto,
     @Req() request: Request,
   ): Promise<{ message: string }> {
-    const issued = await this.auth.requestEmailChange(user.id, dto, sessionContext(request));
+    const issued = await this.auth.requestEmailChange(user.id, dto, this.context(request));
     const siteUrl = this.siteUrl();
 
     const delivered = await this.mail.send({
@@ -206,8 +282,8 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ message: string }> {
-    const changed = await this.auth.confirmEmailChange(dto.token, sessionContext(request));
-    this.clearAuthCookies(response);
+    const changed = await this.auth.confirmEmailChange(dto.token, this.context(request));
+    this.clearAuthCookies(request, response);
 
     await this.mail.send({
       to: changed.oldEmail,
@@ -223,7 +299,7 @@ export class AuthController {
   @Throttle({ default: { ttl: 3_600_000, limit: 5 } })
   @ApiOperation({ summary: 'Request a password reset link' })
   forgotPassword(@Body() dto: ForgotPasswordDto, @Req() request: Request): { message: string } {
-    const context = sessionContext(request);
+    const context = this.context(request);
     const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
 
     // Done after the answer is given. Sending an email takes far longer than
@@ -268,8 +344,8 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<{ message: string }> {
-    await this.auth.resetPassword(dto.token, dto.password, sessionContext(request));
-    this.clearAuthCookies(response);
+    await this.auth.resetPassword(dto.token, dto.password, this.context(request));
+    this.clearAuthCookies(request, response);
     return { message: 'Your password has been changed. Please sign in.' };
   }
 
@@ -277,26 +353,54 @@ export class AuthController {
     return this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
   }
 
-  private setAuthCookies(response: Response, tokens: IssuedTokens): void {
+  /** Whether this request arrived on the dashboard's own hostname. */
+  private onAdminHost(request: Request): boolean {
+    return isAdminRequest(request, this.config.get<string>('ADMIN_HOST') || undefined);
+  }
+
+  private context(request: Request): SessionContext {
+    return { ...sessionContext(request), admin: this.onAdminHost(request) };
+  }
+
+  private cookieNames(request: Request) {
+    return this.onAdminHost(request)
+      ? { access: ADMIN_ACCESS_COOKIE, refresh: ADMIN_REFRESH_COOKIE }
+      : { access: ACCESS_COOKIE, refresh: REFRESH_COOKIE };
+  }
+
+  /**
+   * The dashboard's cookies have their own names and belong to its hostname
+   * alone: no Domain, so the shop's pages, and anything else under the parent
+   * domain, never receive them. Customers' keep the shared domain so the shop
+   * and its API can both read them.
+   */
+  private cookieDomain(request: Request): string | undefined {
+    return this.onAdminHost(request)
+      ? undefined
+      : this.config.get<string>('COOKIE_DOMAIN') || undefined;
+  }
+
+  private setAuthCookies(request: Request, response: Response, tokens: IssuedTokens): void {
     const isProduction = this.config.get<string>('NODE_ENV') === 'production';
-    const domain = this.config.get<string>('COOKIE_DOMAIN') || undefined;
+    const names = this.cookieNames(request);
 
     const base = {
       httpOnly: true,
       // Lax, not Strict: the session must survive arriving from a payment
-      // provider's redirect. Lax still blocks cross-site POSTs.
+      // provider's redirect, or from Cloudflare Access's sign-in for the
+      // dashboard. Lax still blocks cross-site POSTs.
       sameSite: 'lax',
       secure: isProduction,
-      domain,
+      domain: this.cookieDomain(request),
       path: '/',
     } as const;
 
-    response.cookie(ACCESS_COOKIE, tokens.accessToken, {
+    response.cookie(names.access, tokens.accessToken, {
       ...base,
       maxAge: parseDuration(this.config.get<string>('JWT_ACCESS_TTL', '15m')),
     });
 
-    response.cookie(REFRESH_COOKIE, tokens.refreshToken, {
+    response.cookie(names.refresh, tokens.refreshToken, {
       ...base,
       // Scoped to the one endpoint that consumes it, so it is not attached to
       // every request the browser makes.
@@ -305,10 +409,11 @@ export class AuthController {
     });
   }
 
-  private clearAuthCookies(response: Response): void {
-    const domain = this.config.get<string>('COOKIE_DOMAIN') || undefined;
-    response.clearCookie(ACCESS_COOKIE, { path: '/', domain });
-    response.clearCookie(REFRESH_COOKIE, { path: '/api/v1/auth', domain });
+  private clearAuthCookies(request: Request, response: Response): void {
+    const names = this.cookieNames(request);
+    const domain = this.cookieDomain(request);
+    response.clearCookie(names.access, { path: '/', domain });
+    response.clearCookie(names.refresh, { path: '/api/v1/auth', domain });
   }
 }
 

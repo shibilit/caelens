@@ -199,6 +199,48 @@ address, or use `curl --resolve`. Walk through the
 3. **Rollback** is one change: point the records back at Render. Neon and Render stay
    untouched and running until you say otherwise, for at least a week.
 
+## 6b. How the administrator signs in
+
+Three layers, so that no single one is the only thing between a stranger and the dashboard:
+
+1. **Cloudflare Access** in front of the dashboard hostname (section 3, step 5). A visitor who is
+   not signed in there never reaches the server.
+2. **The hostname itself.** The dashboard lives on its own hostname. On the shop's hostnames
+   `/admin` and every dashboard API route answer a plain 404. Staff can sign in only on the
+   dashboard hostname and customers only on the shop's, and a wrong-side attempt is answered
+   exactly like a wrong password. The dashboard's cookies are kept to its own hostname
+   (no `Domain`), under different names from customers' cookies, so a session on one side is not
+   even read on the other.
+3. **The application's own sign-in: password, then a code** from an authenticator app
+   (Google Authenticator, Microsoft Authenticator, 1Password, Authy). A correct password alone
+   produces no session for staff: it produces a five-minute pass that is good only for the code
+   step. Five wrong codes lock the second step for 15 minutes. A code can be used only once, even
+   if two requests arrive together. Staff sessions end after 2 hours unused and 12 hours in all,
+   however often they are refreshed.
+
+**First sign-in.** Sign in with the password; the page shows a QR code. Scan it, type the first
+code, and save the **eight recovery codes** it shows once. Each recovery code works one time.
+
+**Lost phone and lost recovery codes.** On the server, as the deploy user:
+
+```bash
+cd ~/caelens/infrastructure/vps
+docker compose --profile tools run --rm -e MFA_RESET_EMAIL=admin@example.com \
+  migrate pnpm exec tsx prisma/reset-admin-mfa.ts
+```
+
+That switches the authenticator off for that one account, signs it out everywhere, and writes a
+line in the audit log. The next sign-in sets up a new one. It is deliberately possible only for
+someone who already has access to the server.
+
+**Lost `MFA_ENCRYPTION_KEY`.** The authenticator secrets in the database are encrypted with it.
+If it is lost, every administrator's second step stops working, and each needs the reset above
+and a new setup. Keep a copy with the other secrets, offline.
+
+**What this does not do yet:** it does not ask for the password or a code again before a
+sensitive action (refunds, changing staff), and there is no admin screen to see or end other
+sessions. Both are worth adding; neither is built.
+
 ## 7. Backups and recovery
 
 Backups run nightly from cron on the server and are **restored into a scratch database

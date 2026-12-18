@@ -75,8 +75,13 @@ export class LoginGuardService {
    * One statement, so two failures arriving together cannot both read the old
    * count and both write the same new one.
    */
-  async recordFailure(email: string): Promise<{ failures: number; locked: boolean }> {
-    const { maxFailures, windowSeconds, lockSeconds } = this.limits;
+  async recordFailure(
+    email: string,
+    /** A stricter limit than the sign-in default, for the six-digit code step. */
+    limit?: number,
+  ): Promise<{ failures: number; locked: boolean }> {
+    const { windowSeconds, lockSeconds } = this.limits;
+    const maxFailures = limit ?? this.limits.maxFailures;
 
     const rows = await this.prisma.$queryRaw<
       Array<{ failures: number; locked_until: Date | null }>

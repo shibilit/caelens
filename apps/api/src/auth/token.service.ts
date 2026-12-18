@@ -16,6 +16,8 @@ export interface IssuedTokens {
 export interface SessionContext {
   userAgent?: string | null;
   ipAddress?: string | null;
+  /** True when the request arrived on the dashboard's own hostname. */
+  admin?: boolean;
 }
 
 @Injectable()
@@ -31,13 +33,15 @@ export class TokenService {
 
   /** Starts a new session: one access token and one refresh family. */
   async issue(user: User, context: SessionContext): Promise<IssuedTokens> {
+    const admin = isStaffRole(user.role);
     const session = await this.prisma.refreshSession.create({
       data: {
         userId: user.id,
         // Replaced immediately below; the row must exist first so its id can
         // be embedded in the token it will store.
         tokenHash: `pending:${user.id}:${Date.now()}:${Math.random()}`,
-        expiresAt: this.refreshExpiry(),
+        expiresAt: this.refreshExpiry(admin),
+        admin,
         userAgent: context.userAgent?.slice(0, 400) ?? null,
         ipAddress: context.ipAddress?.slice(0, 64) ?? null,
       },
@@ -64,6 +68,10 @@ export class TokenService {
     } catch {
       throw new UnauthorizedException('Session expired');
     }
+
+    // A token signed with this key that is not a refresh token (the second-step
+    // challenge, say) has no session to find.
+    if (!payload.sid) throw new UnauthorizedException('Session expired');
 
     const session = await this.prisma.refreshSession.findUnique({
       where: { id: payload.sid },
@@ -95,11 +103,26 @@ export class TokenService {
       throw new UnauthorizedException('This account is no longer active');
     }
 
+    // Staff sessions end a fixed time after they began, however busy the person
+    // is: a stolen session cannot be kept alive for ever by refreshing it.
+    let expiresAt = this.refreshExpiry(session.admin);
+    if (session.admin) {
+      const ceiling =
+        session.familyStartedAt.getTime() + this.duration('ADMIN_ABSOLUTE_TTL', '12h');
+      if (Date.now() >= ceiling) {
+        await this.revokeAllForUser(session.userId);
+        throw new UnauthorizedException('Session expired');
+      }
+      expiresAt = new Date(Math.min(expiresAt.getTime(), ceiling));
+    }
+
     const successor = await this.prisma.refreshSession.create({
       data: {
         userId: session.userId,
         tokenHash: `pending:${session.userId}:${Date.now()}:${Math.random()}`,
-        expiresAt: this.refreshExpiry(),
+        expiresAt,
+        admin: session.admin,
+        familyStartedAt: session.familyStartedAt,
         userAgent: context.userAgent?.slice(0, 400) ?? session.userAgent,
         ipAddress: context.ipAddress?.slice(0, 64) ?? session.ipAddress,
       },
@@ -173,10 +196,21 @@ export class TokenService {
     return { accessToken, refreshToken, refreshExpiresAt: expiresAt };
   }
 
-  private refreshExpiry(): Date {
-    const ttl = this.config.get<string>('JWT_REFRESH_TTL', '30d');
-    return new Date(Date.now() + parseDuration(ttl));
+  /** Customers stay signed in for weeks; staff for a short idle time. */
+  private refreshExpiry(admin: boolean): Date {
+    const ms = admin
+      ? this.duration('ADMIN_IDLE_TTL', '2h')
+      : this.duration('JWT_REFRESH_TTL', '30d');
+    return new Date(Date.now() + ms);
   }
+
+  private duration(setting: string, fallback: string): number {
+    return parseDuration(this.config.get<string>(setting, fallback));
+  }
+}
+
+function isStaffRole(role: User['role']): boolean {
+  return role === 'ADMIN' || role === 'STAFF';
 }
 
 /** Parses `30d`, `15m`, `90s`, `12h` into milliseconds. */
