@@ -9,6 +9,7 @@ on:
     branches: [main, develop, vps-migration]
     paths:
       - 'infrastructure/docker/**'
+      - '.github/workflows/images.yml'
       - 'infrastructure/vps/**'
       - '.dockerignore'
       - 'pnpm-lock.yaml'
@@ -17,6 +18,7 @@ on:
   pull_request:
     paths:
       - 'infrastructure/docker/**'
+      - '.github/workflows/images.yml'
       - 'infrastructure/vps/**'
       - '.dockerignore'
       - 'pnpm-lock.yaml'
