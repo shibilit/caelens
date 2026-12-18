@@ -3,6 +3,7 @@ import {
   ConflictException,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -28,6 +29,17 @@ const MAX_RESET_EMAILS_PER_HOUR = 3;
 export interface SignInResult {
   user: AuthUserDto;
   tokens: IssuedTokens;
+}
+
+export interface SessionInfo {
+  id: string;
+  /** True for the session the request itself came from. */
+  current: boolean;
+  userAgent: string | null;
+  ipAddress: string | null;
+  signedInAt: Date;
+  lastActiveAt: Date;
+  expiresAt: Date;
 }
 
 /** A sign-in ends either in a session, or in a second step still to be done. */
@@ -183,6 +195,73 @@ export class AuthService {
     });
 
     return this.tokens.signStepUp(user.id);
+  }
+
+  /**
+   * The places this account is signed in. A session is replaced each time it is
+   * refreshed, so the live rows are one per device: when it was first signed in,
+   * when it last did anything, and which one is the caller's own.
+   */
+  async listSessions(
+    userId: string,
+    currentRefreshToken: string | undefined,
+  ): Promise<SessionInfo[]> {
+    const rows = await this.prisma.refreshSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+    const currentHash = currentRefreshToken ? this.passwords.hashToken(currentRefreshToken) : null;
+
+    return rows.map((row) => ({
+      id: row.id,
+      current: currentHash !== null && row.tokenHash === currentHash,
+      userAgent: row.userAgent,
+      ipAddress: row.ipAddress,
+      signedInAt: row.familyStartedAt,
+      lastActiveAt: row.createdAt,
+      expiresAt: row.expiresAt,
+    }));
+  }
+
+  /** Signs one device out. Someone else's session is "not found", never "forbidden". */
+  async revokeSession(userId: string, sessionId: string, context: SessionContext): Promise<void> {
+    const done = await this.prisma.refreshSession.updateMany({
+      where: { id: sessionId, userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (done.count === 0) throw new NotFoundException('That session was not found');
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'auth.session_revoked',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: context.ipAddress,
+    });
+  }
+
+  /** Signs out everywhere except the device being used: the answer to "was that me?". */
+  async revokeOtherSessions(
+    userId: string,
+    currentRefreshToken: string | undefined,
+    context: SessionContext,
+  ): Promise<number> {
+    const keep = currentRefreshToken ? this.passwords.hashToken(currentRefreshToken) : undefined;
+    const done = await this.prisma.refreshSession.updateMany({
+      where: { userId, revokedAt: null, ...(keep ? { NOT: { tokenHash: keep } } : {}) },
+      data: { revokedAt: new Date() },
+    });
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'auth.other_sessions_revoked',
+      entityType: 'user',
+      entityId: userId,
+      metadata: { count: done.count },
+      ipAddress: context.ipAddress,
+    });
+
+    return done.count;
   }
 
   /** A pass for someone who has just signed in, so the first minutes need no second prompt. */

@@ -622,4 +622,116 @@ describe('Dashboard hostname and second step (e2e)', () => {
       expect(user.email).toContain('guessed-at');
     }, 60_000);
   });
+  // =========================================================================
+
+  describe('seeing and ending sessions', () => {
+    interface Row {
+      id: string;
+      current: boolean;
+      ipAddress: string | null;
+    }
+
+    /** Signs the same account in a second time, as another device would. */
+    async function secondDevice(email: string, secret: string, userId: string) {
+      await prisma.user.update({ where: { id: userId }, data: { mfaLastStep: null } });
+      const first = await login(email, ADMIN_HOST).expect(200);
+      return post('/api/v1/auth/mfa/verify', ADMIN_HOST, {
+        mfaToken: (first.body as { mfaToken: string }).mfaToken,
+        code: codeFor(secret),
+      }).expect(200);
+    }
+
+    const sessionsOf = async (session: request.Response) =>
+      (
+        await call('get', '/api/v1/auth/sessions', ADMIN_HOST)
+          .set('Cookie', asCookieHeader(session))
+          .expect(200)
+      ).body as Row[];
+
+    it('lists each device once, and says which one is this one', async () => {
+      const { session, user, secret } = await enrol('two-devices');
+      await secondDevice(user.email, secret, user.id);
+
+      const rows = await sessionsOf(session);
+      expect(rows).toHaveLength(2);
+      expect(rows.filter((row) => row.current)).toHaveLength(1);
+      expect(JSON.stringify(rows)).not.toMatch(/tokenHash|token_hash/);
+    });
+
+    it('signs out every other device and leaves this one', async () => {
+      const { session, user, secret } = await enrol('sign-out-others');
+      const other = await secondDevice(user.email, secret, user.id);
+
+      const done = await call('post', '/api/v1/auth/sessions/revoke-others', ADMIN_HOST)
+        .set('Cookie', asCookieHeader(session))
+        .expect(200);
+      expect(done.body).toEqual({ signedOut: 1 });
+
+      // The other device cannot refresh any more; this one carries on.
+      await post('/api/v1/auth/refresh', ADMIN_HOST)
+        .set('Cookie', asCookieHeader(other))
+        .expect(401);
+      expect(await sessionsOf(session)).toHaveLength(1);
+
+      const audit = await prisma.auditLog.findMany({
+        where: { actorId: user.id, action: 'auth.other_sessions_revoked' },
+      });
+      expect(audit).toHaveLength(1);
+    });
+
+    it('signs out one device by name', async () => {
+      const { session, user, secret } = await enrol('one-device');
+      await secondDevice(user.email, secret, user.id);
+
+      const other = (await sessionsOf(session)).find((row) => !row.current)!;
+      await call('delete', `/api/v1/auth/sessions/${other.id}`, ADMIN_HOST)
+        .set('Cookie', asCookieHeader(session))
+        .expect(204);
+
+      expect(await sessionsOf(session)).toHaveLength(1);
+    });
+
+    it("will not show or end somebody else's sessions", async () => {
+      const mine = await enrol('mine');
+      const theirs = await enrol('theirs');
+      const theirRow = (await sessionsOf(theirs.session))[0]!;
+
+      expect((await sessionsOf(mine.session)).some((row) => row.id === theirRow.id)).toBe(false);
+
+      // Not found, exactly as an id that does not exist: it does not confirm the id is real.
+      const wrong = await call('delete', `/api/v1/auth/sessions/${theirRow.id}`, ADMIN_HOST)
+        .set('Cookie', asCookieHeader(mine.session))
+        .expect(404);
+      const nonsense = await call('delete', `/api/v1/auth/sessions/${randomUUID()}`, ADMIN_HOST)
+        .set('Cookie', asCookieHeader(mine.session))
+        .expect(404);
+      expect((wrong.body as { message: string }).message).toBe(
+        (nonsense.body as { message: string }).message,
+      );
+
+      // And theirs is untouched.
+      expect(await sessionsOf(theirs.session)).toHaveLength(1);
+      await call('delete', '/api/v1/auth/sessions/not-an-id', ADMIN_HOST)
+        .set('Cookie', asCookieHeader(mine.session))
+        .expect(400);
+    });
+
+    it('asks a stranger to sign in first', async () => {
+      await call('get', '/api/v1/auth/sessions', ADMIN_HOST).expect(401);
+      await call('post', '/api/v1/auth/sessions/revoke-others', ADMIN_HOST).expect(401);
+    });
+
+    it('works the same for a customer, on their own sessions', async () => {
+      const customer = await makeUser('own-sessions', UserRole.CUSTOMER);
+      const signedIn = await login(customer.email, SHOP_HOST).expect(200);
+
+      const rows = (
+        await call('get', '/api/v1/auth/sessions', SHOP_HOST)
+          .set('Cookie', asCookieHeader(signedIn))
+          .expect(200)
+      ).body as Row[];
+      expect(rows).toHaveLength(1);
+      expect(rows[0]!.current).toBe(true);
+    });
+  });
 });

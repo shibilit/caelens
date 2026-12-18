@@ -1,10 +1,13 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
   Logger,
+  Param,
+  ParseUUIDPipe,
   Patch,
   Post,
   Req,
@@ -209,6 +212,39 @@ export class AuthController {
   ): Promise<void> {
     await this.auth.logout(readCookie(request, this.cookieNames(request).refresh));
     this.clearAuthCookies(request, response);
+  }
+
+  @Get('sessions')
+  @ApiOperation({ summary: 'The devices this account is signed in on' })
+  async sessions(@CurrentUser() user: AuthenticatedUser, @Req() request: Request) {
+    // The refresh cookie is scoped to /api/v1/auth, which this route is under,
+    // so the browser sends it: that is how "this device" is known.
+    const current = readCookie(request, this.cookieNames(request).refresh);
+    return this.auth.listSessions(user.id, current);
+  }
+
+  @Post('sessions/revoke-others')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Sign out everywhere except this device' })
+  async revokeOthers(
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<{ signedOut: number }> {
+    const current = readCookie(request, this.cookieNames(request).refresh);
+    return {
+      signedOut: await this.auth.revokeOtherSessions(user.id, current, this.context(request)),
+    };
+  }
+
+  @Delete('sessions/:id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Sign one device out' })
+  async revokeSession(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ): Promise<void> {
+    await this.auth.revokeSession(user.id, id, this.context(request));
   }
 
   @Get('me')

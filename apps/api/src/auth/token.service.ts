@@ -83,9 +83,18 @@ export class TokenService {
       throw new UnauthorizedException('Session expired');
     }
 
-    if (session.revokedAt || session.replacedById) {
+    // A token that was already swapped for a newer one is being used a second
+    // time: that is what a stolen copy looks like, so everything is ended.
+    if (session.replacedById) {
       this.logger.warn(`Refresh token replay detected for user ${session.userId}`);
       await this.revokeAllForUser(session.userId);
+      throw new UnauthorizedException('Session expired');
+    }
+
+    // One that was signed out on purpose (by its owner, from the session list or
+    // a sign-out) is just finished. Trying it again is somebody's old tab, not a
+    // theft, and must not sign the owner out everywhere else as well.
+    if (session.revokedAt) {
       throw new UnauthorizedException('Session expired');
     }
 
