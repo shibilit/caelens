@@ -19,6 +19,7 @@ import type { Request } from 'express';
 
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { RequiresRecentAuth } from '../common/decorators/recent-auth.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import {
@@ -104,6 +105,7 @@ export class AdminNewsletterController {
   }
 
   // Declared before `:id` so "export" is never read as one.
+  @RequiresRecentAuth()
   @Get('export')
   @Header('content-type', 'text/csv; charset=utf-8')
   @Header('content-disposition', 'attachment; filename="caelens-newsletter-subscribers.csv"')
@@ -113,6 +115,7 @@ export class AdminNewsletterController {
     return this.newsletter.exportConfirmed({ actorId: user.id, ipAddress: request.ip ?? null });
   }
 
+  @RequiresRecentAuth()
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiOperation({ summary: 'Erase a subscriber entirely' })

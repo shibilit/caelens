@@ -31,8 +31,8 @@ const CATEGORIES = [
     description: 'Heavyweight crews and long-sleeves that hold their shape.',
   },
   {
-    slug: 'trousers',
-    name: 'Trousers',
+    slug: 'pants',
+    name: 'Pants',
     position: 3,
     description: 'Cut clean, built to be worn more than occasionally.',
   },
@@ -142,7 +142,7 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: 'utility-cargo',
     name: 'Utility Cargo',
-    category: 'trousers',
+    category: 'pants',
     shortDescription: 'Pockets that earn their place.',
     description:
       'A tapered cargo in a washed ripstop, with the leg pockets set back so they sit flat rather than flaring. Elastic at the back of the waist, a clean front, and a hem that breaks once over a boot.',
@@ -157,10 +157,10 @@ const PRODUCTS: SeedProduct[] = [
   {
     slug: 'tapered-chino',
     name: 'Tapered Chino',
-    category: 'trousers',
+    category: 'pants',
     shortDescription: 'Clean through the leg.',
     description:
-      'A mid-rise chino with a gentle taper from the knee. Enough structure to hold a crease, enough give to sit down in. The trouser that works on both sides of six o-clock.',
+      'A mid-rise chino with a gentle taper from the knee. Enough structure to hold a crease, enough give to sit down in. The pants that work on both sides of six o-clock.',
     basePrice: inr(2590),
     material: '97% cotton, 3% elastane',
     careInstructions: 'Machine wash cold. Line dry. Warm iron.',

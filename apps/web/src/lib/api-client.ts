@@ -1,6 +1,6 @@
 import type { ApiErrorBody } from '@caelens/shared';
 
-import { getServerApiUrl, publicApiUrl } from './env';
+import { apiBase, getServerApiUrl } from './env';
 
 export class ApiError extends Error {
   constructor(
@@ -31,7 +31,7 @@ const isServer = typeof window === 'undefined';
  */
 export async function apiFetch<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { body, timeoutMs = 10_000, headers, ...rest } = options;
-  const baseUrl = isServer ? getServerApiUrl() : publicApiUrl;
+  const baseUrl = isServer ? getServerApiUrl() : apiBase();
   const url = `${baseUrl.replace(/\/$/, '')}/${path.replace(/^\//, '')}`;
 
   const controller = new AbortController();

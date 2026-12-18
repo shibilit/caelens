@@ -1,7 +1,8 @@
 'use client';
 
 import { markFields, useFieldErrors } from '@/components/ui/field-errors';
-import { publicApiUrl } from '@/lib/env';
+import { fetchWithReauth } from '@/features/auth/reauth';
+import { apiBase } from '@/lib/env';
 import { readErrors } from '@/lib/form-errors';
 
 export class AdminApiError extends Error {
@@ -30,7 +31,7 @@ export async function adminFetch<T>(
   // A fresh save starts with nothing marked.
   if (rest.method && rest.method !== 'GET') useFieldErrors.getState().clear();
 
-  const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
+  const response = await fetchWithReauth(`${apiBase().replace(/\/$/, '')}${path}`, {
     credentials: 'include',
     ...rest,
     headers: {

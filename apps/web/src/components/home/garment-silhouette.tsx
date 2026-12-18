@@ -4,7 +4,7 @@ const SHAPE_BY_CATEGORY: Record<string, GarmentShape> = {
   shirts: 'shirt',
   't-shirts': 'crew',
   hoodies: 'hoodie',
-  trousers: 'pants',
+  pants: 'pants',
 };
 
 /**

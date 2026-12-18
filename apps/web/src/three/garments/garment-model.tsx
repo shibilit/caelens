@@ -16,7 +16,7 @@ import { Box3, Group, MathUtils, Vector3 } from 'three';
  * PRD §10.3 asks every model to share a coordinate system, origin and scale.
  * This normalises anyway: a model is measured and fitted to the hero's slot
  * on load, so one supplier's export being ten times the size of another's is
- * a non-event rather than a hero full of trouser leg.
+ * a non-event rather than a hero full of pant leg.
  */
 export function GarmentModel({
   url,

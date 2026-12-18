@@ -8,11 +8,14 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { AuthRequestError, authRequest } from '@/features/auth/client';
+import { Turnstile, turnstileSiteKey } from '@/features/auth/components/turnstile';
 
 export function ForgotPasswordForm() {
   const [pending, setPending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -28,12 +31,23 @@ export function ForgotPasswordForm() {
       return;
     }
 
+    if (turnstileSiteKey && !captcha) {
+      setError('Please complete the check below.');
+      return;
+    }
+
     setPending(true);
 
     try {
-      await authRequest<{ message: string }>('/auth/forgot-password', { email });
+      await authRequest<{ message: string }>('/auth/forgot-password', {
+        email,
+        ...(captcha ? { captchaToken: captcha } : {}),
+      });
       setSent(true);
     } catch (err) {
+      // A token works once; the next attempt needs a new one.
+      setCaptcha(null);
+      setCaptchaRound((round) => round + 1);
       setError(
         err instanceof AuthRequestError
           ? err.message
@@ -72,6 +86,8 @@ export function ForgotPasswordForm() {
           />
         )}
       </Field>
+
+      <Turnstile key={captchaRound} onToken={setCaptcha} />
 
       <Button type="submit" disabled={pending} className="w-full">
         {pending && <Spinner className="size-3.5" label="Sending" />}

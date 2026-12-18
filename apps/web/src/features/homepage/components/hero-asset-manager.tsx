@@ -9,11 +9,11 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import type { HeroAsset, HeroAssetKind } from '@/features/homepage/types';
-import { publicApiUrl } from '@/lib/env';
+import { apiBase } from '@/lib/env';
 import { cn } from '@/lib/utils';
 
 async function callApi(path: string, init: RequestInit): Promise<void> {
-  const response = await fetch(`${publicApiUrl.replace(/\/$/, '')}${path}`, {
+  const response = await fetch(`${apiBase().replace(/\/$/, '')}${path}`, {
     credentials: 'include',
     ...init,
   });

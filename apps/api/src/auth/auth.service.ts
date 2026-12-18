@@ -3,14 +3,18 @@ import {
   ConflictException,
   Injectable,
   Logger,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { Prisma, UserRole, type User } from '@caelens/database';
 
 import { AuditService } from '../audit/audit.service';
 import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUserDto } from './dto/auth-response.dto';
 import { LoginGuardService } from './login-guard.service';
+import { isStaff, MfaService } from './mfa/mfa.service';
+import { TurnstileService } from './turnstile.service';
 import { PasswordService } from './password.service';
 import { TokenService, type IssuedTokens, type SessionContext } from './token.service';
 
@@ -28,6 +32,22 @@ export interface SignInResult {
   tokens: IssuedTokens;
 }
 
+export interface SessionInfo {
+  id: string;
+  /** True for the session the request itself came from. */
+  current: boolean;
+  userAgent: string | null;
+  ipAddress: string | null;
+  signedInAt: Date;
+  lastActiveAt: Date;
+  expiresAt: Date;
+}
+
+/** A sign-in ends either in a session, or in a second step still to be done. */
+export type LoginOutcome =
+  | { kind: 'session'; result: SignInResult }
+  | { kind: 'mfa'; mode: 'verify' | 'enroll'; mfaToken: string };
+
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
@@ -38,6 +58,9 @@ export class AuthService {
     private readonly tokens: TokenService,
     private readonly audit: AuditService,
     private readonly loginGuard: LoginGuardService,
+    private readonly mfa: MfaService,
+    private readonly config: ConfigService,
+    private readonly turnstile: TurnstileService,
   ) {}
 
   /** Registers a customer. Staff and admin accounts are never self-served. */
@@ -83,12 +106,23 @@ export class AuthService {
    * response cannot be used to discover which email addresses are registered.
    */
   async login(
-    input: { email: string; password: string },
+    input: { email: string; password: string; captchaToken?: string },
     context: SessionContext,
-  ): Promise<SignInResult> {
+  ): Promise<LoginOutcome> {
     // Before anything else: a locked address is refused without checking the
     // password, and the answer is the same whether or not the account exists.
     await this.loginGuard.assertAllowed(input.email);
+
+    // Once an address has started failing, a person has to prove they are one.
+    // Counted per address whether or not it has an account, so this too says
+    // nothing about who is registered.
+    if (
+      this.turnstile.enabled &&
+      (await this.loginGuard.recentFailures(input.email)) >=
+        this.config.get<number>('TURNSTILE_LOGIN_AFTER_FAILURES', 3)
+    ) {
+      await this.turnstile.assert(input.captchaToken, context.ipAddress);
+    }
 
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
 
@@ -109,9 +143,204 @@ export class AuthService {
       throw new UnauthorizedException('This account has been deactivated');
     }
 
+    // With a dashboard hostname, staff sign in there and nowhere else, and
+    // customers the other way round. Anything else is answered exactly like a
+    // wrong password, so it reveals nothing about which accounts are staff.
+    if (!this.onRightSurface(user, context)) {
+      await this.failed(input.email, user.id, context);
+      throw new UnauthorizedException('Email or password is incorrect');
+    }
+
     await this.loginGuard.clear(input.email);
 
-    return { user: toAuthUser(user), tokens: await this.tokens.issue(user, context) };
+    // Staff with a second step get no session from a password alone.
+    const requirement = this.mfa.requirement(user);
+    if (requirement !== 'none') {
+      return {
+        kind: 'mfa',
+        mode: requirement,
+        mfaToken: await this.mfa.challengeFor(user.id, requirement),
+      };
+    }
+
+    return { kind: 'session', result: await this.startSession(user, context) };
+  }
+
+  /**
+   * Re-confirming before a sensitive action. Same checks, and the same lock, as
+   * signing in: a session left open on a shared screen is exactly when someone
+   * would be guessing here.
+   */
+  async reauthenticate(
+    userId: string,
+    input: { password: string; code?: string },
+    context: SessionContext,
+  ): Promise<{ token: string; seconds: number }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.isActive || !isStaff(user.role)) {
+      throw new UnauthorizedException('That password is not right.');
+    }
+
+    await this.loginGuard.assertAllowed(user.email);
+
+    const valid = user.passwordHash
+      ? await this.passwords.verify(user.passwordHash, input.password)
+      : false;
+    if (!valid) {
+      await this.failed(user.email, user.id, context);
+      throw new UnauthorizedException('That password is not right.');
+    }
+
+    if (this.mfa.requirement(user) === 'verify') {
+      if (!input.code) {
+        throw new UnauthorizedException('Enter the code from your authenticator app as well.');
+      }
+      await this.mfa.verify(user, input.code);
+    }
+
+    await this.loginGuard.clear(user.email);
+    await this.audit.record({
+      actorId: user.id,
+      action: 'auth.reauthenticated',
+      entityType: 'user',
+      entityId: user.id,
+      ipAddress: context.ipAddress,
+    });
+
+    return this.tokens.signStepUp(user.id);
+  }
+
+  /**
+   * The places this account is signed in. A session is replaced each time it is
+   * refreshed, so the live rows are one per device: when it was first signed in,
+   * when it last did anything, and which one is the caller's own.
+   */
+  async listSessions(
+    userId: string,
+    currentRefreshToken: string | undefined,
+  ): Promise<SessionInfo[]> {
+    const rows = await this.prisma.refreshSession.findMany({
+      where: { userId, revokedAt: null, expiresAt: { gt: new Date() } },
+      orderBy: { createdAt: 'desc' },
+    });
+    const currentHash = currentRefreshToken ? this.passwords.hashToken(currentRefreshToken) : null;
+
+    return rows.map((row) => ({
+      id: row.id,
+      current: currentHash !== null && row.tokenHash === currentHash,
+      userAgent: row.userAgent,
+      ipAddress: row.ipAddress,
+      signedInAt: row.familyStartedAt,
+      lastActiveAt: row.createdAt,
+      expiresAt: row.expiresAt,
+    }));
+  }
+
+  /** Signs one device out. Someone else's session is "not found", never "forbidden". */
+  async revokeSession(userId: string, sessionId: string, context: SessionContext): Promise<void> {
+    const done = await this.prisma.refreshSession.updateMany({
+      where: { id: sessionId, userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+    if (done.count === 0) throw new NotFoundException('That session was not found');
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'auth.session_revoked',
+      entityType: 'user',
+      entityId: userId,
+      ipAddress: context.ipAddress,
+    });
+  }
+
+  /** Signs out everywhere except the device being used: the answer to "was that me?". */
+  async revokeOtherSessions(
+    userId: string,
+    currentRefreshToken: string | undefined,
+    context: SessionContext,
+  ): Promise<number> {
+    const keep = currentRefreshToken ? this.passwords.hashToken(currentRefreshToken) : undefined;
+    const done = await this.prisma.refreshSession.updateMany({
+      where: { userId, revokedAt: null, ...(keep ? { NOT: { tokenHash: keep } } : {}) },
+      data: { revokedAt: new Date() },
+    });
+
+    await this.audit.record({
+      actorId: userId,
+      action: 'auth.other_sessions_revoked',
+      entityType: 'user',
+      entityId: userId,
+      metadata: { count: done.count },
+      ipAddress: context.ipAddress,
+    });
+
+    return done.count;
+  }
+
+  /** A pass for someone who has just signed in, so the first minutes need no second prompt. */
+  freshPass(userId: string): Promise<{ token: string; seconds: number }> {
+    return this.tokens.signStepUp(userId);
+  }
+
+  /** Second step of a sign-in: the code from the authenticator app (or a recovery code). */
+  async completeMfa(
+    mfaToken: string,
+    code: string,
+    context: SessionContext,
+  ): Promise<SignInResult> {
+    const user = await this.mfa.readChallenge(mfaToken, 'verify');
+    this.requireSurface(user, context);
+
+    await this.mfa.verify(user, code);
+    return this.startSession(user, context);
+  }
+
+  /** First time for an administrator: makes the secret to put in the authenticator app. */
+  async beginMfaEnrolment(mfaToken: string, context: SessionContext) {
+    const user = await this.mfa.readChallenge(mfaToken, 'enroll');
+    this.requireSurface(user, context);
+
+    return this.mfa.beginEnrolment(user);
+  }
+
+  /** Proves the authenticator works, switches the second step on, and signs in. */
+  async finishMfaEnrolment(
+    mfaToken: string,
+    code: string,
+    context: SessionContext,
+  ): Promise<SignInResult & { recoveryCodes: string[] }> {
+    const user = await this.mfa.readChallenge(mfaToken, 'enroll');
+    this.requireSurface(user, context);
+
+    const recoveryCodes = await this.mfa.completeEnrolment(user, code);
+    return { ...(await this.startSession(user, context)), recoveryCodes };
+  }
+
+  private async startSession(user: User, context: SessionContext): Promise<SignInResult> {
+    const tokens = await this.tokens.issue(user, context);
+
+    if (isStaff(user.role)) {
+      await this.audit.record({
+        actorId: user.id,
+        action: 'auth.staff_signed_in',
+        entityType: 'user',
+        entityId: user.id,
+        ipAddress: context.ipAddress,
+      });
+    }
+
+    return { user: toAuthUser(user), tokens };
+  }
+
+  private onRightSurface(user: Pick<User, 'role'>, context: SessionContext): boolean {
+    if (!this.config.get<string>('ADMIN_HOST')) return true;
+    return isStaff(user.role) === Boolean(context.admin);
+  }
+
+  private requireSurface(user: Pick<User, 'role'>, context: SessionContext): void {
+    if (!this.onRightSurface(user, context)) {
+      throw new UnauthorizedException('That sign-in has timed out. Please start again.');
+    }
   }
 
   /**

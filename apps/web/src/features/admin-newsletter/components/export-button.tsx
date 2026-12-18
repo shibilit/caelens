@@ -6,7 +6,8 @@ import { Download } from 'lucide-react';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
-import { publicApiUrl } from '@/lib/env';
+import { fetchWithReauth } from '@/features/auth/reauth';
+import { apiBase } from '@/lib/env';
 
 /** Downloads the confirmed subscribers as a CSV. The API checks who is asking. */
 export function ExportSubscribers({ disabled }: { disabled?: boolean }) {
@@ -17,8 +18,8 @@ export function ExportSubscribers({ disabled }: { disabled?: boolean }) {
     setBusy(true);
     setError(null);
     try {
-      const response = await fetch(
-        `${publicApiUrl.replace(/\/$/, '')}/admin/newsletter/subscribers/export`,
+      const response = await fetchWithReauth(
+        `${apiBase().replace(/\/$/, '')}/admin/newsletter/subscribers/export`,
         { credentials: 'include' },
       );
       if (!response.ok) throw new Error(`The export failed (status ${response.status}).`);

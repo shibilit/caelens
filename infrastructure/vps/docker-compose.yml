@@ -1,0 +1,222 @@
+# CAELENS on the VPS: Nginx in front, the website and API behind it, PostgreSQL
+# behind them, and nothing but Nginx reachable from outside.
+#
+# Run from this folder, with a .env beside it (copy .env.example; the real one
+# holds secrets and is never committed):
+#
+#   docker compose up -d                 start or update everything
+#   docker compose run --rm migrate      apply database migrations (by hand, on purpose)
+#
+# Two networks keep the database away from the internet:
+#   db   internal: no route out, no route in. Only the API and the database.
+#   app  the API, the website and Nginx. The API needs it to reach Resend,
+#        Razorpay and R2; Nginx needs it to reach the API and the website.
+# PostgreSQL has no published port at all, and is on `db` only.
+
+# Its own project name, so it can never be confused with the local development
+# database in the repository's root compose file.
+name: caelens-vps
+
+x-hardened: &hardened
+  restart: unless-stopped
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  # Container logs would otherwise grow without limit and fill the disk.
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '5'
+
+services:
+  postgres:
+    <<: *hardened
+    image: ${POSTGRES_IMAGE:?set POSTGRES_IMAGE in .env}
+    # The official image starts as root to prepare its data directory, then
+    # drops to the postgres user, so it needs these few capabilities back.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-caelens_owner}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-caelens}
+      # Read by postgres/init/10-app-role.sh on the first start.
+      APP_DB_USER: ${APP_DB_USER:-caelens_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD:?set APP_DB_PASSWORD in .env}
+      PGTZ: UTC
+      POSTGRES_INITDB_ARGS: '--auth-host=scram-sha-256'
+    command:
+      - postgres
+      # Sized for 8 GB shared with the API, the website and the system.
+      - -c
+      - shared_buffers=1GB
+      - -c
+      - effective_cache_size=3GB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=256MB
+      - -c
+      - max_connections=60
+      - -c
+      - password_encryption=scram-sha-256
+      # Slow queries are written down, so they can be found and fixed.
+      - -c
+      - log_min_duration_statement=500
+      - -c
+      - log_lock_waits=on
+      - -c
+      - log_temp_files=10MB
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ../database/init/01-extensions.sql:/docker-entrypoint-initdb.d/01-extensions.sql:ro
+      - ./postgres/init/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    networks: [db]
+    mem_limit: 2500m
+    cpus: 2.0
+    shm_size: 256m
+    healthcheck:
+      test:
+        ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-caelens_owner} -d ${POSTGRES_DB:-caelens}']
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  api:
+    <<: *hardened
+    image: ${API_IMAGE:-caelens-api:local}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/api.Dockerfile
+      target: runtime
+    # Reads and writes nothing on its own disk: images go to R2.
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,noexec,nosuid
+    depends_on:
+      postgres:
+        condition: service_healthy
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: '3001'
+      # The restricted role, not the owner: it can read and write rows, and
+      # cannot change the schema.
+      DATABASE_URL: postgresql://${APP_DB_USER:-caelens_app}:${APP_DB_PASSWORD}@postgres:5432/${POSTGRES_DB:-caelens}?schema=public
+      # Exactly one proxy (Nginx) stands between the API and the visitor's
+      # address, which Nginx has already corrected from Cloudflare's header.
+      TRUST_PROXY_HOPS: '1'
+      STORAGE_DRIVER: r2
+      # The dashboard's own hostname: staff sign in only there, customers only
+      # on the shop's hosts, and dashboard routes do not exist anywhere else.
+      ADMIN_HOST: ${CONTROL_HOST}
+    networks: [db, app]
+    mem_limit: 1g
+    cpus: 1.5
+
+  web:
+    <<: *hardened
+    image: ${WEB_IMAGE:-caelens-web:local}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web.Dockerfile
+      target: runtime
+      args:
+        NEXT_PUBLIC_API_URL: https://${API_HOST}/api/v1
+        NEXT_PUBLIC_SITE_URL: https://${MAIN_HOST}
+        NEXT_PUBLIC_MEDIA_BASE_URL: ${MEDIA_BASE_URL}
+        NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-preview}
+        # Dashboard pages call the API on their own hostname (see lib/env.ts).
+        NEXT_PUBLIC_ADMIN_SAME_ORIGIN: 'true'
+        # The public half of the Turnstile key pair; empty leaves the check off.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+    read_only: true
+    tmpfs:
+      # Next's image and page caches. Rebuilt on restart, so nothing is lost.
+      - /app/apps/web/.next/cache:size=256m,noexec,nosuid
+      - /tmp:size=64m,noexec,nosuid
+    environment:
+      NODE_ENV: production
+      # Server-side calls go straight to the API over the private network.
+      API_INTERNAL_URL: http://api:3001/api/v1
+      NEXT_PUBLIC_API_URL: https://${API_HOST}/api/v1
+      NEXT_PUBLIC_SITE_URL: https://${MAIN_HOST}
+      NEXT_PUBLIC_MEDIA_BASE_URL: ${MEDIA_BASE_URL}
+      NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-preview}
+      COMING_SOON: ${COMING_SOON:-true}
+    networks: [app]
+    mem_limit: 1g
+    cpus: 1.5
+
+  nginx:
+    <<: *hardened
+    # The unprivileged build: runs as a normal user, so it listens on 8080 and
+    # 8443 inside and is published as 80 and 443.
+    image: ${NGINX_IMAGE:-nginxinc/nginx-unprivileged:1.28-alpine}
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,uid=101,gid=101
+      - /var/cache/nginx:size=128m,uid=101,gid=101
+      # The templates are rendered into here at start. Owned by Nginx's own user.
+      - /etc/nginx/conf.d:size=1m,uid=101,gid=101,mode=0755
+    depends_on:
+      - web
+      - api
+    ports:
+      - '${HTTP_PORT:-80}:8080'
+      - '${HTTPS_PORT:-443}:8443'
+    environment:
+      MAIN_HOST: ${MAIN_HOST:?set MAIN_HOST in .env}
+      WWW_HOST: ${WWW_HOST:?set WWW_HOST in .env}
+      API_HOST: ${API_HOST:?set API_HOST in .env}
+      CONTROL_HOST: ${CONTROL_HOST:?set CONTROL_HOST in .env}
+      # Only these are substituted into the templates; Nginx's own $variables are left alone.
+      NGINX_ENVSUBST_FILTER: '^(MAIN|WWW|API|CONTROL)_HOST$$'
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/snippets:/etc/nginx/snippets:ro
+      - ./nginx/templates:/etc/nginx/templates:ro
+      # Generated on the server, not in git.
+      - ${SSL_DIR:-/etc/caelens/ssl}:/etc/ssl/caelens:ro
+      - ${CLOUDFLARE_DIR:-/etc/caelens/cloudflare}:/etc/nginx/cloudflare:ro
+    networks: [app]
+    mem_limit: 256m
+    cpus: 1.0
+    healthcheck:
+      # The master process is alive. A request to it would be answered with a
+      # redirect or a closed connection by design, which makes a poor probe.
+      test: ['CMD-SHELL', 'test -s /tmp/nginx.pid && kill -0 $$(cat /tmp/nginx.pid)']
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Applies database migrations. Never started with the rest: run it by hand,
+  # after a backup, and read what it is about to do first.
+  migrate:
+    image: ${API_MIGRATE_IMAGE:-caelens-api-migrate:local}
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/api.Dockerfile
+      target: migrate
+    profiles: [tools]
+    restart: 'no'
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    environment:
+      # The owner: only it may change the schema.
+      DATABASE_URL: postgresql://${POSTGRES_USER:-caelens_owner}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-caelens}?schema=public
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [db]
+
+networks:
+  db:
+    internal: true
+  app: {}
+
+volumes:
+  pgdata:

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 
 import { AdminMenu } from '@/components/layout/admin-menu';
 import { AdminNav } from '@/components/layout/admin-nav';
+import { ReauthDialog } from '@/features/auth/components/reauth-dialog';
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { canUseAdmin, getSessionUser } from '@/features/auth/session';
 
@@ -26,6 +27,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
 
   return (
     <div className="bg-caelens-bg flex min-h-dvh">
+      <ReauthDialog />
       <aside className="bg-caelens-bg border-caelens-line hidden w-60 shrink-0 border-r p-6 lg:block">
         <Link href="/admin" className="text-lg font-semibold tracking-[0.18em] text-white">
           CAELENS

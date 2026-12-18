@@ -23,6 +23,27 @@ export const publicApiUrl =
   process.env.NEXT_PUBLIC_API_URL ??
   (typeof window !== 'undefined' ? devApiUrl(window.location.hostname) : DEFAULT_API_URL);
 
+/**
+ * The API address for a call made from the browser.
+ *
+ * When the dashboard has its own hostname, its pages call the API on that same
+ * hostname (`/api/v1`), where Nginx passes it on. That keeps every dashboard
+ * request inside the access gateway in front of the hostname, instead of going
+ * to the API's own public address. It is decided by the page the call is made
+ * from, not by a hostname, so no hostname is written into the public scripts.
+ * Off (the default) everything calls the API address as before.
+ */
+export function apiBase(): string {
+  if (
+    process.env.NEXT_PUBLIC_ADMIN_SAME_ORIGIN === 'true' &&
+    typeof window !== 'undefined' &&
+    (window.location.pathname === '/admin' || window.location.pathname.startsWith('/admin/'))
+  ) {
+    return '/api/v1';
+  }
+  return publicApiUrl;
+}
+
 /** Canonical site URL, used for metadata and absolute links. */
 export const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 

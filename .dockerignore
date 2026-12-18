@@ -1,0 +1,21 @@
+# Nothing here belongs inside an image: secrets, dependencies built for another
+# operating system, build output, version history and local tooling.
+**/node_modules
+**/.next
+**/dist
+**/coverage
+**/*.tsbuildinfo
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+.claude
+.vs
+# Local development uploads only. (Not **/uploads: the API has a source folder
+# of that name.)
+/uploads
+/apps/api/uploads
+**/*.log
+infrastructure
+docs

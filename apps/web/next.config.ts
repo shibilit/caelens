@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { join } from 'node:path';
 
 /**
  * Origin of the API, derived from its versioned base URL.
@@ -40,6 +41,13 @@ const media = mediaPattern();
 const nextConfig: NextConfig = {
   // Do not announce which framework the site runs on.
   poweredByHeader: false,
+
+  // A self-contained server for the Docker image (infrastructure/docker). Off
+  // elsewhere, so the host that runs `next start` is unaffected. The trace
+  // root is the monorepo, because the app imports the shared package.
+  ...(process.env.NEXT_OUTPUT === 'standalone'
+    ? { output: 'standalone' as const, outputFileTracingRoot: join(__dirname, '../..') }
+    : {}),
 
   reactStrictMode: true,
   // `localhost:3000` is often taken by another project's dev server, so the
