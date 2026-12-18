@@ -958,7 +958,7 @@ Run from the repository root.
 **Frontend** — Next.js 16 (App Router, Turbopack), React 19, TypeScript 5.9, Tailwind CSS 4,
 Three.js / React Three Fiber / drei for the hero scene, zustand for the bag.
 
-**Backend** — NestJS 12, Prisma 7, PostgreSQL 19, Swagger, Helmet, class-validator,
+**Backend** — NestJS 12, Prisma 7, PostgreSQL 18, Swagger, Helmet, class-validator,
 rate limiting via `@nestjs/throttler`.
 
 **Prisma 7 note.** Prisma 7 has no Rust query engine. The connection URL is _not_ in

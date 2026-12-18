@@ -54,7 +54,7 @@ Each command below says **where it runs**: 🖥 your Windows PC (PowerShell), or
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Certificate for the origin         | **Cloudflare Origin certificate** (free, 15 years, nothing to renew). Let's Encrypt also works behind Cloudflare, but needs a Cloudflare API token on the server for DNS challenges, which is one more secret to protect. |
 | Admin sign-in at Cloudflare Access | Google or GitHub sign-in **with 2-step verification on that account**. Access's emailed one-time PIN is a single factor, not MFA.                                                                                         |
-| Postgres major version             | The **same as Neon's, or newer**. Check in the Neon console, then set `POSTGRES_IMAGE`.                                                                                                                                   |
+| Postgres major version             | Neon runs **18**, so the server runs `postgres:18-bookworm` (the default in `.env.example`) and the dump uses the 18 tools: a dump made by a newer version may not restore on an older server.                            |
 | Stable IP for admin?               | If yours changes, skip IP allow-listing. Access plus MFA covers it without risking a lock-out.                                                                                                                            |
 
 ## 2. Prepare the server
@@ -176,7 +176,7 @@ the cheapest moment you will ever have for it. **Neon is never touched or delete
 
    ```bash
    read -rsp "Neon URL: " NEON_URL; echo
-   docker run --rm -e NEON_URL postgres:19-bookworm sh -c \
+   docker run --rm -e NEON_URL postgres:18-bookworm sh -c \
      'pg_dump --format=custom --no-owner --no-privileges "$NEON_URL"' > ~/neon.dump
    ls -lh ~/neon.dump
    ```
