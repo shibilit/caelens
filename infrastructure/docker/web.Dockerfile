@@ -49,6 +49,13 @@ FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
 WORKDIR /app
 
+# The base image is rebuilt only now and then, so it can lag behind Debian's own
+# security fixes. Apply whatever has been released since, and leave nothing behind.
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
+
 # A running container has no use for a package manager, and npm's own bundled
 # packages are what vulnerability scanners flag in the Node base image. Without
 # it there is nothing for an attacker to install more tools with, either.
