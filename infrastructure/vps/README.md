@@ -131,7 +131,13 @@ and keeps your current window alive. Test one more fresh sign-in before closing 
 6. **Rules → Cache Rules**: bypass cache for the admin hostname and the API hostname.
 7. **Security → WAF**: turn on the managed rules, add a rate-limit rule for the sign-in
    paths, and Bot Fight Mode.
-8. Later, for sign-in/registration forms: **Turnstile**. This needs a code change.
+8. **Turnstile** (the "are you a person" box): Cloudflare dashboard → Turnstile → Add widget. List
+   the shop's hostname and the dashboard hostname, choose _Managed_, and copy the **site key**
+   (public) and **secret key** (private) into `.env` as `TURNSTILE_SITE_KEY` and
+   `TURNSTILE_SECRET_KEY`. Sign-up and password reset then show the box; sign-in shows it only
+   after three wrong passwords for an address. Set both keys or neither: with only the secret,
+   people are asked for a check that is never shown. If Cloudflare cannot be reached, the check
+   fails closed (nobody gets through) rather than letting everyone in.
 
 ## 4. Put the application on the server
 

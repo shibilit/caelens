@@ -10,6 +10,7 @@ import { Field, Input } from '@/components/ui/field';
 import { looksLikeEmail } from '@/components/ui/field-errors';
 import { Spinner } from '@/components/ui/spinner';
 import { AuthRequestError, authRequest } from '@/features/auth/client';
+import { Turnstile, turnstileSiteKey } from '@/features/auth/components/turnstile';
 
 /**
  * Signing in to the dashboard: password first, then the code from an
@@ -46,8 +47,18 @@ export function AdminSignIn({ redirectTo }: { redirectTo: string }) {
   const [step, setStep] = useState<Step>({ name: 'password' });
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Asked for only after the server has seen several wrong passwords.
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
+  const [captchaAsked, setCaptchaAsked] = useState(false);
 
   function fail(problem: unknown) {
+    if (problem instanceof AuthRequestError && problem.code === 'CAPTCHA_REQUIRED') {
+      setCaptchaAsked(true);
+    }
+    // A token works once: the next password attempt needs a new one.
+    setCaptcha(null);
+    setCaptchaRound((round) => round + 1);
     if (timedOut(problem)) {
       // The five minutes ran out: back to the start rather than a dead end.
       setStep({ name: 'password' });
@@ -80,11 +91,17 @@ export function AdminSignIn({ redirectTo }: { redirectTo: string }) {
       return;
     }
 
+    if (captchaAsked && turnstileSiteKey && !captcha) {
+      setError('Please complete the check below.');
+      return;
+    }
+
     setPending(true);
     try {
       const result = await authRequest<SessionResponse | ChallengeResponse>('/auth/login', {
         email,
         password,
+        ...(captcha ? { captchaToken: captcha } : {}),
       });
 
       if ('mfaRequired' in result) {
@@ -183,6 +200,8 @@ export function AdminSignIn({ redirectTo }: { redirectTo: string }) {
             />
           )}
         </Field>
+
+        {captchaAsked && turnstileSiteKey && <Turnstile key={captchaRound} onToken={setCaptcha} />}
 
         <Button type="submit" disabled={pending} className="w-full">
           {pending && <Spinner className="size-3.5" label="Signing in" />}

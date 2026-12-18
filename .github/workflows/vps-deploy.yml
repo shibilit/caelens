@@ -13,6 +13,7 @@ name: Deploy to VPS
 #     VPS_USER             the deploy user, e.g. deploy
 #     API_HOST, MAIN_HOST, MEDIA_BASE_URL   the public hostnames and media address
 #     NEXT_PUBLIC_APP_ENV  preview until the shop opens, then production
+#     TURNSTILE_SITE_KEY   the public Turnstile key (optional; empty leaves the check off)
 #   Secrets
 #     VPS_SSH_KEY          a PRIVATE key made only for deploying, with no passphrase
 #                          and no other use. Never the key you sign in with.
@@ -110,6 +111,7 @@ jobs:
             NEXT_PUBLIC_MEDIA_BASE_URL=${{ vars.MEDIA_BASE_URL }}
             NEXT_PUBLIC_APP_ENV=${{ vars.NEXT_PUBLIC_APP_ENV }}
             NEXT_PUBLIC_ADMIN_SAME_ORIGIN=true
+            NEXT_PUBLIC_TURNSTILE_SITE_KEY=${{ vars.TURNSTILE_SITE_KEY }}
           cache-from: type=gha,scope=web
 
       - name: Deploy over SSH

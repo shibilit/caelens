@@ -41,6 +41,18 @@ export const envSchema = z
     /** Cookie domain. Leave empty for host-only cookies in development. */
     COOKIE_DOMAIN: z.string().optional(),
 
+    // --- Cloudflare Turnstile (the "are you a person" check) -------------------
+    /** Server-side secret from the Turnstile widget. Unset turns the check off. */
+    TURNSTILE_SECRET_KEY: z.string().optional(),
+    /** Only for tests: where to ask. Defaults to Cloudflare's own address. */
+    TURNSTILE_VERIFY_URL: z
+      .string()
+      .url()
+      .optional()
+      .or(z.literal('').transform(() => undefined)),
+    /** Failed sign-ins for an address before the check is asked for on sign-in. */
+    TURNSTILE_LOGIN_AFTER_FAILURES: z.coerce.number().int().min(1).max(20).default(3),
+
     // --- The dashboard on its own hostname -----------------------------------
     /**
      * The hostname the dashboard is served on, e.g. control.example.com. When

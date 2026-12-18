@@ -39,6 +39,7 @@ import {
   passwordResetMail,
 } from '../mail/templates';
 import { AuthService, EMAIL_CHANGE_TTL_MS, RESET_TOKEN_TTL_MS } from './auth.service';
+import { TurnstileService } from './turnstile.service';
 import {
   AuthSessionDto,
   AuthUserDto,
@@ -70,6 +71,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly config: ConfigService,
     private readonly mail: MailService,
+    private readonly turnstile: TurnstileService,
   ) {}
 
   @Public()
@@ -83,6 +85,7 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<AuthSessionDto> {
+    await this.turnstile.assert(dto.captchaToken, request.ip);
     const result = await this.auth.register(dto, this.context(request));
     this.setAuthCookies(request, response, result.tokens);
     return { user: result.user, accessToken: result.tokens.accessToken };
@@ -356,7 +359,13 @@ export class AuthController {
   @HttpCode(HttpStatus.ACCEPTED)
   @Throttle({ default: { ttl: 3_600_000, limit: 5 } })
   @ApiOperation({ summary: 'Request a password reset link' })
-  forgotPassword(@Body() dto: ForgotPasswordDto, @Req() request: Request): { message: string } {
+  async forgotPassword(
+    @Body() dto: ForgotPasswordDto,
+    @Req() request: Request,
+  ): Promise<{ message: string }> {
+    // First, before anything about the address is looked at.
+    await this.turnstile.assert(dto.captchaToken, request.ip);
+
     const context = this.context(request);
     const siteUrl = this.config.get<string>('SITE_URL', 'http://localhost:3000').replace(/\/$/, '');
 

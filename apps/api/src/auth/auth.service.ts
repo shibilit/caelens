@@ -14,6 +14,7 @@ import { PrismaService } from '../prisma/prisma.service';
 import type { AuthUserDto } from './dto/auth-response.dto';
 import { LoginGuardService } from './login-guard.service';
 import { isStaff, MfaService } from './mfa/mfa.service';
+import { TurnstileService } from './turnstile.service';
 import { PasswordService } from './password.service';
 import { TokenService, type IssuedTokens, type SessionContext } from './token.service';
 
@@ -59,6 +60,7 @@ export class AuthService {
     private readonly loginGuard: LoginGuardService,
     private readonly mfa: MfaService,
     private readonly config: ConfigService,
+    private readonly turnstile: TurnstileService,
   ) {}
 
   /** Registers a customer. Staff and admin accounts are never self-served. */
@@ -104,12 +106,23 @@ export class AuthService {
    * response cannot be used to discover which email addresses are registered.
    */
   async login(
-    input: { email: string; password: string },
+    input: { email: string; password: string; captchaToken?: string },
     context: SessionContext,
   ): Promise<LoginOutcome> {
     // Before anything else: a locked address is refused without checking the
     // password, and the answer is the same whether or not the account exists.
     await this.loginGuard.assertAllowed(input.email);
+
+    // Once an address has started failing, a person has to prove they are one.
+    // Counted per address whether or not it has an account, so this too says
+    // nothing about who is registered.
+    if (
+      this.turnstile.enabled &&
+      (await this.loginGuard.recentFailures(input.email)) >=
+        this.config.get<number>('TURNSTILE_LOGIN_AFTER_FAILURES', 3)
+    ) {
+      await this.turnstile.assert(input.captchaToken, context.ipAddress);
+    }
 
     const user = await this.prisma.user.findUnique({ where: { email: input.email } });
 

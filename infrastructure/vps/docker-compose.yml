@@ -130,6 +130,8 @@ services:
         NEXT_PUBLIC_APP_ENV: ${NEXT_PUBLIC_APP_ENV:-preview}
         # Dashboard pages call the API on their own hostname (see lib/env.ts).
         NEXT_PUBLIC_ADMIN_SAME_ORIGIN: 'true'
+        # The public half of the Turnstile key pair; empty leaves the check off.
+        NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
     read_only: true
     tmpfs:
       # Next's image and page caches. Rebuilt on restart, so nothing is lost.

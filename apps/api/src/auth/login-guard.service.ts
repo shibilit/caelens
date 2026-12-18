@@ -124,6 +124,15 @@ export class LoginGuardService {
     return { failures: row?.failures ?? 1, locked };
   }
 
+  /** Failures counted against this address in the current window, for deciding when to ask for the check. */
+  async recentFailures(email: string): Promise<number> {
+    const row = await this.prisma.loginAttempt.findUnique({ where: { email } });
+    if (!row) return 0;
+
+    const windowMs = this.limits.windowSeconds * 1000;
+    return row.windowStartedAt.getTime() < Date.now() - windowMs ? 0 : row.failures;
+  }
+
   /** A correct password, or a completed reset, wipes the count. */
   async clear(email: string): Promise<void> {
     await this.prisma.loginAttempt.deleteMany({ where: { email } });

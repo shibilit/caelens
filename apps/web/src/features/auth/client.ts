@@ -13,6 +13,8 @@ export class AuthRequestError extends Error {
     message: string,
     readonly status: number,
     readonly fieldErrors?: ApiFieldErrors,
+    /** The API's name for what went wrong, e.g. CAPTCHA_REQUIRED. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = 'AuthRequestError';
@@ -47,7 +49,7 @@ export async function authRequest<T>(
   const payload: unknown = await response.json().catch(() => null);
 
   if (!response.ok) {
-    const error = (payload ?? {}) as { message?: string; details?: ApiFieldErrors };
+    const error = (payload ?? {}) as { message?: string; details?: ApiFieldErrors; code?: string };
     const { fields, message } = readErrors(error.message, error.details);
     if (Object.keys(fields).length > 0) markFields(fields);
 
@@ -55,6 +57,7 @@ export async function authRequest<T>(
       message ?? 'Something went wrong. Please try again.',
       response.status,
       error.details,
+      error.code,
     );
   }
 

@@ -17,7 +17,16 @@ import { INDIAN_PHONE } from '../../addresses/dto/address.dto';
 const normaliseEmail = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
+/** The Turnstile token, where the check is switched on. */
+const CAPTCHA_LIMIT = 4096;
+
 export class RegisterDto {
+  @ApiProperty({ required: false, description: 'Turnstile token.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CAPTCHA_LIMIT)
+  captchaToken?: string;
+
   @ApiProperty({ example: 'customer@example.com' })
   @Transform(normaliseEmail)
   @IsEmail({}, { message: 'Enter a valid email address' })
@@ -45,6 +54,15 @@ export class RegisterDto {
 }
 
 export class LoginDto {
+  @ApiProperty({
+    required: false,
+    description: 'Turnstile token, asked for after repeated failures.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CAPTCHA_LIMIT)
+  captchaToken?: string;
+
   @ApiProperty({ example: 'customer@example.com' })
   @Transform(normaliseEmail)
   @IsEmail({}, { message: 'Enter a valid email address' })
@@ -59,6 +77,12 @@ export class LoginDto {
 }
 
 export class ForgotPasswordDto {
+  @ApiProperty({ required: false, description: 'Turnstile token.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CAPTCHA_LIMIT)
+  captchaToken?: string;
+
   @ApiProperty()
   @Transform(normaliseEmail)
   @IsEmail({}, { message: 'Enter a valid email address' })

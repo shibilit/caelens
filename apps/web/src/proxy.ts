@@ -58,6 +58,7 @@ export function proxy(request: NextRequest) {
     mediaUrl: process.env.NEXT_PUBLIC_MEDIA_BASE_URL,
     isDev,
     isProduction: process.env.NEXT_PUBLIC_APP_ENV === 'production',
+    turnstile: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
   });
 
   const requestHeaders = new Headers(request.headers);
