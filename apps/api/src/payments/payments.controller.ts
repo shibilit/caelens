@@ -17,6 +17,7 @@ import type { Request } from 'express';
 
 import { CurrentUser, OptionalUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { RequiresRecentAuth } from '../common/decorators/recent-auth.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import {
@@ -85,6 +86,7 @@ export class PaymentsController {
 export class AdminPaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
+  @RequiresRecentAuth()
   @Post('orders/:id/refund')
   @ApiOperation({ summary: 'Refund a captured payment' })
   async refund(

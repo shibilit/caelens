@@ -145,6 +145,21 @@ export class ChangePasswordDto {
   newPassword!: string;
 }
 
+/** Re-confirming before a sensitive action: the password, and the code if one is set up. */
+export class ReauthDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1, { message: 'Enter your password' })
+  @MaxLength(200)
+  password!: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @Matches(/^(\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/, { message: 'Enter the code from your app' })
+  code?: string;
+}
+
 /** The proof, from the password step, that lets someone attempt the second step. */
 export class MfaChallengeDto {
   @ApiProperty()

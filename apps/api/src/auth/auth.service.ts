@@ -141,6 +141,55 @@ export class AuthService {
     return { kind: 'session', result: await this.startSession(user, context) };
   }
 
+  /**
+   * Re-confirming before a sensitive action. Same checks, and the same lock, as
+   * signing in: a session left open on a shared screen is exactly when someone
+   * would be guessing here.
+   */
+  async reauthenticate(
+    userId: string,
+    input: { password: string; code?: string },
+    context: SessionContext,
+  ): Promise<{ token: string; seconds: number }> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user?.isActive || !isStaff(user.role)) {
+      throw new UnauthorizedException('That password is not right.');
+    }
+
+    await this.loginGuard.assertAllowed(user.email);
+
+    const valid = user.passwordHash
+      ? await this.passwords.verify(user.passwordHash, input.password)
+      : false;
+    if (!valid) {
+      await this.failed(user.email, user.id, context);
+      throw new UnauthorizedException('That password is not right.');
+    }
+
+    if (this.mfa.requirement(user) === 'verify') {
+      if (!input.code) {
+        throw new UnauthorizedException('Enter the code from your authenticator app as well.');
+      }
+      await this.mfa.verify(user, input.code);
+    }
+
+    await this.loginGuard.clear(user.email);
+    await this.audit.record({
+      actorId: user.id,
+      action: 'auth.reauthenticated',
+      entityType: 'user',
+      entityId: user.id,
+      ipAddress: context.ipAddress,
+    });
+
+    return this.tokens.signStepUp(user.id);
+  }
+
+  /** A pass for someone who has just signed in, so the first minutes need no second prompt. */
+  freshPass(userId: string): Promise<{ token: string; seconds: number }> {
+    return this.tokens.signStepUp(userId);
+  }
+
   /** Second step of a sign-in: the code from the authenticator app (or a recovery code). */
   async completeMfa(
     mfaToken: string,

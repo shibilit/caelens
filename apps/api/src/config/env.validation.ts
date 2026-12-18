@@ -55,6 +55,13 @@ export const envSchema = z
       .regex(/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/, 'must be a hostname such as control.example.com')
       .optional()
       .or(z.literal('').transform(() => undefined)),
+    /**
+     * Refunds, payouts and customer-data exports need a recent re-confirmation of
+     * the password and code. On whenever ADMIN_HOST is set; `true` or `false` here
+     * overrides that. STEP_UP_MINUTES is how long one confirmation is good for.
+     */
+    STEP_UP_REQUIRED: z.enum(['true', 'false']).optional(),
+    STEP_UP_MINUTES: z.coerce.number().int().min(1).max(60).default(10),
     /** How long a staff session may sit unused, and how long it may last in all. */
     ADMIN_IDLE_TTL: z.string().default('2h'),
     ADMIN_ABSOLUTE_TTL: z.string().default('12h'),

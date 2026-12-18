@@ -16,6 +16,8 @@ import type { Request } from 'express';
 
 export const ADMIN_ACCESS_COOKIE = 'caelens_admin_access';
 export const ADMIN_REFRESH_COOKIE = 'caelens_admin_refresh';
+/** The short-lived pass that proves the person confirmed themselves recently. */
+export const ADMIN_STEPUP_COOKIE = 'caelens_admin_stepup';
 
 export function isAdminRequest(request: Request, adminHost: string | undefined): boolean {
   return Boolean(adminHost) && request.hostname.toLowerCase() === adminHost;

@@ -17,6 +17,7 @@ import { PayableStatus, ReturnStatus, UserRole } from '@caelens/database';
 import type { Request } from 'express';
 
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { RequiresRecentAuth } from '../common/decorators/recent-auth.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import { DispatchService } from './dispatch.service';
@@ -149,6 +150,7 @@ export class AdminFulfilmentController {
     return this.payables.settlements(supplierId);
   }
 
+  @RequiresRecentAuth()
   @Post('settlements')
   @ApiOperation({ summary: 'Record a payment to a supplier' })
   async settle(
@@ -159,6 +161,7 @@ export class AdminFulfilmentController {
     return this.payables.settle(dto, actorFrom(user, request));
   }
 
+  @RequiresRecentAuth()
   @Post('payables/:id/hold')
   @ApiOperation({ summary: 'Withhold a payable' })
   async hold(
@@ -170,6 +173,7 @@ export class AdminFulfilmentController {
     return this.payables.hold(id, dto.reason, actorFrom(user, request));
   }
 
+  @RequiresRecentAuth()
   @Post('payables/:id/release')
   @ApiOperation({ summary: 'Lift a hold' })
   async release(
@@ -180,6 +184,7 @@ export class AdminFulfilmentController {
     return this.payables.release(id, actorFrom(user, request));
   }
 
+  @RequiresRecentAuth()
   @Patch('payables/:id')
   @ApiOperation({ summary: 'Adjust what is owed' })
   async adjust(
@@ -332,6 +337,7 @@ export class AdminReturnsController {
     return this.returns.receive(id, dto, actorFrom(user, request));
   }
 
+  @RequiresRecentAuth()
   @Post(':id/resolve')
   @ApiOperation({ summary: 'Close it — restock what is good and refund' })
   async resolve(

@@ -1,4 +1,6 @@
 import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { JwtService } from '@nestjs/jwt';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { UserRole } from '@caelens/database';
 import cookieParser from 'cookie-parser';
@@ -80,7 +82,7 @@ describe('Dashboard hostname and second step (e2e)', () => {
     return `10.${Math.floor(counter / 250) % 250}.${counter % 250}.9`;
   };
 
-  type Method = 'get' | 'post';
+  type Method = 'get' | 'post' | 'patch' | 'delete';
   const call = (method: Method, path: string, host: string) =>
     request(app.getHttpServer())
       [method](path)
@@ -469,5 +471,155 @@ describe('Dashboard hostname and second step (e2e)', () => {
       await prisma.user.update({ where: { id: user.id }, data: { role: UserRole.CUSTOMER } });
       await call('get', ADMIN_ROUTE, ADMIN_HOST).set('Cookie', asCookieHeader(session)).expect(403);
     });
+  });
+  // =========================================================================
+
+  describe('sensitive actions need a recent confirmation', () => {
+    const EXPORT = '/api/v1/admin/newsletter/subscribers/export';
+    const withoutPass = (header: string) =>
+      header
+        .split('; ')
+        .filter((c) => !c.startsWith('caelens_admin_stepup='))
+        .join('; ');
+
+    it('lets a fresh sign-in straight through, with no second prompt', async () => {
+      const { session } = await enrol('fresh');
+      expect(cookiesOf(session).some((c) => c.startsWith('caelens_admin_stepup='))).toBe(true);
+      await call('get', EXPORT, ADMIN_HOST).set('Cookie', asCookieHeader(session)).expect(200);
+    });
+
+    it('asks for confirmation when the pass is missing, and says so in a way the page can act on', async () => {
+      const { session } = await enrol('no-pass');
+      const refused = await call('get', EXPORT, ADMIN_HOST)
+        .set('Cookie', withoutPass(asCookieHeader(session)))
+        .expect(403);
+
+      expect(refused.body).toMatchObject({ code: 'REAUTH_REQUIRED' });
+      // Everything else on the dashboard carries on working.
+      await call('get', ADMIN_ROUTE, ADMIN_HOST)
+        .set('Cookie', withoutPass(asCookieHeader(session)))
+        .expect(200);
+    });
+
+    it('protects every action that moves money or exports personal data', async () => {
+      const { session } = await enrol('all-routes');
+      const cookie = withoutPass(asCookieHeader(session));
+      const id = randomUUID();
+      const routes: Array<[Method, string]> = [
+        ['post', `/api/v1/admin/payments/orders/${id}/refund`],
+        ['post', '/api/v1/admin/fulfilment/settlements'],
+        ['post', `/api/v1/admin/fulfilment/payables/${id}/hold`],
+        ['post', `/api/v1/admin/fulfilment/payables/${id}/release`],
+        ['patch', `/api/v1/admin/fulfilment/payables/${id}`],
+        ['post', `/api/v1/admin/returns/${id}/resolve`],
+        ['get', EXPORT],
+        ['delete', `/api/v1/admin/newsletter/subscribers/${id}`],
+      ];
+
+      for (const [method, path] of routes) {
+        const response = await call(method, path, ADMIN_HOST).set('Cookie', cookie).send({});
+        expect({
+          path,
+          status: response.status,
+          code: (response.body as { code?: string }).code,
+        }).toEqual({
+          path,
+          status: 403,
+          code: 'REAUTH_REQUIRED',
+        });
+      }
+    });
+
+    it('is satisfied by confirming the password and a fresh code, and not before', async () => {
+      const { session, user, secret } = await enrol('confirms');
+      const bare = withoutPass(asCookieHeader(session));
+      const reauth = (body: object) =>
+        call('post', '/api/v1/auth/reauth', ADMIN_HOST).set('Cookie', bare).send(body);
+
+      // The wrong password, and the right one without the code, both fail.
+      await reauth({ password: 'not-my-password' }).expect(401);
+      await reauth({ password: PASSWORD }).expect(401);
+      await call('get', EXPORT, ADMIN_HOST).set('Cookie', bare).expect(403);
+
+      // The code from sign-in cannot be used again, so wait for a newer one.
+      await prisma.user.update({ where: { id: user.id }, data: { mfaLastStep: null } });
+      const confirmed = await reauth({ password: PASSWORD, code: codeFor(secret) }).expect(200);
+      expect(confirmed.body).toMatchObject({ confirmedForSeconds: 600 });
+
+      const pass = cookiesOf(confirmed).find((c) => c.startsWith('caelens_admin_stepup='));
+      expect(pass).toBeDefined();
+      expect(pass).toMatch(/HttpOnly/i);
+      expect(pass).not.toMatch(/Domain=/i);
+
+      await call('get', EXPORT, ADMIN_HOST)
+        .set('Cookie', `${bare}; ${pass!.split(';')[0]}`)
+        .expect(200);
+    });
+
+    it("does not accept an expired pass, someone else's, or a session standing in for one", async () => {
+      const jwt = app.get(JwtService);
+      const secretKey = app.get(ConfigService).getOrThrow<string>('JWT_REFRESH_SECRET');
+      const { session, user } = await enrol('bad-passes');
+      const bare = withoutPass(asCookieHeader(session));
+      const use = (value: string) =>
+        call('get', EXPORT, ADMIN_HOST).set('Cookie', `${bare}; caelens_admin_stepup=${value}`);
+
+      const expired = await jwt.signAsync(
+        { sub: user.id },
+        { secret: secretKey, audience: 'caelens-stepup', expiresIn: -10 },
+      );
+      await use(expired).expect(403);
+
+      const someoneElses = await jwt.signAsync(
+        { sub: randomUUID() },
+        { secret: secretKey, audience: 'caelens-stepup', expiresIn: 600 },
+      );
+      await use(someoneElses).expect(403);
+
+      const wrongAudience = await jwt.signAsync(
+        { sub: user.id },
+        { secret: secretKey, audience: 'something-else', expiresIn: 600 },
+      );
+      await use(wrongAudience).expect(403);
+
+      // The session itself is not a pass.
+      const access = /caelens_admin_access=([^;]+)/.exec(bare)?.[1] ?? '';
+      await use(access).expect(403);
+    });
+
+    it('is not a session either: a pass cannot sign anyone in', async () => {
+      const { session } = await enrol('pass-not-session');
+      const pass = /caelens_admin_stepup=([^;]+)/.exec(asCookieHeader(session))?.[1] ?? '';
+
+      await call('get', ADMIN_ROUTE, ADMIN_HOST).set('Authorization', `Bearer ${pass}`).expect(401);
+    });
+
+    it('is cleared by signing out', async () => {
+      const { session } = await enrol('pass-cleared');
+      const out = await post('/api/v1/auth/logout', ADMIN_HOST)
+        .set('Cookie', asCookieHeader(session))
+        .expect(204);
+
+      expect(cookiesOf(out).some((c) => c.startsWith('caelens_admin_stepup=;'))).toBe(true);
+    });
+
+    it('shares the sign-in lock, so a left-open screen cannot be used to guess the password', async () => {
+      const { session, user } = await enrol('guessed-at');
+      const bare = withoutPass(asCookieHeader(session));
+
+      for (let i = 0; i < 15; i += 1) {
+        await call('post', '/api/v1/auth/reauth', ADMIN_HOST)
+          .set('Cookie', bare)
+          .send({ password: `wrong-guess-${i}` })
+          .expect(401);
+      }
+      // Locked now: even the right password is refused.
+      await call('post', '/api/v1/auth/reauth', ADMIN_HOST)
+        .set('Cookie', bare)
+        .send({ password: PASSWORD })
+        .expect(429);
+
+      expect(user.email).toContain('guessed-at');
+    }, 60_000);
   });
 });

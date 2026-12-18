@@ -22,6 +22,7 @@ import { ACCESS_COOKIE, REFRESH_COOKIE } from '../common/guards/jwt-auth.guard';
 import {
   ADMIN_ACCESS_COOKIE,
   ADMIN_REFRESH_COOKIE,
+  ADMIN_STEPUP_COOKIE,
   isAdminRequest,
 } from '../common/http/admin-surface';
 import { readCookie } from '../common/http/cookies';
@@ -50,6 +51,7 @@ import {
   LoginDto,
   MfaChallengeDto,
   MfaCodeDto,
+  ReauthDto,
   RegisterDto,
   ResetPasswordDto,
   UpdateProfileDto,
@@ -106,6 +108,7 @@ export class AuthController {
     }
 
     this.setAuthCookies(request, response, outcome.result.tokens);
+    await this.markFresh(request, response, outcome.result.user);
     return { user: outcome.result.user, accessToken: outcome.result.tokens.accessToken };
   }
 
@@ -122,6 +125,7 @@ export class AuthController {
   ): Promise<AuthSessionDto> {
     const result = await this.auth.completeMfa(dto.mfaToken, dto.code, this.context(request));
     this.setAuthCookies(request, response, result.tokens);
+    await this.markFresh(request, response, result.user);
     return { user: result.user, accessToken: result.tokens.accessToken };
   }
 
@@ -155,11 +159,29 @@ export class AuthController {
       this.context(request),
     );
     this.setAuthCookies(request, response, result.tokens);
+    await this.markFresh(request, response, result.user);
     return {
       user: result.user,
       accessToken: result.tokens.accessToken,
       recoveryCodes: result.recoveryCodes,
     };
+  }
+
+  @Post('reauth')
+  @HttpCode(HttpStatus.OK)
+  // Signed in, so this is not the place credential stuffing aims at; but each try
+  // is a password guess, so it is limited as sign-in is.
+  @Throttle({ default: { ttl: 900_000, limit: 15 } })
+  @ApiOperation({ summary: 'Confirm your password (and code) before a sensitive action' })
+  async reauth(
+    @Body() dto: ReauthDto,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<{ confirmedForSeconds: number }> {
+    const pass = await this.auth.reauthenticate(user.id, dto, this.context(request));
+    this.setStepUpCookie(request, response, pass);
+    return { confirmedForSeconds: pass.seconds };
   }
 
   @Public()
@@ -362,6 +384,32 @@ export class AuthController {
     return { ...sessionContext(request), admin: this.onAdminHost(request) };
   }
 
+  /** A staff member who has just signed in has just proved who they are: no second prompt yet. */
+  private async markFresh(
+    request: Request,
+    response: Response,
+    user: { id: string; role: string },
+  ): Promise<void> {
+    if (user.role === 'CUSTOMER') return;
+    this.setStepUpCookie(request, response, await this.auth.freshPass(user.id));
+  }
+
+  /** Host-only and HttpOnly, like the session itself, and gone when the browser is closed. */
+  private setStepUpCookie(
+    request: Request,
+    response: Response,
+    pass: { token: string; seconds: number },
+  ): void {
+    response.cookie(ADMIN_STEPUP_COOKIE, pass.token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: this.config.get<string>('NODE_ENV') === 'production',
+      path: '/',
+      maxAge: pass.seconds * 1000,
+    });
+    void request;
+  }
+
   private cookieNames(request: Request) {
     return this.onAdminHost(request)
       ? { access: ADMIN_ACCESS_COOKIE, refresh: ADMIN_REFRESH_COOKIE }
@@ -414,6 +462,7 @@ export class AuthController {
     const domain = this.cookieDomain(request);
     response.clearCookie(names.access, { path: '/', domain });
     response.clearCookie(names.refresh, { path: '/api/v1/auth', domain });
+    response.clearCookie(ADMIN_STEPUP_COOKIE, { path: '/' });
   }
 }
 

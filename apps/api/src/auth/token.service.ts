@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import type { User } from '@caelens/database';
 
+import { STEP_UP_AUDIENCE } from '../common/decorators/recent-auth.decorator';
 import type { AccessTokenPayload, RefreshTokenPayload } from '../common/types/authenticated-user';
 import { PrismaService } from '../prisma/prisma.service';
 import { PasswordService } from './password.service';
@@ -194,6 +195,24 @@ export class TokenService {
     });
 
     return { accessToken, refreshToken, refreshExpiresAt: expiresAt };
+  }
+
+  /**
+   * A pass saying this person confirmed their identity just now. Signed with a
+   * different key and audience from sessions, so neither can stand in for the other.
+   */
+  async signStepUp(userId: string): Promise<{ token: string; seconds: number }> {
+    const seconds = this.config.get<number>('STEP_UP_MINUTES', 10) * 60;
+    const token = await this.jwt.signAsync(
+      { sub: userId },
+      {
+        secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET'),
+        audience: STEP_UP_AUDIENCE,
+        expiresIn: seconds,
+      },
+    );
+
+    return { token, seconds };
   }
 
   /** Customers stay signed in for weeks; staff for a short idle time. */
