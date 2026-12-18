@@ -65,15 +65,19 @@ jobs:
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
 
-      # Fails the run on a CRITICAL or HIGH vulnerability that has a fix
-      # available. Ones with no fix yet are reported but cannot be acted on.
+      # Scans for CRITICAL and HIGH vulnerabilities that have a fix available;
+      # ones with no fix yet are not something anyone can act on. The scanner
+      # writes its findings to a file and a small step below fails the run and
+      # lists them: the job log needs a sign-in to read, an annotation does not.
       - name: Scan the API image
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: caelens-api:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-          exit-code: '1'
+          format: json
+          output: trivy-api.json
+          exit-code: '0'
 
       - name: Scan the website image
         uses: aquasecurity/trivy-action@v0.36.0
@@ -81,7 +85,28 @@ jobs:
           image-ref: caelens-web:ci
           severity: CRITICAL,HIGH
           ignore-unfixed: true
-          exit-code: '1'
+          format: json
+          output: trivy-web.json
+          exit-code: '0'
+
+      - name: Fail on fixable serious vulnerabilities
+        run: |
+          python3 - <<'PY'
+          import json
+          bad = 0
+          for name in ('api', 'web'):
+              data = json.load(open(f'trivy-{name}.json'))
+              found = []
+              for result in data.get('Results', []):
+                  for v in result.get('Vulnerabilities') or []:
+                      found.append((v['Severity'], result.get('Target', ''), v['PkgName'],
+                                    v['InstalledVersion'], v.get('FixedVersion', ''), v['VulnerabilityID']))
+              bad += len(found)
+              for sev, target, pkg, have, fix, vid in sorted(found)[:25]:
+                  print(f'::error title={name} image: {sev} {vid}::{pkg} {have} -> fixed in {fix} ({target})')
+              print(f'{name}: {len(found)} fixable critical/high findings')
+          raise SystemExit(1 if bad else 0)
+          PY
 
       - name: Check the compose file and Nginx configuration
         run: |
