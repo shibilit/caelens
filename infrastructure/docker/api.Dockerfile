@@ -53,6 +53,13 @@ FROM ${NODE_IMAGE} AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
+# A running container has no use for a package manager, and npm's own bundled
+# packages are what vulnerability scanners flag in the Node base image. Without
+# it there is nothing for an attacker to install more tools with, either.
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+           /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+           /opt/yarn* /usr/local/bin/yarn /usr/local/bin/yarnpkg
+
 # Source files, tests and build tooling stay behind; only what runs is copied.
 COPY --from=prune --chown=node:node /out/node_modules ./node_modules
 COPY --from=prune --chown=node:node /out/dist ./dist
