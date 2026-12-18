@@ -247,6 +247,48 @@ and a new setup. Keep a copy with the other secrets, offline.
 sensitive action (refunds, changing staff), and there is no admin screen to see or end other
 sessions. Both are worth adding; neither is built.
 
+## 6c. Monitoring and alerts
+
+Three layers, each answering a different question. Alerts arrive at the same Slack or Discord
+webhook the API already uses for server errors (`ALERT_WEBHOOK_URL` in `.env`). Make one with a
+free channel and "Incoming Webhooks".
+
+| Question                      | What answers it                                                                                                                                                                                                    | Where it runs                                                                 |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Is the site up at all?        | An **outside** checker (UptimeRobot, Better Stack, both have free plans) fetching `https://<api host>/api/v1/health/live` and the shop's front page every minute                                                   | Not on the server. A checker on the server cannot tell you the server is down |
+| Is the server healthy inside? | `scripts/host-health.sh` every 5 minutes: disk, memory, CPU load, each container running and healthy, database connections, backup freshness, certificate expiry, a reboot waiting                                 | The server                                                                    |
+| Is somebody attacking?        | `scripts/security-digest.sh` hourly: addresses probing for missing pages, floods of rate-limited requests, server errors, accounts locked, wrong authenticator codes, a recovery code used, an authenticator reset | The server                                                                    |
+
+```bash
+crontab -e
+*/5 * * * *  cd /home/deploy/caelens/infrastructure/vps && ./scripts/host-health.sh >> /home/deploy/health.log 2>&1
+5 * * * *    cd /home/deploy/caelens/infrastructure/vps && ./scripts/security-digest.sh >> /home/deploy/digest.log 2>&1
+```
+
+Both say a problem **once**, again if it gets worse, once a day while it lasts, and when it is over;
+the security digest says nothing at all in a quiet hour. Try them first without sending anything:
+`./scripts/host-health.sh --print` and `./scripts/security-digest.sh --print`. Their decision logic
+checks itself with `--self-test`, which needs no server.
+
+Also turn on: Cloudflare **Notifications** (security events, DDoS alerts, certificate expiry,
+Access), and the OVHcloud monitoring email for the VPS. Reading logs: `docker compose logs -f nginx`
+is one JSON line per request (paths only, never query strings, so reset links are not in it);
+`docker compose logs api` is JSON too, and every request has an id that matches the one in an
+error a customer reports. Security events from the application land in the `audit_logs` table
+with actions starting `security.` and `auth.`.
+
+### When to move to a bigger server
+
+Measure first; do not guess capacity. Upgrade when, over a normal busy week, **any** of these holds:
+
+- memory is above 80% for more than a few minutes, or the server starts using swap
+- CPU load stays above 70% of capacity (the health check warns at 100%)
+- the database is regularly above 70% of its connections
+- disk is above 70% and growing (a bigger disk is cheaper than a restore)
+- pages or checkout feel slow while none of the above is true: look at the slow query log first
+  (`docker compose logs postgres | grep duration`), because a missing index costs less than a
+  server
+
 ## 7. Backups and recovery
 
 Backups run nightly from cron on the server and are **restored into a scratch database
@@ -284,8 +326,11 @@ Tested on a development PC, with throwaway secrets and a fake domain:
   Cloudflare is refused even when the `CF-Connecting-IP` header is faked, the visitor's address
   is taken from that header and query strings never reach the log, and sign-in is rate limited
 - the backup script dumps, restores, compares and encrypts
+- the health and security-digest scripts' decisions (self-tests), the real disk, memory and load
+  readings on Linux, and alert delivery to a webhook, including saying a problem only once
 
-**Not tested, because it needs the real server or accounts:** server hardening
+**Not tested, because it needs the real server or accounts:** the health script's container and
+database checks and the digest's reading of real traffic (they need the running stack), server hardening
 (`harden-server.sh`), Cloudflare settings and Access, the Origin certificate, off-server
 upload to R2, the GitHub deploy workflow, load, and everything under the checklist below.
 None of it should be treated as done until it has been run.
