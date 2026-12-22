@@ -39,12 +39,12 @@
   },
   "devDependencies": {
     "@caelens/config": "workspace:*",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "dotenv": "^17.2.4",
     "prisma": "^7.10.1",
-    "rimraf": "^6.0.1",
-    "tsx": "^4.20.6",
+    "rimraf": "^6.1.5",
+    "tsx": "^4.23.16",
     "typescript": "5.9.3"
   }
 }
