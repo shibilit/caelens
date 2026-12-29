@@ -69,7 +69,7 @@ const CHARTS: Record<GarmentShape, SizeChart> = {
     ],
   },
   pants: {
-    title: 'Trousers',
+    title: 'Pants',
     howMeasured: 'Measured on the garment laid flat. The size is the waist.',
     columns: [
       { key: 'waist', label: 'Waist', hint: 'Across the top of the waistband, doubled.' },

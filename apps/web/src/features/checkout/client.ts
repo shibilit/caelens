@@ -131,6 +131,20 @@ export async function confirmPayment(input: {
   return call('/payments/confirm', { method: 'POST', json: input });
 }
 
+/**
+ * "I have paid — check it."
+ *
+ * Asks the server to look at what the payment provider says about this order.
+ * It can only ever find a payment that really happened: the answer comes from
+ * the provider, not from anything sent here.
+ */
+export async function verifyPayment(
+  orderNumber: string,
+  proof: { trackingToken?: string; contactEmail?: string } = {},
+): Promise<{ status: string; orderStatus: string; orderNumber: string }> {
+  return call('/payments/verify', { method: 'POST', json: { orderNumber, ...proof } });
+}
+
 export async function listAddresses(): Promise<Address[]> {
   return call<Address[]>('/addresses');
 }

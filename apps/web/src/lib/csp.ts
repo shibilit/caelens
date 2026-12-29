@@ -35,7 +35,12 @@ export interface CspOptions {
   isDev: boolean;
   /** Only a production deployment is guaranteed to be served over HTTPS. */
   isProduction: boolean;
+  /** Whether the Turnstile check is switched on, which needs Cloudflare's challenge. */
+  turnstile?: boolean;
 }
+
+/** Cloudflare's challenge: a script, and the frame it draws the box in. */
+const TURNSTILE = 'https://challenges.cloudflare.com';
 
 const RAZORPAY = {
   script: 'https://checkout.razorpay.com',
@@ -56,7 +61,14 @@ const DRACO_DECODER = 'https://www.gstatic.com';
 /** Cloudflare R2's default public hosts, as next.config.ts allows for images. */
 const R2_PUBLIC = 'https://*.r2.dev';
 
-export function buildCsp({ nonce, apiUrl, mediaUrl, isDev, isProduction }: CspOptions): string {
+export function buildCsp({
+  nonce,
+  apiUrl,
+  mediaUrl,
+  isDev,
+  isProduction,
+  turnstile = false,
+}: CspOptions): string {
   const api = originOf(apiUrl);
   const media = originOf(mediaUrl);
   const hosts = (...values: Array<string | null | false>) =>
@@ -71,6 +83,7 @@ export function buildCsp({ nonce, apiUrl, mediaUrl, isDev, isProduction }: CspOp
       // Ignored by browsers that understand 'strict-dynamic'; a fallback for
       // the few that do not, so checkout still loads there.
       RAZORPAY.script,
+      turnstile && TURNSTILE,
       // WebAssembly only (the 3D model decoders) — not eval of JavaScript.
       "'wasm-unsafe-eval'",
       isDev && "'unsafe-eval'",
@@ -85,9 +98,10 @@ export function buildCsp({ nonce, apiUrl, mediaUrl, isDev, isProduction }: CspOp
       R2_PUBLIC,
       RAZORPAY.connect,
       DRACO_DECODER,
+      turnstile && TURNSTILE,
       isDev && 'ws:',
     ),
-    'frame-src': RAZORPAY.frames,
+    'frame-src': hosts(...RAZORPAY.frames, turnstile && TURNSTILE),
     'worker-src': ["'self'", 'blob:'],
     'object-src': ["'none'"],
     'base-uri': ["'self'"],

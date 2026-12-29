@@ -75,8 +75,13 @@ export class LoginGuardService {
    * One statement, so two failures arriving together cannot both read the old
    * count and both write the same new one.
    */
-  async recordFailure(email: string): Promise<{ failures: number; locked: boolean }> {
-    const { maxFailures, windowSeconds, lockSeconds } = this.limits;
+  async recordFailure(
+    email: string,
+    /** A stricter limit than the sign-in default, for the six-digit code step. */
+    limit?: number,
+  ): Promise<{ failures: number; locked: boolean }> {
+    const { windowSeconds, lockSeconds } = this.limits;
+    const maxFailures = limit ?? this.limits.maxFailures;
 
     const rows = await this.prisma.$queryRaw<
       Array<{ failures: number; locked_until: Date | null }>
@@ -117,6 +122,15 @@ export class LoginGuardService {
     if (Math.random() < 0.02) void this.sweep();
 
     return { failures: row?.failures ?? 1, locked };
+  }
+
+  /** Failures counted against this address in the current window, for deciding when to ask for the check. */
+  async recentFailures(email: string): Promise<number> {
+    const row = await this.prisma.loginAttempt.findUnique({ where: { email } });
+    if (!row) return 0;
+
+    const windowMs = this.limits.windowSeconds * 1000;
+    return row.windowStartedAt.getTime() < Date.now() - windowMs ? 0 : row.failures;
   }
 
   /** A correct password, or a completed reset, wipes the count. */

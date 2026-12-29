@@ -184,6 +184,7 @@ describe('Security (e2e)', () => {
         address: ADDRESS,
         contactEmail: email,
         contactPhone: '9876543210',
+        idempotencyKey: `test-${randomUUID()}`,
       });
 
     const response = await (cookie ? call.set('Cookie', cookie) : call).expect(201);
@@ -309,6 +310,7 @@ describe('Security (e2e)', () => {
           addressId: aliceAddressId,
           contactEmail: `bob-${RUN}@example.test`,
           contactPhone: '9876543210',
+          idempotencyKey: `test-${randomUUID()}`,
         })
         .expect(404);
     });
@@ -364,6 +366,7 @@ describe('Security (e2e)', () => {
           address: ADDRESS,
           contactEmail: `tamper-${RUN}@example.test`,
           contactPhone: '9876543210',
+          idempotencyKey: `test-${randomUUID()}`,
         })
         .expect(400);
     });

@@ -17,6 +17,7 @@ import type { Request } from 'express';
 
 import { CurrentUser, OptionalUser } from '../common/decorators/current-user.decorator';
 import { Public } from '../common/decorators/public.decorator';
+import { RequiresRecentAuth } from '../common/decorators/recent-auth.decorator';
 import { Roles } from '../common/decorators/roles.decorator';
 import type { AuthenticatedUser } from '../common/types/authenticated-user';
 import {
@@ -66,6 +67,28 @@ export class PaymentsController {
    * figures still come from the gateway's API, and if this request never
    * arrives the webhook settles the order anyway.
    */
+  /**
+   * "I have paid — check it."
+   *
+   * For the customer whose payment went through but whose order still says
+   * unpaid: the browser closed, the connection dropped, or the webhook has not
+   * come yet. They prove the order is theirs exactly as they do to start a
+   * payment, and the server asks the gateway what happened. It cannot be used
+   * to mark an order paid: only the gateway's own answer can do that.
+   */
+  @Public()
+  @Post('verify')
+  @HttpCode(HttpStatus.OK)
+  // Each press asks the gateway a question, so it is limited like starting one.
+  @Throttle({ default: { ttl: 60_000, limit: 10 } })
+  @ApiOperation({ summary: 'Check with the payment provider whether an order has been paid' })
+  async verify(@Body() dto: StartPaymentDto, @OptionalUser() user: AuthenticatedUser | null) {
+    return this.payments.verifyForCustomer(dto.orderNumber.trim().toUpperCase(), user?.id ?? null, {
+      trackingToken: dto.trackingToken,
+      contactEmail: dto.contactEmail,
+    });
+  }
+
   @Public()
   @Post('confirm')
   @Throttle({ default: { ttl: 60_000, limit: 20 } })
@@ -85,6 +108,22 @@ export class PaymentsController {
 export class AdminPaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
+  /** Asks the gateway about an order that looks unpaid, and applies the answer. */
+  @Post('orders/:id/verify')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Check an order against the payment provider' })
+  async verify(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+    @Req() request: Request,
+  ) {
+    return this.payments.verifyForStaff(id, {
+      actorId: user.id,
+      ipAddress: request.ip ?? null,
+    });
+  }
+
+  @RequiresRecentAuth()
   @Post('orders/:id/refund')
   @ApiOperation({ summary: 'Refund a captured payment' })
   async refund(

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import { AuthShell } from '@/components/layout/auth-shell';
-import { AuthForm } from '@/features/auth/components/auth-form';
+import { AdminSignIn } from '@/features/auth/components/admin-sign-in';
 import { canUseAdmin, getSessionUser } from '@/features/auth/session';
 
 export const metadata: Metadata = { title: 'Dashboard sign in', robots: { index: false } };
@@ -23,7 +23,7 @@ export default async function AdminLoginPage({
 
   return (
     <AuthShell title="Dashboard" subtitle="Staff and administrators only.">
-      <AuthForm mode="login" redirectTo={redirectTo} requireStaff submitLabel="Sign In" />
+      <AdminSignIn redirectTo={redirectTo} />
     </AuthShell>
   );
 }

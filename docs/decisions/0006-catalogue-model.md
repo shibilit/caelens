@@ -34,7 +34,7 @@ Colour gets a lookup table because the storefront filters on it and renders swat
 accumulate "olive", "Olive" and "Olive Green" within a month.
 
 Size stays free text because the alternative is an enum that is wrong for half the
-catalogue — tops run S/M/L, trousers run 30/32/34, and shoes would be different again.
+catalogue — tops run S/M/L, pants run 30/32/34, and shoes would be different again.
 Sorting handles both: numeric when every value is a number, otherwise the usual run of
 sizes, never alphabetical, because alphabetical puts L before M and 10 before 9.
 

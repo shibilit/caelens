@@ -36,7 +36,7 @@ export default function AboutPage() {
       <InfoSection title="What we make">
         <p>
           CAELENS makes the pieces a man actually wears: shirts, overshirts, t-shirts, hoodies and
-          trousers, cut well and made to last past a season.
+          pants, cut well and made to last past a season.
         </p>
       </InfoSection>
 

@@ -1,10 +1,18 @@
-import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  CanActivate,
+  ExecutionContext,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { Request } from 'express';
 
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator';
+import { ROLES_KEY } from '../decorators/roles.decorator';
+import { ADMIN_ACCESS_COOKIE, isAdminRequest } from '../http/admin-surface';
 import { readCookie } from '../http/cookies';
 import type { AccessTokenPayload, AuthenticatedUser } from '../types/authenticated-user';
 
@@ -30,7 +38,21 @@ export class JwtAuthGuard implements CanActivate {
     ]);
 
     const request = context.switchToHttp().getRequest<Request & { user?: AuthenticatedUser }>();
-    const token = extractToken(request);
+    const adminHost = this.config.get<string>('ADMIN_HOST') || undefined;
+    const onAdminHost = isAdminRequest(request, adminHost);
+
+    // The dashboard's routes exist only on its own hostname. Anywhere else they
+    // answer as if they were never there, before anything is asked of the caller:
+    // not 401, which would confirm they exist, and not 403.
+    if (adminHost && !onAdminHost) {
+      const staffOnly = this.reflector.getAllAndOverride<unknown[] | undefined>(ROLES_KEY, [
+        context.getHandler(),
+        context.getClass(),
+      ]);
+      if (staffOnly && staffOnly.length > 0) throw new NotFoundException();
+    }
+
+    const token = extractToken(request, onAdminHost);
 
     // A public route still learns who is calling, when a valid token happens
     // to be attached. Guest checkout needs exactly this: the same endpoint
@@ -83,8 +105,10 @@ export class JwtAuthGuard implements CanActivate {
 export const ACCESS_COOKIE = 'caelens_access';
 export const REFRESH_COOKIE = 'caelens_refresh';
 
-function extractToken(request: Request): string | undefined {
-  const fromCookie = readCookie(request, ACCESS_COOKIE);
+function extractToken(request: Request, adminSurface: boolean): string | undefined {
+  // On the dashboard's own hostname only its own cookie counts, and on every
+  // other host only the customer's: a session from one is never read on the other.
+  const fromCookie = readCookie(request, adminSurface ? ADMIN_ACCESS_COOKIE : ACCESS_COOKIE);
   if (fromCookie) return fromCookie;
 
   const header = request.headers.authorization;

@@ -13,6 +13,7 @@ import { BannerModule } from './banner/banner.module';
 import { CouponsModule } from './coupons/coupons.module';
 import { ReportsModule } from './reports/reports.module';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
+import { RecentAuthGuard } from './common/guards/recent-auth.guard';
 import { RolesGuard } from './common/guards/roles.guard';
 import { FulfilmentModule } from './fulfilment/fulfilment.module';
 import { HealthModule } from './health/health.module';
@@ -54,10 +55,12 @@ import { UploadsModule } from './uploads/uploads.module';
     HealthModule,
   ],
   providers: [
-    // Order matters: throttle, then authenticate, then authorise.
+    // Order matters: throttle, then authenticate, then authorise, then re-confirm.
     { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
+    // Last: refunds and exports of personal data want a recent re-confirmation.
+    { provide: APP_GUARD, useClass: RecentAuthGuard },
   ],
 })
 export class AppModule {}

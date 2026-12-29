@@ -12,7 +12,7 @@ import {
   Prisma,
   type Coupon,
 } from '@caelens/database';
-import { PREPAID_HOLD_MINUTES } from '@caelens/shared';
+import { PREPAID_HOLD_MAX_MINUTES } from '@caelens/shared';
 
 import { AuditService } from '../audit/audit.service';
 import type { TxClient } from '../orders/tx';
@@ -65,7 +65,7 @@ export class CouponsService {
    * for a lapsed use to stop counting.
    */
   static countingOrders(now: Date): Prisma.OrderWhereInput {
-    const holdStart = new Date(now.getTime() - PREPAID_HOLD_MINUTES * 60_000);
+    const holdStart = new Date(now.getTime() - PREPAID_HOLD_MAX_MINUTES * 60_000);
 
     return {
       status: { not: OrderStatus.CANCELLED },

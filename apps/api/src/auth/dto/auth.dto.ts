@@ -17,7 +17,16 @@ import { INDIAN_PHONE } from '../../addresses/dto/address.dto';
 const normaliseEmail = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim().toLowerCase() : value;
 
+/** The Turnstile token, where the check is switched on. */
+const CAPTCHA_LIMIT = 4096;
+
 export class RegisterDto {
+  @ApiProperty({ required: false, description: 'Turnstile token.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CAPTCHA_LIMIT)
+  captchaToken?: string;
+
   @ApiProperty({ example: 'customer@example.com' })
   @Transform(normaliseEmail)
   @IsEmail({}, { message: 'Enter a valid email address' })
@@ -45,6 +54,15 @@ export class RegisterDto {
 }
 
 export class LoginDto {
+  @ApiProperty({
+    required: false,
+    description: 'Turnstile token, asked for after repeated failures.',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CAPTCHA_LIMIT)
+  captchaToken?: string;
+
   @ApiProperty({ example: 'customer@example.com' })
   @Transform(normaliseEmail)
   @IsEmail({}, { message: 'Enter a valid email address' })
@@ -59,6 +77,12 @@ export class LoginDto {
 }
 
 export class ForgotPasswordDto {
+  @ApiProperty({ required: false, description: 'Turnstile token.' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(CAPTCHA_LIMIT)
+  captchaToken?: string;
+
   @ApiProperty()
   @Transform(normaliseEmail)
   @IsEmail({}, { message: 'Enter a valid email address' })
@@ -143,4 +167,35 @@ export class ChangePasswordDto {
   @IsString()
   @Length(10, 200, { message: 'Password must be between 10 and 200 characters' })
   newPassword!: string;
+}
+
+/** Re-confirming before a sensitive action: the password, and the code if one is set up. */
+export class ReauthDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(1, { message: 'Enter your password' })
+  @MaxLength(200)
+  password!: string;
+
+  @ApiProperty({ required: false })
+  @IsOptional()
+  @IsString()
+  @Matches(/^(\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/, { message: 'Enter the code from your app' })
+  code?: string;
+}
+
+/** The proof, from the password step, that lets someone attempt the second step. */
+export class MfaChallengeDto {
+  @ApiProperty()
+  @IsString()
+  @MaxLength(2000)
+  mfaToken!: string;
+}
+
+/** A six-digit code from the authenticator app, or a recovery code. */
+export class MfaCodeDto extends MfaChallengeDto {
+  @ApiProperty({ example: '123456' })
+  @IsString()
+  @Matches(/^(\d{6}|[A-Za-z0-9]{5}-?[A-Za-z0-9]{5})$/, { message: 'Enter the code from your app' })
+  code!: string;
 }

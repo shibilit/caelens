@@ -25,7 +25,9 @@ jobs:
 
     services:
       postgres:
-        image: postgres:19-alpine
+        # The same major version as production, so a test cannot pass on features
+        # production's database does not have.
+        image: postgres:18-alpine
         env:
           POSTGRES_USER: caelens
           POSTGRES_PASSWORD: caelens_dev_password

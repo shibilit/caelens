@@ -1,0 +1,40 @@
+# The customer website. www goes to the bare domain.
+
+server {
+  listen 8443 ssl;
+  http2 on;
+  server_name ${WWW_HOST};
+  include /etc/nginx/snippets/tls.conf;
+  include /etc/nginx/snippets/cloudflare-only.conf;
+  return 301 https://${MAIN_HOST}$request_uri;
+}
+
+server {
+  listen 8443 ssl;
+  http2 on;
+  server_name ${MAIN_HOST};
+
+  include /etc/nginx/snippets/tls.conf;
+  include /etc/nginx/snippets/cloudflare-only.conf;
+  include /etc/nginx/snippets/not-found.conf;
+
+  limit_conn perip 40;
+  set $web_upstream http://web:3000;
+
+  # The admin area does not exist on the public website, whatever the app
+  # itself would answer. It is on its own hostname, behind Cloudflare Access.
+  # Nothing here redirects, so nothing points at where it really is.
+  location ~* ^/(admin|administrator|admin-login|adminpanel|dashboard|backend|cms|wp-admin|wp-login\.php|wp-content|wp-includes|xmlrpc\.php|phpmyadmin|pma|cpanel|manager|actuator|server-status)(/|$) {
+    return 404;
+  }
+
+  # Files no visitor should ever ask for.
+  location ~ /\.(?!well-known/) { return 404; }
+  location ~* \.(env|git|bak|sql|sqlite|ya?ml|ini|log|php|asp|aspx|jsp|cgi)$ { return 404; }
+
+  location / {
+    limit_req zone=page burst=60 nodelay;
+    include /etc/nginx/snippets/proxy.conf;
+    proxy_pass $web_upstream;
+  }
+}

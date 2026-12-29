@@ -1,6 +1,6 @@
 import 'server-only';
 
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 import { getServerApiUrl } from '@/lib/env';
 
@@ -32,7 +32,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
   try {
     const response = await fetch(`${getServerApiUrl().replace(/\/$/, '')}/auth/me`, {
-      headers: { cookie: header, accept: 'application/json' },
+      headers: { cookie: header, accept: 'application/json', ...(await visitorHost()) },
       cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     });
@@ -43,6 +43,17 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     // A sign-in page must still render when the API is down.
     return null;
   }
+}
+
+/**
+ * The hostname the visitor used. The API tells the shop and the dashboard apart
+ * by it, and this call reaches it from inside the private network, where its own
+ * name would otherwise be all it saw. Only this server can send it: the API is
+ * not reachable from outside except through Nginx, which overwrites the header.
+ */
+async function visitorHost(): Promise<Record<string, string>> {
+  const host = (await headers()).get('host');
+  return host ? { 'x-forwarded-host': host } : {};
 }
 
 /** True when the role may open the admin dashboard. */
@@ -56,7 +67,11 @@ export async function apiGetAsUser<T>(path: string): Promise<T | null> {
 
   try {
     const response = await fetch(`${getServerApiUrl().replace(/\/$/, '')}${path}`, {
-      headers: { cookie: cookieStore.toString(), accept: 'application/json' },
+      headers: {
+        cookie: cookieStore.toString(),
+        accept: 'application/json',
+        ...(await visitorHost()),
+      },
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     });

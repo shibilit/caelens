@@ -12,6 +12,7 @@ import {
   Receipt,
   RotateCcw,
   Send,
+  ShieldCheck,
   Shirt,
   Tags,
   Ticket,
@@ -36,6 +37,7 @@ const NAV = [
   { href: '/admin/subscribers', label: 'Newsletter', icon: Mail },
   { href: '/admin/campaigns', label: 'Campaigns', icon: Send },
   { href: '/admin/shipping', label: 'Delivery zones', icon: Truck },
+  { href: '/admin/security', label: 'Security', icon: ShieldCheck },
 ];
 
 /**

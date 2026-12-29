@@ -35,7 +35,16 @@ function buildService({
   // with a default gets you the default, which quietly made this stub
   // configured when the test meant it not to be.
   noSecret = false,
-}: { existingEvent?: boolean; applyThrows?: boolean; noSecret?: boolean } = {}) {
+  // What the stored copy of a repeated event says happened to it the first time.
+  earlierStatus = WebhookStatus.PROCESSED,
+  earlierReceivedAt = new Date(),
+}: {
+  existingEvent?: boolean;
+  applyThrows?: boolean;
+  noSecret?: boolean;
+  earlierStatus?: WebhookStatus;
+  earlierReceivedAt?: Date;
+} = {}) {
   const created: Array<Record<string, unknown>> = [];
   const updates: Array<Record<string, unknown>> = [];
 
@@ -55,6 +64,13 @@ function buildService({
         updates.push(data);
         return Promise.resolve(data);
       }),
+      findUnique: jest.fn().mockResolvedValue({
+        status: earlierStatus,
+        receivedAt: earlierReceivedAt,
+        deliveryCount: 1,
+      }),
+      // A conditional claim: the first caller wins, which is all a test needs.
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
     },
     payment: { findFirst: jest.fn().mockResolvedValue(null) },
     $transaction: jest.fn().mockImplementation((fn: (c: unknown) => unknown) => fn({})),
@@ -193,6 +209,84 @@ describe('WebhooksService', () => {
       });
 
       expect(outcome.accepted).toBe(true);
+    });
+  });
+
+  describe('an event whose first attempt failed', () => {
+    it('is tried again when the gateway retries, instead of being waved through', async () => {
+      // The gateway retries precisely because it was told we failed. Treating
+      // the retry as a duplicate would leave a paid order unpaid for ever.
+      const raw = body('payment.captured');
+      const { service, applyGatewayPayment } = buildService({
+        existingEvent: true,
+        earlierStatus: WebhookStatus.FAILED,
+      });
+
+      const outcome = await service.handleRazorpay({
+        rawBody: Buffer.from(raw),
+        signature: sign(raw),
+        eventId: 'evt_retry',
+      });
+
+      expect(applyGatewayPayment).toHaveBeenCalledTimes(1);
+      expect(outcome).toEqual({
+        accepted: true,
+        status: WebhookStatus.PROCESSED,
+        duplicate: false,
+      });
+    });
+
+    it('is not tried twice when two retries arrive together', async () => {
+      const raw = body('payment.captured');
+      const { service, applyGatewayPayment, prisma } = buildService({
+        existingEvent: true,
+        earlierStatus: WebhookStatus.FAILED,
+      });
+
+      // Somebody else got there first: the conditional claim matches nothing.
+      (prisma.webhookEvent.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+
+      const outcome = await service.handleRazorpay({
+        rawBody: Buffer.from(raw),
+        signature: sign(raw),
+        eventId: 'evt_retry',
+      });
+
+      expect(applyGatewayPayment).not.toHaveBeenCalled();
+      expect(outcome).toMatchObject({ accepted: true, duplicate: true });
+    });
+
+    it('picks up an event that was stored but never finished, once it is clearly stuck', async () => {
+      const raw = body('payment.captured');
+      const { service, applyGatewayPayment } = buildService({
+        existingEvent: true,
+        earlierStatus: WebhookStatus.RECEIVED,
+        earlierReceivedAt: new Date(Date.now() - 5 * 60_000),
+      });
+
+      await service.handleRazorpay({
+        rawBody: Buffer.from(raw),
+        signature: sign(raw),
+        eventId: 'evt_stuck',
+      });
+
+      expect(applyGatewayPayment).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves one that is only just stored alone, since it may still be running', async () => {
+      const raw = body('payment.captured');
+      const { service, applyGatewayPayment } = buildService({
+        existingEvent: true,
+        earlierStatus: WebhookStatus.RECEIVED,
+      });
+
+      await service.handleRazorpay({
+        rawBody: Buffer.from(raw),
+        signature: sign(raw),
+        eventId: 'evt_busy',
+      });
+
+      expect(applyGatewayPayment).not.toHaveBeenCalled();
     });
   });
 

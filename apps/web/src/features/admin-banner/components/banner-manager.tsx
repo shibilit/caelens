@@ -10,7 +10,7 @@ import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { adminFetch } from '@/features/admin-catalogue/client';
 import { BANNER_PLACES, type BannerPanel } from '@/features/admin-banner/types';
-import { publicApiUrl } from '@/lib/env';
+import { apiBase } from '@/lib/env';
 import { cn } from '@/lib/utils';
 
 /** Bigger than this is slow to load, even though the server would take it. */
@@ -69,14 +69,11 @@ export function BannerManager({ panels }: { panels: BannerPanel[] }) {
       position,
       async () => {
         // FormData, not JSON: the browser sets the multipart boundary itself.
-        const response = await fetch(
-          `${publicApiUrl.replace(/\/$/, '')}/admin/banner/${position}`,
-          {
-            method: 'PUT',
-            credentials: 'include',
-            body: data,
-          },
-        );
+        const response = await fetch(`${apiBase().replace(/\/$/, '')}/admin/banner/${position}`, {
+          method: 'PUT',
+          credentials: 'include',
+          body: data,
+        });
 
         if (!response.ok) {
           const body = (await response.json().catch(() => null)) as { message?: string } | null;

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { AuthRequestError, authRequest } from '@/features/auth/client';
+import { Turnstile, turnstileSiteKey } from '@/features/auth/components/turnstile';
 import { MIN_PASSWORD_LENGTH } from '@caelens/shared';
 
 type Mode = 'login' | 'register';
@@ -30,6 +31,12 @@ export function AuthForm({ mode, redirectTo, requireStaff = false, submitLabel }
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+  // Sign-up always shows the check. Sign-in shows it only once the server asks,
+  // after a few wrong passwords, so ordinary customers never see it.
+  const [captcha, setCaptcha] = useState<string | null>(null);
+  const [captchaRound, setCaptchaRound] = useState(0);
+  const [captchaAsked, setCaptchaAsked] = useState(false);
+  const showCaptcha = Boolean(turnstileSiteKey) && (mode === 'register' || captchaAsked);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -53,6 +60,12 @@ export function AuthForm({ mode, redirectTo, requireStaff = false, submitLabel }
       setFormError(summarise(problems));
       return;
     }
+
+    if (showCaptcha && !captcha) {
+      setFormError('Please complete the check below.');
+      return;
+    }
+    if (showCaptcha && captcha) payload.captchaToken = captcha;
 
     setPending(true);
 
@@ -78,6 +91,12 @@ export function AuthForm({ mode, redirectTo, requireStaff = false, submitLabel }
       router.refresh();
       router.replace(redirectTo);
     } catch (error) {
+      if (error instanceof AuthRequestError && error.code === 'CAPTCHA_REQUIRED') {
+        setCaptchaAsked(true);
+      }
+      // A token works once: whatever happened, the next attempt needs a new one.
+      setCaptcha(null);
+      setCaptchaRound((round) => round + 1);
       setFormError(
         error instanceof AuthRequestError
           ? error.message
@@ -132,6 +151,8 @@ export function AuthForm({ mode, redirectTo, requireStaff = false, submitLabel }
           />
         )}
       </Field>
+
+      {showCaptcha && <Turnstile key={captchaRound} onToken={setCaptcha} />}
 
       <Button type="submit" disabled={pending} className="w-full">
         {pending && <Spinner className="size-3.5" label="Signing in" />}

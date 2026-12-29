@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server';
 import { buildCsp } from '@/lib/csp';
 import { devApiUrl } from '@/lib/env';
 
-const ACCESS_COOKIE = 'caelens_access';
+const ACCESS_COOKIES = ['caelens_access', 'caelens_admin_access'];
 
 const COMING_SOON_PATH = '/coming-soon';
 
@@ -58,6 +58,7 @@ export function proxy(request: NextRequest) {
     mediaUrl: process.env.NEXT_PUBLIC_MEDIA_BASE_URL,
     isDev,
     isProduction: process.env.NEXT_PUBLIC_APP_ENV === 'production',
+    turnstile: Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY),
   });
 
   const requestHeaders = new Headers(request.headers);
@@ -101,7 +102,7 @@ function signInRedirect(request: NextRequest): NextResponse | null {
   const isAccount = pathname === '/account' || pathname.startsWith('/account/');
   if (!isAdmin && !isAccount) return null;
 
-  if (request.cookies.get(ACCESS_COOKIE)?.value) return null;
+  if (ACCESS_COOKIES.some((name) => request.cookies.get(name)?.value)) return null;
 
   const signInPath = isAdmin ? '/admin/login' : '/login';
 

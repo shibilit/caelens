@@ -60,6 +60,9 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/auth/forgot-password',
   'POST /api/v1/auth/login',
   'POST /api/v1/auth/logout',
+  'POST /api/v1/auth/mfa/enable',
+  'POST /api/v1/auth/mfa/setup',
+  'POST /api/v1/auth/mfa/verify',
   'POST /api/v1/auth/refresh',
   'POST /api/v1/auth/register',
   'POST /api/v1/auth/reset-password',
@@ -73,6 +76,7 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/orders/tracked/cancel',
   'POST /api/v1/payments/checkout-session',
   'POST /api/v1/payments/confirm',
+  'POST /api/v1/payments/verify',
   'POST /api/v1/products/stock-alerts',
   'POST /api/v1/webhooks/razorpay',
 ].sort();

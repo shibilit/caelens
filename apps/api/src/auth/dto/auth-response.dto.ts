@@ -18,3 +18,26 @@ export class AuthSessionDto {
    */
   @ApiProperty() accessToken!: string;
 }
+
+/** Sent instead of a session when a staff password was right but a code is still needed. */
+export class MfaChallengeResponseDto {
+  @ApiProperty({ example: true }) mfaRequired!: true;
+  @ApiProperty({
+    enum: ['verify', 'enroll'],
+    description: 'verify: enter a code. enroll: set up the authenticator first.',
+  })
+  mode!: 'verify' | 'enroll';
+  @ApiProperty() mfaToken!: string;
+}
+
+export class MfaSetupResponseDto {
+  @ApiProperty({ description: 'The secret, for typing into an authenticator app by hand.' })
+  secret!: string;
+  @ApiProperty({ description: 'The otpauth:// address the QR code encodes.' })
+  otpauthUri!: string;
+}
+
+export class MfaEnrolledResponseDto extends AuthSessionDto {
+  @ApiProperty({ type: [String], description: 'Shown once. Each works one time.' })
+  recoveryCodes!: string[];
+}

@@ -12,7 +12,7 @@ import {
 
 export const metadata: Metadata = {
   title: 'Shop',
-  description: 'Every CAELENS piece: shirts, T-shirts, trousers and outerwear.',
+  description: 'Every CAELENS piece: shirts, T-shirts, pants and outerwear.',
 };
 
 type SearchParams = Record<string, string | string[] | undefined>;

@@ -1,0 +1,141 @@
+name: Images
+
+# Keeps the production Docker images buildable and free of known serious
+# vulnerabilities. Runs only when something that goes into them changes. It
+# builds and scans; it does not publish or deploy anything.
+
+on:
+  push:
+    branches: [main, develop, vps-migration]
+    paths:
+      - 'infrastructure/docker/**'
+      - '.github/workflows/images.yml'
+      - 'infrastructure/vps/**'
+      - '.dockerignore'
+      - 'pnpm-lock.yaml'
+      - 'apps/**'
+      - 'packages/**'
+  pull_request:
+    paths:
+      - 'infrastructure/docker/**'
+      - '.github/workflows/images.yml'
+      - 'infrastructure/vps/**'
+      - '.dockerignore'
+      - 'pnpm-lock.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build the API image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infrastructure/docker/api.Dockerfile
+          target: runtime
+          load: true
+          tags: caelens-api:ci
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Build the website image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infrastructure/docker/web.Dockerfile
+          target: runtime
+          load: true
+          tags: caelens-web:ci
+          build-args: |
+            NEXT_PUBLIC_API_URL=https://api.example.test/api/v1
+            NEXT_PUBLIC_SITE_URL=https://example.test
+            NEXT_PUBLIC_MEDIA_BASE_URL=https://media.example.test
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+      # Scans for CRITICAL and HIGH vulnerabilities that have a fix available;
+      # ones with no fix yet are not something anyone can act on. The scanner
+      # writes its findings to a file and a small step below fails the run and
+      # lists them: the job log needs a sign-in to read, an annotation does not.
+      - name: Scan the API image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: caelens-api:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: json
+          output: trivy-api.json
+          exit-code: '0'
+
+      - name: Scan the website image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: caelens-web:ci
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          format: json
+          output: trivy-web.json
+          exit-code: '0'
+
+      - name: Fail on fixable serious vulnerabilities
+        run: |
+          python3 - <<'PY'
+          import json
+          bad = 0
+          for name in ('api', 'web'):
+              data = json.load(open(f'trivy-{name}.json'))
+              found = []
+              for result in data.get('Results', []):
+                  for v in result.get('Vulnerabilities') or []:
+                      found.append((v['Severity'], result.get('Target', ''), v['PkgName'],
+                                    v['InstalledVersion'], v.get('FixedVersion', ''), v['VulnerabilityID']))
+              bad += len(found)
+              for sev, target, pkg, have, fix, vid in sorted(found)[:25]:
+                  print(f'::error title={name} image: {sev} {vid}::{pkg} {have} -> fixed in {fix} ({target})')
+              print(f'{name}: {len(found)} fixable critical/high findings')
+          raise SystemExit(1 if bad else 0)
+          PY
+
+      - name: Check the compose file and Nginx configuration
+        run: |
+          cd infrastructure/vps
+          cp .env.example .env
+          # A throwaway certificate and Cloudflare list, only so Nginx can parse its config.
+          mkdir -p /tmp/ssl /tmp/cf
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 -keyout /tmp/ssl/privkey.pem \
+            -out /tmp/ssl/fullchain.pem -subj "/CN=example.com"
+          # Nginx runs as an unprivileged user inside its container and must be able to read these.
+          chmod 755 /tmp/ssl /tmp/cf && chmod 644 /tmp/ssl/*.pem
+          echo "set_real_ip_from 127.0.0.1;" > /tmp/cf/realip.conf
+          printf 'geo $realip_remote_addr $from_cloudflare {\n  default 0;\n  127.0.0.1/32 1;\n}\n' > /tmp/cf/cloudflare-geo.conf
+          export SSL_DIR=/tmp/ssl CLOUDFLARE_DIR=/tmp/cf
+          docker compose config --quiet > /tmp/compose-check.log 2>&1 \
+            || { sed 's/^/::error::/' /tmp/compose-check.log | head -20; exit 1; }
+          # Render the templates the way the container does, then have Nginx test them.
+          docker run --rm --entrypoint sh \
+            -e MAIN_HOST=example.com -e WWW_HOST=www.example.com \
+            -e API_HOST=api.example.com -e CONTROL_HOST=control.example.com \
+            -v "$PWD/nginx/nginx.conf:/etc/nginx/nginx.conf:ro" \
+            -v "$PWD/nginx/snippets:/etc/nginx/snippets:ro" \
+            -v "$PWD/nginx/templates:/etc/nginx/templates:ro" \
+            -v /tmp/ssl:/etc/ssl/caelens:ro -v /tmp/cf:/etc/nginx/cloudflare:ro \
+            nginxinc/nginx-unprivileged:1.28-alpine -c '
+              for f in /etc/nginx/templates/*.template; do
+                envsubst "\$MAIN_HOST \$WWW_HOST \$API_HOST \$CONTROL_HOST" < "$f" > "/etc/nginx/conf.d/$(basename "${f%.template}")" || exit 1
+              done
+              nginx -t' > /tmp/nginx-test.log 2>&1 \
+            || { sed 's/^/::error::/' /tmp/nginx-test.log | head -20; exit 1; }

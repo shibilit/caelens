@@ -1,0 +1,24 @@
+# Anything that is not one of our hostnames: a scanner going by IP address, or a
+# hostname pointed here by someone else. Close the connection without a word.
+
+server {
+  listen 8080 default_server;
+  server_name _;
+  return 444;
+}
+
+server {
+  listen 8443 ssl default_server;
+  server_name _;
+  # No certificate is offered to a name we do not serve.
+  ssl_reject_handshake on;
+}
+
+# Plain http for our own hostnames goes to https. Cloudflare normally does this
+# before the request gets here; this is the second line.
+server {
+  listen 8080;
+  server_name ${MAIN_HOST} ${WWW_HOST} ${API_HOST} ${CONTROL_HOST};
+  include /etc/nginx/snippets/cloudflare-only.conf;
+  return 301 https://$host$request_uri;
+}

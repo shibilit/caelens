@@ -10,7 +10,7 @@ import { Field, Input, Select } from '@/components/ui/field';
 import { Spinner } from '@/components/ui/spinner';
 import { adminFetch } from '@/features/admin-catalogue/client';
 import type { AdminProductImage } from '@/features/admin-catalogue/types';
-import { publicApiUrl } from '@/lib/env';
+import { apiBase } from '@/lib/env';
 import { cn } from '@/lib/utils';
 
 export function ImageManager({
@@ -59,7 +59,7 @@ export function ImageManager({
     await run(async () => {
       // FormData, not JSON: the browser sets the multipart boundary itself.
       const response = await fetch(
-        `${publicApiUrl.replace(/\/$/, '')}/admin/catalogue/products/${productId}/images`,
+        `${apiBase().replace(/\/$/, '')}/admin/catalogue/products/${productId}/images`,
         { method: 'POST', credentials: 'include', body: data },
       );
 
