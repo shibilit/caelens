@@ -76,6 +76,7 @@ const PUBLIC_ROUTES = [
   'POST /api/v1/orders/tracked/cancel',
   'POST /api/v1/payments/checkout-session',
   'POST /api/v1/payments/confirm',
+  'POST /api/v1/payments/verify',
   'POST /api/v1/products/stock-alerts',
   'POST /api/v1/webhooks/razorpay',
 ].sort();

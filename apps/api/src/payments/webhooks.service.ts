@@ -21,6 +21,9 @@ const HANDLED = new Set([
   'refund.failed',
 ]);
 
+/** How long a stored-but-unfinished event is left alone before a retry may take it. */
+const STALE_AFTER_MS = 60_000;
+
 export type WebhookOutcome =
   | { accepted: true; status: WebhookStatus; duplicate: boolean }
   | { accepted: false; reason: 'unsigned' | 'bad_signature' | 'not_configured' };
@@ -95,7 +98,17 @@ export class WebhooksService {
         },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) {
+        throw error;
+      }
+
+      // Seen before. Usually that means it was handled and this is the
+      // gateway being thorough — but an event whose first attempt *failed*
+      // is exactly the one the gateway is retrying for, and must be tried
+      // again, not waved through as done.
+      const retrying = await this.claimForRetry(input.eventId);
+
+      if (!retrying) {
         await this.prisma.webhookEvent.update({
           where: { eventId: input.eventId },
           data: { deliveryCount: { increment: 1 } },
@@ -105,7 +118,7 @@ export class WebhooksService {
         return { accepted: true, status: WebhookStatus.PROCESSED, duplicate: true };
       }
 
-      throw error;
+      this.logger.log(`Webhook ${input.eventId} (${eventType}) is being tried again`);
     }
 
     if (!HANDLED.has(eventType)) {
@@ -128,6 +141,43 @@ export class WebhooksService {
       this.logger.error(`Webhook ${input.eventId} (${eventType}) failed: ${message}`);
       throw error;
     }
+  }
+
+  /**
+   * Whether a repeated event should be processed again.
+   *
+   * Only one of several simultaneous deliveries can win this: the claim is a
+   * conditional update, so the others find it already taken and are treated as
+   * the duplicates they are.
+   */
+  private async claimForRetry(eventId: string): Promise<boolean> {
+    const existing = await this.prisma.webhookEvent.findUnique({ where: { eventId } });
+    if (!existing) return false;
+
+    if (existing.status === WebhookStatus.FAILED) {
+      const { count } = await this.prisma.webhookEvent.updateMany({
+        where: { eventId, status: WebhookStatus.FAILED },
+        data: { status: WebhookStatus.RECEIVED, error: null, deliveryCount: { increment: 1 } },
+      });
+
+      return count === 1;
+    }
+
+    // Stored but never finished: the process died between writing it and
+    // acting on it. Given a minute to finish before it is picked up again.
+    if (
+      existing.status === WebhookStatus.RECEIVED &&
+      Date.now() - existing.receivedAt.getTime() > STALE_AFTER_MS
+    ) {
+      const { count } = await this.prisma.webhookEvent.updateMany({
+        where: { eventId, status: WebhookStatus.RECEIVED, deliveryCount: existing.deliveryCount },
+        data: { deliveryCount: { increment: 1 } },
+      });
+
+      return count === 1;
+    }
+
+    return false;
   }
 
   /**

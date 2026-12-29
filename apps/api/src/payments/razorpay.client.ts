@@ -33,6 +33,8 @@ export interface GatewayPayment {
   captured: boolean;
   error_description?: string | null;
   amount_refunded?: number;
+  /** Unix seconds. Used to replay a gateway order's attempts oldest first. */
+  created_at?: number;
 }
 
 /**
@@ -84,10 +86,10 @@ export class RazorpayClient {
   /**
    * Creates a gateway order for one of ours.
    *
-   * `receipt` is our order number. Razorpay treats it as unique and rejects a
-   * duplicate, which makes it a free idempotency key: a retried checkout for
-   * the same order cannot open a second gateway order, and so cannot lead to
-   * two charges.
+   * `receipt` is only a label that makes the order easy to find in the
+   * Razorpay dashboard. It is not relied on to stop a second gateway order
+   * being opened — the caller does that, by taking turns on our own order and
+   * by the database allowing one open payment per order.
    */
   async createOrder(input: {
     amountPaise: number;
@@ -107,6 +109,21 @@ export class RazorpayClient {
 
   async getPayment(paymentId: string): Promise<GatewayPayment> {
     return this.call<GatewayPayment>('GET', `/payments/${encodeURIComponent(paymentId)}`);
+  }
+
+  /**
+   * Every attempt made against one gateway order, oldest first.
+   *
+   * This is how a payment is found when neither the browser's callback nor a
+   * webhook told us about it: ask the gateway what happened to the order.
+   */
+  async getOrderPayments(gatewayOrderId: string): Promise<GatewayPayment[]> {
+    const page = await this.call<{ items?: GatewayPayment[] }>(
+      'GET',
+      `/orders/${encodeURIComponent(gatewayOrderId)}/payments`,
+    );
+
+    return [...(page.items ?? [])].sort((a, b) => (a.created_at ?? 0) - (b.created_at ?? 0));
   }
 
   /**

@@ -144,6 +144,122 @@ export class ReservationsService {
   }
 
   /**
+   * Makes sure an unshipped order still has its stock held, taking it back if
+   * the hold was let go.
+   *
+   * A prepaid order's hold lapses after ten minutes, and the stock may then be
+   * sold to somebody else. If the customer's payment arrives after that, the
+   * order cannot simply be confirmed: it would be promising a piece the shop no
+   * longer has. So this takes the hold again, but only if there is enough
+   * stock left once everyone else's live holds are counted. Either every line
+   * is held, or nothing is changed and `SOLD_OUT` comes back.
+   *
+   * Runs inside the caller's transaction and locks the variant rows first, the
+   * same as placing an order does, so it queues behind any order for the same
+   * pieces instead of racing it.
+   *
+   * @param expiresAt When the hold lapses, or null to hold until it ships.
+   */
+  async reacquire(
+    tx: TxClient,
+    orderId: string,
+    expiresAt: Date | null,
+  ): Promise<'HELD' | 'SOLD_OUT'> {
+    const items = await tx.orderItem.findMany({
+      where: { orderId },
+      select: { variantId: true, quantity: true },
+    });
+
+    // A line whose variant no longer exists cannot be held for anyone.
+    if (items.length === 0 || items.some((item) => item.variantId === null)) return 'SOLD_OUT';
+
+    const wanted = new Map<string, number>();
+    for (const item of items) {
+      wanted.set(item.variantId!, (wanted.get(item.variantId!) ?? 0) + item.quantity);
+    }
+
+    const variantIds = [...wanted.keys()].sort();
+
+    await tx.$queryRaw`
+      SELECT id FROM product_variants
+       WHERE id = ANY(${variantIds}::uuid[])
+       ORDER BY id
+         FOR UPDATE
+    `;
+
+    await this.releaseExpired(tx, variantIds);
+
+    const [variants, others, own] = await Promise.all([
+      tx.productVariant.findMany({
+        where: { id: { in: variantIds } },
+        select: { id: true, stockQuantity: true },
+      }),
+      tx.inventoryReservation.groupBy({
+        by: ['variantId'],
+        where: {
+          variantId: { in: variantIds },
+          status: ReservationStatus.HELD,
+          orderId: { not: orderId },
+        },
+        _sum: { quantity: true },
+      }),
+      tx.inventoryReservation.findMany({ where: { orderId } }),
+    ]);
+
+    const stock = new Map(variants.map((variant) => [variant.id, variant.stockQuantity]));
+    const heldByOthers = new Map(others.map((row) => [row.variantId, row._sum.quantity ?? 0]));
+    const ownByVariant = new Map(own.map((row) => [row.variantId, row]));
+
+    // Judge every line before changing any of them.
+    for (const [variantId, quantity] of wanted) {
+      const row = ownByVariant.get(variantId);
+
+      // Already held, or already shipped: nothing more is needed for this line.
+      if (
+        row &&
+        (row.status === ReservationStatus.HELD || row.status === ReservationStatus.COMMITTED)
+      ) {
+        continue;
+      }
+
+      const free = (stock.get(variantId) ?? 0) - (heldByOthers.get(variantId) ?? 0);
+      if (free < quantity) return 'SOLD_OUT';
+    }
+
+    for (const [variantId, quantity] of wanted) {
+      const row = ownByVariant.get(variantId);
+
+      if (row?.status === ReservationStatus.COMMITTED) continue;
+
+      // Still held: only the deadline moves — renewed while a payment is in
+      // progress, or removed once it has been paid.
+      if (row?.status === ReservationStatus.HELD) {
+        await tx.inventoryReservation.update({ where: { id: row.id }, data: { expiresAt } });
+        continue;
+      }
+
+      if (row) {
+        await tx.inventoryReservation.update({
+          where: { id: row.id },
+          data: {
+            status: ReservationStatus.HELD,
+            quantity,
+            expiresAt,
+            releasedAt: null,
+            releaseReason: null,
+          },
+        });
+      } else {
+        await tx.inventoryReservation.create({
+          data: { orderId, variantId, quantity, status: ReservationStatus.HELD, expiresAt },
+        });
+      }
+    }
+
+    return 'HELD';
+  }
+
+  /**
    * Turns holds into real stock movements, at dispatch.
    *
    * This is the moment stock actually leaves: the running total drops and an

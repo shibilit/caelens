@@ -392,6 +392,39 @@ ${button(input.orderUrl, 'View your order')}`,
   };
 }
 
+/**
+ * Money was taken and is being given back, with the reason in plain words.
+ *
+ * Sent for the cases the shop caused or could not avoid: a second payment for
+ * one order, a payment that arrived after the order was cancelled, or one that
+ * arrived after the last piece had sold.
+ */
+export function paymentRefundedMail(input: {
+  orderNumber: string;
+  orderUrl: string;
+  refundedPaise: number;
+  reason: string;
+}): RenderedMail {
+  return {
+    subject: `Your payment for ${input.orderNumber} is being refunded`,
+    text: [
+      `We are refunding ${rupees(input.refundedPaise)} for order ${input.orderNumber}.`,
+      input.reason,
+      '',
+      'It usually reaches your account in 5 to 7 working days, depending on your bank.',
+      '',
+      `Your order: ${input.orderUrl}`,
+    ].join('\n'),
+    html: frame(
+      'Your payment is being refunded',
+      `<p>We are refunding ${rupees(input.refundedPaise)} for order <strong>${escapeHtml(input.orderNumber)}</strong>.</p>
+<p>${escapeHtml(input.reason)}</p>
+<p>It usually reaches your account in 5 to 7 working days, depending on your bank.</p>
+${button(input.orderUrl, 'View your order')}`,
+    ),
+  };
+}
+
 export function dispatchedMail(input: {
   orderNumber: string;
   orderUrl: string;

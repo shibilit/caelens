@@ -182,6 +182,7 @@ describe('Best sellers and the overview (e2e)', () => {
         },
         contactEmail: email(`buyer-${key}`),
         contactPhone: '9876543210',
+        idempotencyKey: `test-${randomUUID()}`,
       })
       .expect(201);
     return bodyOf(response);

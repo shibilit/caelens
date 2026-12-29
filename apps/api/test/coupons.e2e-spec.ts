@@ -242,6 +242,7 @@ describe('Coupons (e2e)', () => {
         address: ADDRESS,
         contactEmail,
         contactPhone: '9876543210',
+        idempotencyKey: `test-${randomUUID()}`,
         ...(couponCode ? { couponCode } : {}),
         ...options.extra,
       });

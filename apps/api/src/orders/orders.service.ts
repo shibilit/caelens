@@ -30,7 +30,7 @@ import { CheckoutService } from './checkout.service';
 import type { OrderDto, OrderSummaryDto, OrderTrackingDto, PlaceOrderDto } from './dto/order.dto';
 import { calculateTotals, formatOrderNumber, subtotalOf, withinCashLimit } from './pricing';
 import { ReservationsService } from './reservations.service';
-import type { TxClient } from './tx';
+import { lockOrder, type TxClient } from './tx';
 
 interface ActorContext {
   actorId: string;
@@ -116,22 +116,11 @@ export class OrdersService {
     context: { ipAddress?: string | null } = {},
   ): Promise<OrderDto> {
     // A retry of a submit that already succeeded returns the first order
-    // rather than placing a second (PRD §7.3). Checked before the work and
-    // again as a unique constraint, because two retries can arrive at once.
-    if (dto.idempotencyKey) {
-      const existing = await this.prisma.order.findUnique({
-        where: { idempotencyKey: dto.idempotencyKey },
-        include: ORDER_INCLUDE,
-      });
-
-      if (existing) {
-        if (userId && existing.userId && existing.userId !== userId) {
-          throw new ForbiddenException('That submission belongs to another account.');
-        }
-
-        return toOrderDto(existing);
-      }
-    }
+    // rather than placing a second (PRD §7.3). Checked here to save the work,
+    // again under the stock lock because two retries can arrive in the same
+    // instant, and finally as a unique constraint in the database.
+    const replay = await this.findByIdempotencyKey(dto.idempotencyKey, userId);
+    if (replay) return replay;
 
     const destination = await this.resolveAddress(dto, userId);
     const delivery = await this.shipping.quote(destination.postalCode);
@@ -167,175 +156,208 @@ export class OrdersService {
     const isCashOnDelivery = dto.paymentMethod === PaymentMethod.COD;
     const variantIds = [...new Set(dto.items.map((item) => item.variantId))];
 
-    const { order, trackingToken } = await this.prisma.$transaction(
-      async (tx) => {
-        // Lock the variants for the life of the transaction. Two orders for
-        // the last piece now queue instead of both reading "1 available".
-        // `FOR UPDATE` on the rows, ordered by id so two orders sharing
-        // variants cannot deadlock by taking them in opposite orders.
-        await tx.$queryRaw`
+    let placed: { order: OrderWithDetail; trackingToken: string | null } | { replay: OrderDto };
+
+    try {
+      placed = await this.prisma.$transaction(
+        async (tx) => {
+          // Lock the variants for the life of the transaction. Two orders for
+          // the last piece now queue instead of both reading "1 available".
+          // `FOR UPDATE` on the rows, ordered by id so two orders sharing
+          // variants cannot deadlock by taking them in opposite orders.
+          await tx.$queryRaw`
           SELECT id FROM product_variants
            WHERE id = ANY(${variantIds}::uuid[])
            ORDER BY id
              FOR UPDATE
         `;
 
-        // Lapsed holds go back before availability is judged, so an abandoned
-        // checkout does not keep this sale from happening.
-        await this.reservations.releaseExpired(tx, variantIds);
-
-        const priced = await this.checkout.price(dto.items, destination.postalCode);
-
-        if (priced.lines.length === 0) {
-          throw new BadRequestException(
-            'Nothing in your bag is still available. Please start again.',
-          );
-        }
-
-        // Anything the catalogue changed under the shopper stops the order
-        // here. They go back to a checkout that explains what moved and
-        // confirm again — far better than being charged for something other
-        // than what they agreed to.
-        if (priced.adjustments.length > 0) {
-          throw new ConflictException({
-            message: 'Your bag changed while you were checking out. Please review it.',
-            adjustments: priced.adjustments,
+          // Under the lock, so a second submit of the same checkout that was
+          // waiting behind the first now sees the order the first one made —
+          // and returns it, rather than finding the stock gone and failing.
+          const already = await tx.order.findUnique({
+            where: { idempotencyKey: dto.idempotencyKey },
+            include: ORDER_INCLUDE,
           });
-        }
 
-        // The coupon is judged here, against the goods as just priced and
-        // with its row locked, and the customer is now known — so this is
-        // where the per-customer limit is enforced, and where two checkouts
-        // for the last use of a limited coupon are put in a queue.
-        const customer = { userId, email: dto.contactEmail.trim().toLowerCase() };
-        const couponCode = dto.couponCode?.trim();
-        const coupon = couponCode
-          ? await this.coupons.reserve(tx, couponCode, subtotalOf(priced.lines), customer)
-          : null;
+          if (already) {
+            if (userId && already.userId && already.userId !== userId) {
+              throw new ForbiddenException('That submission belongs to another account.');
+            }
 
-        const totals = calculateTotals({
-          lines: priced.lines,
-          delivery: {
-            feePaise: delivery.feePaise,
-            freeAbovePaise: delivery.freeAbovePaise,
-            codFeePaise: delivery.codFeePaise,
-            expressExtraPaise: delivery.express?.extraPaise ?? null,
-          },
-          isCashOnDelivery,
-          isExpress,
-          discountPaise: coupon?.discountPaise ?? 0,
-        });
+            return { replay: toOrderDto(already) };
+          }
 
-        if (isCashOnDelivery && !withinCashLimit(totals, delivery.codMaxPaise)) {
-          throw new BadRequestException(
-            'This order is above the limit for cash on delivery. Please pay online instead.',
-          );
-        }
+          // Lapsed holds go back before availability is judged, so an abandoned
+          // checkout does not keep this sale from happening.
+          await this.reservations.releaseExpired(tx, variantIds);
 
-        const orderNumber = await nextOrderNumber(tx);
-        const token = userId ? null : randomBytes(24).toString('base64url');
+          const priced = await this.checkout.price(dto.items, destination.postalCode);
 
-        const created = await tx.order.create({
-          data: {
-            orderNumber,
-            userId,
-            status: isCashOnDelivery ? OrderStatus.CONFIRMED : OrderStatus.PENDING,
-            paymentStatus: PaymentStatus.PENDING,
-            paymentMethod: dto.paymentMethod,
-            confirmedAt: isCashOnDelivery ? new Date() : null,
+          if (priced.lines.length === 0) {
+            throw new BadRequestException(
+              'Nothing in your bag is still available. Please start again.',
+            );
+          }
 
-            contactEmail: dto.contactEmail.trim().toLowerCase(),
-            contactPhone: normalisePhone(dto.contactPhone),
+          // Anything the catalogue changed under the shopper stops the order
+          // here. They go back to a checkout that explains what moved and
+          // confirm again — far better than being charged for something other
+          // than what they agreed to.
+          if (priced.adjustments.length > 0) {
+            throw new ConflictException({
+              message: 'Your bag changed while you were checking out. Please review it.',
+              adjustments: priced.adjustments,
+            });
+          }
 
-            subtotalPaise: totals.subtotalPaise,
-            discountPaise: totals.discountPaise,
-            couponCode: totals.discountPaise > 0 ? (coupon?.code ?? null) : null,
-            shippingPaise: totals.shippingPaise,
-            codFeePaise: totals.codFeePaise,
-            taxPaise: totals.taxPaise,
-            totalPaise: totals.totalPaise,
+          // The coupon is judged here, against the goods as just priced and
+          // with its row locked, and the customer is now known — so this is
+          // where the per-customer limit is enforced, and where two checkouts
+          // for the last use of a limited coupon are put in a queue.
+          const customer = { userId, email: dto.contactEmail.trim().toLowerCase() };
+          const couponCode = dto.couponCode?.trim();
+          const coupon = couponCode
+            ? await this.coupons.reserve(tx, couponCode, subtotalOf(priced.lines), customer)
+            : null;
 
-            shippingAddressId: destination.addressId,
-            shippingZoneId: delivery.zoneId,
-            shipFullName: destination.fullName,
-            shipPhone: destination.phone,
-            shipLine1: destination.line1,
-            shipLine2: destination.line2,
-            shipLandmark: destination.landmark,
-            shipCity: destination.city,
-            shipState: destination.state,
-            shipPostalCode: destination.postalCode,
-
-            deliverySpeed: isExpress ? DeliverySpeed.EXPRESS : DeliverySpeed.STANDARD,
-            estimatedMinDays: estimate.minDays,
-            estimatedMaxDays: estimate.maxDays,
-
-            customerNote: dto.customerNote?.trim() || null,
-            idempotencyKey: dto.idempotencyKey ?? null,
-            // Only the hash is stored, so the database cannot be read to look
-            // up other people's orders.
-            trackingTokenHash: token ? hashToken(token) : null,
-
-            items: {
-              create: priced.lines.map((line) => ({
-                variantId: line.variantId,
-                productId: line.productId,
-                productName: line.productName,
-                productSlug: line.productSlug,
-                sku: line.sku,
-                size: line.size,
-                colorName: line.colorName,
-                colorHex: line.colorHex,
-                imageUrl: line.imageUrl,
-                unitPricePaise: line.unitPricePaise,
-                quantity: line.quantity,
-                lineTotalPaise: line.lineTotalPaise,
-              })),
+          const totals = calculateTotals({
+            lines: priced.lines,
+            delivery: {
+              feePaise: delivery.feePaise,
+              freeAbovePaise: delivery.freeAbovePaise,
+              codFeePaise: delivery.codFeePaise,
+              expressExtraPaise: delivery.express?.extraPaise ?? null,
             },
-          },
-        });
+            isCashOnDelivery,
+            isExpress,
+            discountPaise: coupon?.discountPaise ?? 0,
+          });
 
-        if (coupon && totals.discountPaise > 0) {
-          await this.coupons.recordRedemption(
+          if (isCashOnDelivery && !withinCashLimit(totals, delivery.codMaxPaise)) {
+            throw new BadRequestException(
+              'This order is above the limit for cash on delivery. Please pay online instead.',
+            );
+          }
+
+          const orderNumber = await nextOrderNumber(tx);
+          const token = userId ? null : randomBytes(24).toString('base64url');
+
+          const created = await tx.order.create({
+            data: {
+              orderNumber,
+              userId,
+              status: isCashOnDelivery ? OrderStatus.CONFIRMED : OrderStatus.PENDING,
+              paymentStatus: PaymentStatus.PENDING,
+              paymentMethod: dto.paymentMethod,
+              confirmedAt: isCashOnDelivery ? new Date() : null,
+
+              contactEmail: dto.contactEmail.trim().toLowerCase(),
+              contactPhone: normalisePhone(dto.contactPhone),
+
+              subtotalPaise: totals.subtotalPaise,
+              discountPaise: totals.discountPaise,
+              couponCode: totals.discountPaise > 0 ? (coupon?.code ?? null) : null,
+              shippingPaise: totals.shippingPaise,
+              codFeePaise: totals.codFeePaise,
+              taxPaise: totals.taxPaise,
+              totalPaise: totals.totalPaise,
+
+              shippingAddressId: destination.addressId,
+              shippingZoneId: delivery.zoneId,
+              shipFullName: destination.fullName,
+              shipPhone: destination.phone,
+              shipLine1: destination.line1,
+              shipLine2: destination.line2,
+              shipLandmark: destination.landmark,
+              shipCity: destination.city,
+              shipState: destination.state,
+              shipPostalCode: destination.postalCode,
+
+              deliverySpeed: isExpress ? DeliverySpeed.EXPRESS : DeliverySpeed.STANDARD,
+              estimatedMinDays: estimate.minDays,
+              estimatedMaxDays: estimate.maxDays,
+
+              customerNote: dto.customerNote?.trim() || null,
+              idempotencyKey: dto.idempotencyKey,
+              // Only the hash is stored, so the database cannot be read to look
+              // up other people's orders.
+              trackingTokenHash: token ? hashToken(token) : null,
+
+              items: {
+                create: priced.lines.map((line) => ({
+                  variantId: line.variantId,
+                  productId: line.productId,
+                  productName: line.productName,
+                  productSlug: line.productSlug,
+                  sku: line.sku,
+                  size: line.size,
+                  colorName: line.colorName,
+                  colorHex: line.colorHex,
+                  imageUrl: line.imageUrl,
+                  unitPricePaise: line.unitPricePaise,
+                  quantity: line.quantity,
+                  lineTotalPaise: line.lineTotalPaise,
+                })),
+              },
+            },
+          });
+
+          if (coupon && totals.discountPaise > 0) {
+            await this.coupons.recordRedemption(
+              tx,
+              { ...coupon, discountPaise: totals.discountPaise },
+              created.id,
+              customer,
+            );
+          }
+
+          await this.reservations.hold(
             tx,
-            { ...coupon, discountPaise: totals.discountPaise },
             created.id,
-            customer,
+            priced.lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
+            // A confirmed cash-on-delivery order holds its stock until it ships.
+            // An unpaid prepaid order holds it only as long as a payment takes.
+            isCashOnDelivery ? null : ReservationsService.expiryFromNow(),
           );
-        }
 
-        await this.reservations.hold(
-          tx,
-          created.id,
-          priced.lines.map((line) => ({ variantId: line.variantId, quantity: line.quantity })),
-          // A confirmed cash-on-delivery order holds its stock until it ships.
-          // An unpaid prepaid order holds it only as long as a payment takes.
-          isCashOnDelivery ? null : ReservationsService.expiryFromNow(),
-        );
+          await tx.orderEvent.create({
+            data: {
+              orderId: created.id,
+              kind: OrderEventKind.PLACED,
+              message: isCashOnDelivery
+                ? 'Order placed, to be paid on delivery.'
+                : 'Order placed, awaiting payment.',
+              toStatus: created.status,
+              actorId: userId,
+            },
+          });
 
-        await tx.orderEvent.create({
-          data: {
-            orderId: created.id,
-            kind: OrderEventKind.PLACED,
-            message: isCashOnDelivery
-              ? 'Order placed, to be paid on delivery.'
-              : 'Order placed, awaiting payment.',
-            toStatus: created.status,
-            actorId: userId,
-          },
-        });
+          const full = await tx.order.findUniqueOrThrow({
+            where: { id: created.id },
+            include: ORDER_INCLUDE,
+          });
 
-        const full = await tx.order.findUniqueOrThrow({
-          where: { id: created.id },
-          include: ORDER_INCLUDE,
-        });
+          return { order: full, trackingToken: token };
+        },
+        // Placement reads, locks and writes across several tables; the default
+        // 5s is tight for a cold connection on a slow night.
+        { timeout: 15_000 },
+      );
+    } catch (error) {
+      // Two submits of one checkout that got past every check above at once:
+      // the database let exactly one of them in. The other gets that order.
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        const winner = await this.findByIdempotencyKey(dto.idempotencyKey, userId);
+        if (winner) return winner;
+      }
 
-        return { order: full, trackingToken: token };
-      },
-      // Placement reads, locks and writes across several tables; the default
-      // 5s is tight for a cold connection on a slow night.
-      { timeout: 15_000 },
-    );
+      throw error;
+    }
+
+    if ('replay' in placed) return placed.replay;
+
+    const { order, trackingToken } = placed;
 
     await this.audit.record({
       actorId: userId,
@@ -385,6 +407,24 @@ export class OrdersService {
     });
 
     return { ...toOrderDto(order), ...(trackingToken ? { trackingToken } : {}) };
+  }
+
+  /** The order an earlier submit with this key made, if there was one. */
+  private async findByIdempotencyKey(key: string, userId: string | null): Promise<OrderDto | null> {
+    const existing = await this.prisma.order.findUnique({
+      where: { idempotencyKey: key },
+      include: ORDER_INCLUDE,
+    });
+
+    if (!existing) return null;
+
+    // A key is random and unguessable, but it still must not hand one
+    // account's order to another.
+    if (userId && existing.userId && existing.userId !== userId) {
+      throw new ForbiddenException('That submission belongs to another account.');
+    }
+
+    return toOrderDto(existing);
   }
 
   // -------------------------------------------------------------------------
@@ -515,6 +555,11 @@ export class OrdersService {
     ipAddress?: string | null,
   ): Promise<OrderDto> {
     const order = await this.prisma.$transaction(async (tx) => {
+      // Takes turns with a payment arriving for this same order, so it is
+      // either cancelled before the money lands or the money lands first and
+      // is seen — never both at once on a stale picture.
+      await lockOrder(tx, id);
+
       const current = await tx.order.findUnique({ where: { id } });
       if (!current) throw new NotFoundException('Order not found');
 

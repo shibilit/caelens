@@ -15,6 +15,7 @@ import {
   Max,
   MaxLength,
   Min,
+  MinLength,
   ValidateNested,
 } from 'class-validator';
 
@@ -163,15 +164,15 @@ export class PlaceOrderDto {
   @IsOptional()
   saveAddress?: boolean;
 
-  @ApiPropertyOptional({
+  @ApiProperty({
     description:
-      'Repeat on a retry and the same order is returned rather than a second one placed.',
+      'One key per attempt to check out, repeated on every retry: the same order is returned rather than a second one placed. Required, so a double click or a flaky connection can never charge twice.',
   })
-  @IsOptional()
   @IsString()
+  @MinLength(16)
   @MaxLength(80)
   @Matches(/^[A-Za-z0-9_-]+$/, { message: 'Use letters, digits, hyphens and underscores' })
-  idempotencyKey?: string;
+  idempotencyKey!: string;
 }
 
 export class TrackOrderDto {

@@ -42,6 +42,8 @@ function buildService(current: ReturnType<typeof order> | null) {
   const updates: Array<Record<string, unknown>> = [];
 
   const tx = {
+    // The per-order lock. Nothing to wait for in a test with one caller.
+    $executeRaw: jest.fn().mockResolvedValue(0),
     order: {
       findUnique: jest.fn().mockResolvedValue(current),
       findUniqueOrThrow: jest.fn().mockImplementation(() =>

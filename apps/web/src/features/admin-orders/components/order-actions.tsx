@@ -171,8 +171,28 @@ export function OrderActions({ order }: { order: AdminOrderDetail }) {
 
       {order.paymentMethod === 'PREPAID' && order.paymentStatus !== 'PAID' && (
         <Alert tone="info">
-          This is a prepaid order. Its payment status comes from the payment gateway, which arrives
-          in M7 — it cannot be marked paid by hand.
+          <p>
+            This is a prepaid order. Its payment status comes from the payment gateway — it cannot
+            be marked paid by hand. If the customer says they paid and it still shows unpaid, ask
+            Razorpay directly.
+          </p>
+          <div className="mt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() =>
+                void run(
+                  'verify',
+                  () => adminFetch(`/admin/payments/orders/${order.id}/verify`, { method: 'POST' }),
+                  'Checked with Razorpay. This page now shows what it said.',
+                )
+              }
+            >
+              {busy === 'verify' && <Spinner />}
+              Check with Razorpay
+            </Button>
+          </div>
         </Alert>
       )}
 
