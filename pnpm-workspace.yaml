@@ -16,3 +16,6 @@ allowBuilds:
 # have a denial-of-service flaw in a pattern check, fixed from 3.22.1.
 overrides:
   effect: '>=3.22.1 <4'
+  # Prisma's tooling pulls in mysql2 for MySQL support we do not use; the
+  # advisory (GHSA-f763-mv98-7rv9) is fixed from 3.25.0, which stops CI failing.
+  mysql2: '>=3.25.0'
